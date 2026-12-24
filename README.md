@@ -1,6 +1,6 @@
 # The Hypothesis Harness (`hh`)
 
-**`self.py` (98 lines) + `embody.py` (124 lines) + a `bwrap` world builder.**
+**`self.py` (98 lines) + `embody.py` (127 lines) + a `bwrap` world builder.**
 
 Most agent frameworks keep an LLM inside the control loop. It is slow, expensive, and forgets what it learned when the session ends.
 
@@ -52,7 +52,7 @@ hh run examples/pendulum.py -- claude -p --permission-mode acceptEdits
 ```text
                 observation (JSON line)
   ┌─────────────────────────┐          ┌───────────────────────────────┐
-  │  world.py (bwrap jail)  │─────────▶│  embody.py (124-line Loop)    │
+  │  world.py (bwrap jail)  │─────────▶│  embody.py (127-line Loop)    │
   │  --unshare-net default  │◀─────────│  propose(state) -> bet {act,  │
   └─────────────────────────┘  action  │    expect, within, want}      │
                                        └──────────┬──────────┬─────────┘
@@ -191,7 +191,7 @@ See [`examples/robocasa_g1.py`](examples/robocasa_g1.py) for a full 500 Hz RoboC
 
 ## Core Pieces
 
-- [`hh/embody.py`](hh/embody.py) — **124 lines.** The immutable bet/falsification `Loop` (`expect`, `within`, `want`, `until`, `void`, `hold`, `steer`, scoring on recent outcomes, deterministic log replay). From [wouterbeets/embody](https://github.com/wouterbeets/embody).
+- [`hh/embody.py`](hh/embody.py) — **127 lines.** The immutable bet/falsification `Loop` (`expect`, `within`, `want`, `until`, `void`, `hold`, `steer`, `odds`, scoring on recent outcomes, deterministic log replay). From [wouterbeets/embody](https://github.com/wouterbeets/embody).
 - [`hh/self.py`](hh/self.py) — **98 lines.** Append-only event-sourced `Self` (`project`, `evolve`, `hear`, `make`, `want`, `close`, `give`, `learn`). From [wouterbeets/self](https://github.com/wouterbeets/self).
 - [`hh/sandbox.py`](hh/sandbox.py) — Composable `BwrapBuilder`, `world_sandbox`, `mind_sandbox`, and `reflex_sandbox`.
 - [`hh/reflex.py`](hh/reflex.py) — Runs the mind-written `propose(state)` in its own jailed process.
