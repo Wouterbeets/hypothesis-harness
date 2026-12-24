@@ -26,6 +26,7 @@ class Loop:
     def __init__(self):
         self.pending = {}
         self.score = defaultdict(lambda: [1, 1])  # kept, missed
+        self.health = [10, 0]  # the same for all bets together, over about the last 20
 
     def observe(self, subject, state):
         bet = self.pending.get(subject)
@@ -40,6 +41,7 @@ class Loop:
         kept = holds(state, bet['expect'])
         if bet['within'] and kept == bool(bet.get('hold')):  # `hold` needs every step, others any one
             return None
+        self.health = [0.95 * n + (i != kept) for i, n in enumerate(self.health)]
         del self.pending[subject]
         for score in self.score.values():  # a bet left untried drifts back to even odds
             score[:] = [1 + MEMORY * (n - 1) for n in score]
@@ -63,6 +65,8 @@ class Loop:
 
     def tick(self, state, propose):
         subject = state.get('subject', '')
+        due = self.pending.get(subject)
+        known = due and self.score[due['id']][1] > 1.05  # it has missed before, not long ago
         result = self.observe(subject, state)
         wake = 'miss' if result and not result['kept'] else None
         bet = steer = None
@@ -73,8 +77,9 @@ class Loop:
             proposals = propose(state)
             if proposals is not None:  # null means the job is done
                 bet = self.choose(state, proposals)
-                if bet and self.score[bet['id']][0] >= self.score[bet['id']][1]:
-                    wake = None  # the body still has a bet worth trying
+                if bet and 1.25 * self.score[bet['id']][0] >= self.score[bet['id']][1]:  # near even will do
+                    if (known or due and bet['id'] != due['id']) and self.health[0] >= 2 * self.health[1]:
+                        wake = None  # an ordinary miss, and the body still has a bet worth trying
                 if bet:
                     self.pending[subject] = bet.copy()
                 elif not wake:
