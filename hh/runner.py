@@ -100,11 +100,9 @@ def _init_run_dir(run_dir: Path) -> dict[str, Path]:
     }
     for p in paths.values():
         p.mkdir(parents=True, exist_ok=True)
-    # Seed immutable kernels & starter propose.py on first run
+    # Current immutable kernels, and a starter propose.py on the first run
     for src, name in ((EMBODY_SRC, "embody.py"), (SELF_SRC, "self.py")):
-        dst = paths["body"] / name
-        if not dst.exists():
-            shutil.copy2(src, dst)
+        shutil.copy2(src, paths["body"] / name)  # always: an older copy would fail every gate
     propose_py = paths["body"] / "propose.py"
     if not propose_py.exists():
         propose_py.write_text(STARTER_PROPOSE, encoding="utf-8")
