@@ -32,8 +32,8 @@ def validate_proposals(proposals: Any) -> None:
     for key, p in proposals.items():
         if not isinstance(p, dict):
             raise ValueError(f"{key}: proposal must be a dict")
-        if not isinstance(p.get("expect"), dict) or not p["expect"] or p.get("act") is None:
-            raise ValueError(f"{key}: need non-null `act` and non-empty dict `expect`")
+        if not isinstance(p.get("expect"), dict) or not p["expect"] or "act" not in p:
+            raise ValueError(f"{key}: need `act` and non-empty dict `expect`")
         within = p.get("within", 1)
         want = p.get("want", 1)
         if type(within) is not int or within < 1:

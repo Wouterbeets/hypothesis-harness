@@ -51,7 +51,7 @@ class Loop:
     def choose(self, state, proposals):
         best, winner = 0, None
         for key, p in proposals.items():
-            if not isinstance(p['expect'], dict) or not p['expect'] or p['act'] is None:
+            if not isinstance(p['expect'], dict) or not p['expect'] or 'act' not in p:
                 raise ValueError(f'{key}: need an action and a nonempty expectation')
             within, want = p.get('within', 1), p.get('want', 1)
             if type(within) is not int or within < 1 or not 0 <= want <= 1:

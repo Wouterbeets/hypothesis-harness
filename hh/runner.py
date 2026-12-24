@@ -34,7 +34,7 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
 
     {
         "hypothesis_id": {
-            "act": <JSON-serializable action sent to world.py>,
+            "act": <JSON-serializable action sent to world.py; None to bet on doing nothing>,
             "expect": {<state keys and exact values expected to hold>},
                              # a number can be a range: {"temp": {"min": 19, "max": 21}},
                              # one side is enough; also works in until and void
