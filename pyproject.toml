@@ -7,7 +7,7 @@ name = "hypothesis-harness"
 version = "0.1.0"
 description = "A minimal hypothesis harness: self + embody + bwrap world builder. Fast code stakes falsifiable bets; coding agents wake only on surprise."
 readme = "README.md"
-license = {text = "MIT"}
+license = {text = "Apache-2.0"}
 requires-python = ">=3.10"
 authors = [{name = "Wouter Beets"}]
 keywords = ["agents", "robotics", "control", "sandbox", "bubblewrap", "embody", "self"]

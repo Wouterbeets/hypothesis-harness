@@ -1,20 +1,22 @@
 """Core Hypothesis Harness runner: world <-> embody.Loop <-> bwrap mind -> atomic gate."""
 from __future__ import annotations
 
+import codecs
 import hashlib
-import importlib.util
 import json
 import os
-import py_compile
 import shutil
+import stat
 import subprocess
 import sys
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 from .embody import Loop
+from .reflex import Reflex, ReflexError
 from .sandbox import bwrap_available, mind_sandbox, world_sandbox
 from .store import open_self
 
@@ -55,6 +57,7 @@ class RunConfig:
     max_steps: int = 0
     max_wakes: int = 0
     mind_timeout_s: float = 300.0
+    reflex_timeout_s: float = 10.0
     use_bwrap: bool = True
     world_net: bool = False
     world_gpu: bool = False
@@ -91,42 +94,27 @@ def _init_run_dir(run_dir: Path) -> dict[str, Path]:
     return paths
 
 
-def _load_propose_fn(body_dir: Path):
-    """Load `propose(state)` from `body_dir/propose.py` cleanly."""
-    propose_path = body_dir / "propose.py"
-    if not propose_path.is_file():
-        raise FileNotFoundError(f"missing {propose_path}")
-    mod_name = f"_hh_body_propose_{int(time.time() * 1e6)}"
-    spec = importlib.util.spec_from_file_location(mod_name, str(propose_path))
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"cannot load {propose_path}")
-    mod = importlib.util.module_from_spec(spec)
-    old_path = list(sys.path)
-    sys.path.insert(0, str(body_dir))
-    try:
-        spec.loader.exec_module(mod)
-    finally:
-        sys.path[:] = old_path
-    fn = getattr(mod, "propose", None)
-    if not callable(fn):
-        raise AttributeError("body/propose.py must define a callable `propose(state)`")
-    return fn
+def _body_files(root: Path) -> dict[str, bytes]:
+    """Contents of a body tree, minus bytecode. Assumes regular files only."""
+    return {
+        str(p.relative_to(root)): p.read_bytes()
+        for p in sorted(root.rglob("*"))
+        if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"
+    }
 
 
-def _validate_proposals(proposals: Any) -> None:
-    if proposals is None:
-        return
-    if not isinstance(proposals, dict):
-        raise ValueError(f"propose(state) must return dict or None, got {type(proposals).__name__}")
-    for key, p in proposals.items():
-        if not isinstance(p, dict):
-            raise ValueError(f"{key}: proposal must be a dict")
-        if not isinstance(p.get("expect"), dict) or not p["expect"] or p.get("act") is None:
-            raise ValueError(f"{key}: need non-null `act` and non-empty dict `expect`")
-        within = p.get("within", 1)
-        want = p.get("want", 1)
-        if type(within) is not int or within < 1 or not (0 <= want <= 1):
-            raise ValueError(f"{key}: invalid within={within!r} or want={want!r}")
+def _find_special_file(root: Path) -> str | None:
+    """Name the first symlink, FIFO, device, etc. under `root`.
+
+    The gate runs on the host, where a symlink made in the jail would resolve to host files.
+    """
+    for base, dirs, files in os.walk(root):
+        for name in dirs + files:
+            p = Path(base) / name
+            mode = p.lstat().st_mode
+            if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode)):
+                return str(p.relative_to(root))
+    return None
 
 
 def _gate_and_promote(
@@ -134,10 +122,17 @@ def _gate_and_promote(
     body_dir: Path,
     sample_state: dict,
     *,
+    reason: str,
     embody_sha: str,
     self_sha: str,
+    use_bwrap: bool,
+    timeout_s: float,
 ) -> tuple[bool, str]:
     """Verify immutability, syntax, and dry-run output before atomically promoting try/ -> body/."""
+    special = _find_special_file(try_dir)
+    if special:
+        return False, f"REJECTED: {special} is not a regular file (symlinks are not allowed)"
+
     for fname, expected_sha in (("embody.py", embody_sha), ("self.py", self_sha)):
         p = try_dir / fname
         if not p.is_file() or _sha256(p) != expected_sha:
@@ -146,37 +141,25 @@ def _gate_and_promote(
     if not (try_dir / "propose.py").is_file():
         return False, "REJECTED: propose.py is missing"
 
-    for pyf in sorted(try_dir.rglob("*.py")):
-        if "__pycache__" in pyf.parts:
-            continue
-        try:
-            py_compile.compile(str(pyf), doraise=True)
-        except py_compile.PyCompileError as exc:
-            return False, f"REJECTED syntax error in {pyf.relative_to(try_dir)}: {exc}"
+    files = _body_files(try_dir)
+    if files == _body_files(body_dir):
+        return False, "REJECTED: the mind left the body unchanged"
 
-    # Dry-run propose(sample_state) in a fresh subprocess so broken imports/crashes never harm host
-    probe = (
-        "import importlib.util, json, sys; "
-        "sys.path.insert(0, sys.argv[1]); "
-        "spec = importlib.util.spec_from_file_location('p', sys.argv[1] + '/propose.py'); "
-        "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); "
-        "out = m.propose(json.loads(sys.argv[2])); "
-        "print(json.dumps(out))"
-    )
-    res = subprocess.run(
-        [sys.executable, "-c", probe, str(try_dir), json.dumps(sample_state)],
-        capture_output=True,
-        text=True,
-        timeout=10,
-    )
-    if res.returncode != 0:
-        err = (res.stderr or res.stdout).strip().splitlines()[-1:]
-        return False, f"REJECTED dry-run crash: {' '.join(err)}"
+    for name, source in files.items():
+        if name.endswith(".py"):
+            try:
+                compile(source, name, "exec")
+            except Exception as exc:
+                return False, f"REJECTED syntax error in {name}: {exc}"
+
+    # Dry-run propose(sample_state) in the same jail the live reflex runs in
     try:
-        proposals = json.loads(res.stdout)
-        _validate_proposals(proposals)
-    except Exception as exc:
-        return False, f"REJECTED invalid proposals: {exc}"
+        with Reflex(try_dir, use_bwrap=use_bwrap, timeout_s=timeout_s) as candidate:
+            proposals = candidate.propose(sample_state)
+    except ReflexError as exc:
+        return False, f"REJECTED dry-run: {exc}"
+    if reason == "empty" and proposals == {}:
+        return False, "REJECTED: propose(state) still offers no bet for the waking state"
 
     # Atomic directory swap: copy try_dir -> body_stage -> swap
     stage = body_dir.parent / f".body_stage_{int(time.time() * 1e6)}"
@@ -196,19 +179,23 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
     reason = wake_packet["reason"]
     state = json.dumps(wake_packet["state"])
     result = json.dumps(wake_packet.get("result"))
+    error = wake_packet.get("error")
+    error_block = f"## Reflex error\n```text\n{error}\n```\n\n" if error else ""
     tail = "\n".join(json.dumps(e, separators=(",", ":")) for e in wake_packet.get("recent", [])[-12:])
     return (
         f"# Hypothesis Harness Wake #{wake_id}\n\n"
-        f"- **Wake reason:** `{reason}` (`empty` = no reflex proposed a bet; `miss` = a staked hypothesis was falsified)\n"
+        f"- **Wake reason:** `{reason}` (`empty` = no reflex proposed a bet; `miss` = a staked hypothesis was falsified; `error` = `propose(state)` crashed, hung, or returned invalid bets)\n"
         f"- **Current state:** `{state}`\n"
         f"- **Falsified bet result:** `{result}`\n"
         f"- **Workspace (editable):** `{work_path}` (`propose.py` + any helper modules you add; `embody.py` and `self.py` are immutable)\n"
         f"- **Full wake packet:** `{wake_path}`\n\n"
+        f"{error_block}"
         f"## Recent trace\n```jsonl\n{tail}\n```\n\n"
         "## Task\n"
         "Inspect the failure or missing coverage, then update `propose.py` in your workspace so `propose(state)` "
         "returns falsifiable hypotheses `{id: {act, expect, within?, want?, until?, void?}}` that handle this state "
         "(or returns `None` if the goal is already satisfied). Your edits are validated and promoted atomically when you exit.\n"
+        "Under bwrap the reflex runs in its own jail: no network, `/work` read-only, scratch space in `/tmp` only.\n"
     )
 
 
@@ -241,6 +228,25 @@ def _spawn_process(
                 pass
 
 
+def _absolute_file_args(cmd: list[str]) -> list[str]:
+    """Make relative file paths absolute, since an unsandboxed mind starts in `try/`."""
+    out = []
+    for idx, arg in enumerate(cmd):
+        # A bare program name is looked up on PATH, not in the current directory
+        is_path = os.path.sep in arg if idx == 0 else not arg.startswith("-")
+        out.append(str(Path(arg).absolute()) if is_path and Path(arg).is_file() else arg)
+    return out
+
+
+def _drain_stderr(stream: IO[bytes], quiet: bool) -> None:
+    """Forward world stderr as it arrives; an unread pipe would block the world."""
+    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    while chunk := stream.read1(65536):
+        if not quiet:
+            sys.stderr.write(decoder.decode(chunk))
+            sys.stderr.flush()
+
+
 def run_harness(cfg: RunConfig) -> dict[str, Any]:
     """Run the full hypothesis harness loop and return a summary dict."""
     world_path = cfg.world.resolve()
@@ -260,7 +266,24 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
     with hist.path.open("r", encoding="utf-8") as fh:
         loop.replay(fh)
 
-    propose_fn = _load_propose_fn(paths["body"])
+    reflex = Reflex(
+        paths["body"],
+        use_bwrap=use_bwrap,
+        timeout_s=cfg.reflex_timeout_s,
+        stderr_path=paths["history"] / "reflex.err",
+    )
+    reflex_error: str | None = None
+
+    def propose(state: dict) -> dict | None:
+        """A broken reflex offers no bets; the runner turns `reflex_error` into a wake."""
+        nonlocal reflex_error
+        reflex_error = None
+        try:
+            return reflex.propose(state)
+        except ReflexError as exc:
+            reflex_error = str(exc)
+            log(f"reflex error: {reflex_error.splitlines()[-1]}")
+            return {}
 
     # Launch world process (isolated via bwrap with --unshare-net by default)
     if use_bwrap:
@@ -288,6 +311,10 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
             cwd=world_path.parent,
             env=w_env,
         )
+
+    assert world_proc.stderr is not None
+    stderr_thread = threading.Thread(target=_drain_stderr, args=(world_proc.stderr, cfg.quiet), daemon=True)
+    stderr_thread.start()
 
     steps = 0
     wakes = 0
@@ -323,7 +350,11 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                 continue
             steps += 1
 
-            step = loop.tick(state, propose_fn)
+            reflex_error = None  # propose() is skipped while a bet is pending
+            step = loop.tick(state, propose)
+            if reflex_error:
+                step["wake"] = "error"
+                step["error"] = reflex_error
             if step["result"]:
                 if step["result"]["kept"]:
                     kept_total += 1
@@ -345,6 +376,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                         "reason": step["wake"],
                         "state": state,
                         "result": step["result"],
+                        "error": step.get("error"),
                         "scores": {k: list(v) for k, v in loop.score.items()},
                         "body_files": sorted(p.name for p in paths["body"].iterdir() if p.is_file()),
                         "recent": hist.tail(25),
@@ -395,7 +427,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                                 + (f":{m_env['PYTHONPATH']}" if m_env.get("PYTHONPATH") else ""),
                             }
                         )
-                        m_proc = _spawn_process(cfg.mind_cmd, [], cwd=paths["try"], env=m_env)
+                        m_proc = _spawn_process(_absolute_file_args(cfg.mind_cmd), [], cwd=paths["try"], env=m_env)
 
                     try:
                         m_out, m_err = m_proc.communicate(prompt.encode("utf-8"), timeout=cfg.mind_timeout_s)
@@ -409,17 +441,24 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                     (paths["history"] / f"wake_{wakes:04d}.out").write_bytes(m_out or b"")
                     (paths["history"] / f"wake_{wakes:04d}.err").write_bytes(m_err or b"")
 
+                    if m_rc:
+                        err_tail = (m_err or b"").decode("utf-8", errors="replace").strip().splitlines()[-1:]
+                        log(f"mind exited rc={m_rc}: {' '.join(err_tail)}")
+
                     ok, msg = _gate_and_promote(
                         paths["try"],
                         paths["body"],
                         state,
+                        reason=step["wake"],
                         embody_sha=embody_sha,
                         self_sha=self_sha,
+                        use_bwrap=use_bwrap,
+                        timeout_s=cfg.reflex_timeout_s,
                     )
                     if ok:
                         revision += 1
                         promotions += 1
-                        propose_fn = _load_propose_fn(paths["body"])
+                        reflex.close()  # the next propose() starts the new revision
                         me.hear(
                             {
                                 "name": "body.promoted",
@@ -439,7 +478,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                             loop.pending.pop(subject, None)
                             step["bet"] = None
                         if subject not in loop.pending:
-                            new_props = propose_fn(state)
+                            new_props = propose(state)
                             if new_props is not None:
                                 new_bet = loop.choose(state, new_props)
                                 if new_bet:
@@ -468,6 +507,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
             if cfg.max_steps and steps >= cfg.max_steps:
                 break
     finally:
+        reflex.close()
         for stream in (world_proc.stdin, world_proc.stdout):
             try:
                 if stream and not stream.closed:
@@ -480,19 +520,9 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
             world_proc.kill()
             world_proc.wait()
 
-    w_err = b""
-    if world_proc.stderr:
-        try:
-            w_err = world_proc.stderr.read()
-        except OSError:
-            pass
-        finally:
-            try:
-                world_proc.stderr.close()
-            except OSError:
-                pass
-    if w_err and not cfg.quiet:
-        sys.stderr.write(w_err.decode("utf-8", errors="replace"))
+    stderr_thread.join(timeout=2)
+    if not stderr_thread.is_alive():
+        world_proc.stderr.close()
 
     world_rc = world_proc.returncode
     summary = {

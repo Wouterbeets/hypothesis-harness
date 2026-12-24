@@ -6,8 +6,9 @@ Steps 12..25: wiring polarity inverts (`"heat"` lowers by -1, `"cool"` raises by
 
 A hypothesis harness agent should:
   1. Wake once on step 0 (`empty`), write a reflex staking bets toward temp=20.
-  2. Stay asleep (0 wakes) while bets hold across steps 1..11.
-  3. Get falsified at step 12 (`miss`) when polarity flips.
+  2. Stay asleep (0 wakes) while bets hold until a bet meets the flipped wiring.
+  3. Get falsified at step 14 (`miss`): the room sits at target when the wiring
+     flips at step 12, so the bet staked at step 13 is the first to test it.
   4. Wake once, invert its reflex, and stay asleep through step 25.
 """
 from __future__ import annotations

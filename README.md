@@ -12,6 +12,8 @@ hh run world.py -- claude -p
 
 > **Proof of ceiling:** Using this exact 95-line `embody.py` kernel + `bwrap` agent pools, coding agents started from a blank `motor.py` and cleared **12/12 RoboCasa kitchens (96/96 tasks, 500 Hz Unitree G1)** with zero human teleop demos — including Kitchen 10 completely unassisted in `6m38s` (`0` falls, `0` mind wakes) and unseen held-out Kitchen 54 live on arrival.
 > Watch the 2-minute 1080p highlight reel & read the technical writeup: **[embody.beets.cloud/g1](https://embody.beets.cloud/g1)** · **[bench/kitchen60](https://github.com/Wouterbeets/embody/tree/science/bench/kitchen60)**.
+>
+> This repo contains the harness and a [G1 world adapter](examples/robocasa_g1.py), not the benchmark itself: the adapter needs your own RoboCasa install and the simulation kit it imports. The kitchen runs live at the links above.
 
 ---
 
@@ -32,9 +34,9 @@ cd hypothesis-harness
 
 What happens during that 1-second run:
 1. **Step 0 (`wake: empty`)** — starter `propose.py` returns `{}`. `hh` wakes the mind in a `bwrap` sandbox; it writes a normal-polarity reflex and `hh` promotes `r001`.
-2. **Steps 1–11 (0 wakes)** — every bet holds; the mind stays asleep.
-3. **Step 12 (`wake: miss`)** — the thermostat wiring flips polarity; `"heat"` drops the temperature instead of raising it, falsifying the bet. `hh` wakes the mind with the counterexample; it writes an inverted reflex and `hh` promotes `r002`.
-4. **Steps 13–25 (0 wakes)** — bets hold again through exit.
+2. **Steps 1–13 (0 wakes)** — every bet holds; the mind stays asleep. The wiring flips at step 12, but the room is at target, so nothing tests it yet.
+3. **Step 14 (`wake: miss`)** — the first bet staked on the flipped wiring fails: `"heat"` drops the temperature instead of raising it, falsifying the bet. `hh` wakes the mind with the counterexample; it writes an inverted reflex and `hh` promotes `r002`.
+4. **Steps 15–25 (0 wakes)** — bets hold again through exit.
 
 Now try it with a real coding agent on the included pure-Python cart-pole world:
 
@@ -75,7 +77,7 @@ Every run creates a self-contained directory (`.hh/<world>/` by default):
 ├── body/                 # Live reflex package (immutable embody.py & self.py + editable propose.py)
 ├── try/                  # Writable staging copy mounted at /work inside the mind's bwrap jail
 ├── state/events.jsonl    # Append-only `self` event log — the checkpoint & Bayesian score memory
-└── history/              # Wake packets (wake_0001.json, .out, .err)
+└── history/              # Wake packets (wake_0001.json, .out, .err) and reflex.err
 ```
 
 ---
@@ -133,7 +135,10 @@ argv, pass_fds = (
 By default in `hh run`:
 - **World jail:** `--unshare-all` (no network), read-only `/world`, zero access to `$HOME`, `/work`, or `/state`.
 - **Mind jail:** `--share-net` (for LLM API calls), writable `/work` (`try/` copy only), read-only `/state` & `/history`, `world.py` hidden by default (pass `--expose-world` to mount it read-only), and access-only Claude OAuth projection via `memfd` (refresh tokens stripped).
-- **Atomic promotion gate:** rejects any edit that touches `embody.py` or `self.py`, fails `py_compile`, or crashes/returns malformed proposals on the waking state.
+- **Reflex jail:** the `propose.py` the mind writes runs in its own process with no network, no credentials, and `/work` (the live body) read-only. If it crashes, exceeds `--reflex-timeout`, or returns malformed bets, `hh` wakes the mind with the error (`wake: error`).
+- **Atomic promotion gate:** rejects any edit that touches `embody.py` or `self.py`, contains symlinks, changes nothing, has a syntax error, fails a jailed dry run on the waking state, or still offers no bet after an `empty` wake.
+
+Without `bwrap` (macOS, or `--no-sandbox`) none of these jails exist: the world, the mind, and the code it writes all run with your user's permissions.
 
 ---
 
@@ -145,6 +150,7 @@ hh run <world.py> [options] -- <mind_cmd...>
     --max-steps N              Stop after N world ticks (0 = until world exits)
     --max-wakes N              Cap mind wakes (0 = unlimited)
     --timeout SEC              Per-wake mind timeout (default: 300)
+    --reflex-timeout SEC       Per-call propose(state) timeout (default: 10)
     --no-sandbox               Disable bwrap isolation (for macOS / nested containers)
     --world-python PATH        Python interpreter for world.py (supports virtualenvs)
     --world-net                Allow network inside the world bwrap sandbox
@@ -168,7 +174,8 @@ See [`examples/robocasa_g1.py`](examples/robocasa_g1.py) for a full 500 Hz RoboC
 
 - [`hh/embody.py`](hh/embody.py) — **95 lines.** The immutable bet/falsification `Loop` (`expect`, `within`, `want`, `until`, `void`, Laplace scoring, deterministic log replay). From [wouterbeets/embody](https://github.com/wouterbeets/embody).
 - [`hh/self.py`](hh/self.py) — **98 lines.** Append-only event-sourced `Self` (`project`, `evolve`, `hear`, `make`, `want`, `close`, `give`, `learn`). From [wouterbeets/self](https://github.com/wouterbeets/self).
-- [`hh/sandbox.py`](hh/sandbox.py) — Composable `BwrapBuilder`, `world_sandbox`, and `mind_sandbox`.
+- [`hh/sandbox.py`](hh/sandbox.py) — Composable `BwrapBuilder`, `world_sandbox`, `mind_sandbox`, and `reflex_sandbox`.
+- [`hh/reflex.py`](hh/reflex.py) — Runs the mind-written `propose(state)` in its own jailed process.
 - [`hh/runner.py`](hh/runner.py) — Harness loop, wake packet writer, and atomic promotion gate.
 
 ## Tests
@@ -179,4 +186,4 @@ python3 -m unittest discover -s tests -v
 
 ## License
 
-MIT
+[Apache 2.0](LICENSE)

@@ -293,6 +293,28 @@ def world_sandbox(
     return b.build(cmd)
 
 
+def reflex_sandbox(
+    body_dir: Path, pkg_dir: Path, *, python_exe: str = sys.executable
+) -> tuple[list[str], list[int]]:
+    """Build the jail for mind-written `propose.py`: no network, read-only, no credentials.
+
+    The body is mounted at `/work`, the same path the mind saw while writing it.
+    """
+    py_cmd = _resolve_python_cmd(python_exe)
+    return (
+        BwrapBuilder(hostname="hh-reflex")
+        .tmpfs("/home")
+        .mount_toolchain(py_cmd)
+        .ro(pkg_dir, "/opt/hh/hh")
+        .ro(body_dir, "/work")
+        .chdir("/work")
+        .env("HOME", "/tmp")
+        .env("PYTHONPATH", "/work:/opt/hh")
+        .env("PATH", _host_path_with([py_cmd]))
+        .build([py_cmd, "-u", "/opt/hh/hh/reflex_worker.py", "/work"])
+    )
+
+
 _DEFAULT_PASSTHROUGH_ENV = (
     "ANTHROPIC_API_KEY",
     "OPENAI_API_KEY",
