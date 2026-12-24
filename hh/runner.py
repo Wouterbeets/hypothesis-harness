@@ -25,6 +25,8 @@ HH_PKG_ROOT = Path(__file__).resolve().parent.parent
 EMBODY_SRC = Path(__file__).resolve().parent / "embody.py"
 SELF_SRC = Path(__file__).resolve().parent / "self.py"
 
+RETRIES = 2  # extra tries a mind gets within one wake after the gate rejects its edit
+
 STARTER_PROPOSE = '''"""Starter reflex: returns no bets, so the first observation wakes the mind.
 
 Edit this file (and add helper modules or compiled C libs alongside it) so
@@ -211,6 +213,11 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
     result = json.dumps(wake_packet.get("result"))
     error = wake_packet.get("error")
     error_block = f"## Reflex error\n```text\n{error}\n```\n\n" if error else ""
+    if wake_packet.get("rejected"):
+        error_block += (
+            f"## Your last edit was not promoted\n```text\n{wake_packet['rejected']}\n```\n"
+            "It is still in the workspace. Fix it.\n\n"
+        )
     tail = "\n".join(json.dumps(e, separators=(",", ":")) for e in wake_packet.get("recent", [])[-12:])
     return (
         f"# Hypothesis Harness Wake #{wake_id}\n\n"
@@ -296,6 +303,8 @@ def _ask_mind(
     work_in_mind = "/work" if use_bwrap else str(paths["try"])
     wake_in_mind = f"/history/{wake_rel}" if use_bwrap else str(paths["history"] / wake_rel)
     prompt = _build_wake_prompt(wake_id, wake_packet, work_in_mind, wake_in_mind)
+    if wake_packet.get("rejected"):
+        (paths["history"] / wake_rel).write_text(json.dumps(wake_packet, indent=2) + "\n", encoding="utf-8")
 
     t0 = time.monotonic()
     if use_bwrap:
@@ -350,11 +359,17 @@ def _consult(
         shutil.rmtree(paths["try"])
     shutil.copytree(paths["body"], paths["try"], ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
 
-    done = _ask_mind(cfg, paths, world_path, wake_packet, use_bwrap=use_bwrap)
-    ok, msg = _gate(
-        paths["try"], paths["body"], wake_packet, use_bwrap=use_bwrap, timeout_s=cfg.reflex_timeout_s
-    )
-    return {**done, "ok": ok, "msg": msg}
+    rejected, spent = None, 0.0
+    for attempt in range(1 + RETRIES):
+        done = _ask_mind(cfg, paths, world_path, {**wake_packet, "rejected": rejected}, use_bwrap=use_bwrap)
+        spent += done["dur_s"]
+        ok, msg = _gate(
+            paths["try"], paths["body"], wake_packet, use_bwrap=use_bwrap, timeout_s=cfg.reflex_timeout_s
+        )
+        if ok or done["rc"]:  # a mind that failed to run will not do better at once
+            break
+        rejected = msg
+    return {**done, "ok": ok, "msg": msg, "dur_s": round(spent, 2)}
 
 
 def run_harness(cfg: RunConfig) -> dict[str, Any]:
