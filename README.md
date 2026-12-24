@@ -10,7 +10,7 @@ The **hypothesis harness** flips that around: fast code acts in the world and **
 hh run world.py -- claude -p
 ```
 
-> **Proof of ceiling:** Using this exact 95-line `embody.py` kernel + `bwrap` agent pools, coding agents started from a blank `motor.py` and cleared **12/12 RoboCasa kitchens (96/96 tasks, 500 Hz Unitree G1)** with zero human teleop demos — including Kitchen 10 completely unassisted in `6m38s` (`0` falls, `0` mind wakes) and unseen held-out Kitchen 54 live on arrival.
+> **Proof of ceiling (simulation only):** Using this exact 95-line `embody.py` kernel + `bwrap` agent pools, 4 parallel Claude Opus 5.6 instances started from a blank `motor.py` (with prose lesson cards distilled from earlier runs, no legacy code/weights, zero human teleop demos) and cleared **12/12 RoboCasa kitchens (96/96 tasks, 500 Hz Unitree G1, 320×240 mono RGB + 8 waist range rays, 5.8 MB total weights)** — including Kitchen 10 completely unassisted in `6m38s` (`0` falls, `0` mind wakes) and unseen held-out Kitchen 54 (`6/8` cold in `2m58s` on Visit 1; `8/8` in `22m51s` on Visit 2).
 > Watch the 2-minute 1080p highlight reel & read the technical writeup: **[embody.beets.cloud/g1](https://embody.beets.cloud/g1)** · **[bench/kitchen60](https://github.com/Wouterbeets/embody/tree/science/bench/kitchen60)**.
 >
 > This repo contains the harness and a [G1 world adapter](examples/robocasa_g1.py), not the benchmark itself: the adapter needs your own RoboCasa install and the simulation kit it imports. The kitchen runs live at the links above.
