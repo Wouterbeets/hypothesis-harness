@@ -73,6 +73,8 @@ class Loop:
             proposals = propose(state)
             if proposals is not None:  # null means the job is done
                 bet = self.choose(state, proposals)
+                if bet and self.score[bet['id']][0] >= self.score[bet['id']][1]:
+                    wake = None  # the body still has a bet worth trying
                 if bet:
                     self.pending[subject] = bet.copy()
                 elif not wake:

@@ -192,7 +192,7 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
     tail = "\n".join(json.dumps(e, separators=(",", ":")) for e in wake_packet.get("recent", [])[-12:])
     return (
         f"# Hypothesis Harness Wake #{wake_id}\n\n"
-        f"- **Wake reason:** `{reason}` (`empty` = no reflex proposed a bet; `miss` = a staked hypothesis was falsified; `error` = `propose(state)` crashed, hung, or returned invalid bets)\n"
+        f"- **Wake reason:** `{reason}` (`empty` = no reflex proposed a bet; `miss` = a staked hypothesis was falsified and no bet on offer has kept at least half its trials; `error` = `propose(state)` crashed, hung, or returned invalid bets)\n"
         f"- **Current state:** `{state}`\n"
         f"- **Falsified bet result:** `{result}`\n"
         f"- **Workspace (editable):** `{work_path}` (`propose.py` + any helper modules you add; `embody.py` and `self.py` are immutable)\n"
