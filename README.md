@@ -141,19 +141,26 @@ By default in `hh run`:
 
 ```sh
 hh run <world.py> [options] -- <mind_cmd...>
-    --dir PATH         Run directory (default: .hh/<world>)
-    --max-steps N      Stop after N world ticks (0 = until world exits)
-    --max-wakes N      Cap mind wakes (0 = unlimited)
-    --timeout SEC      Per-wake mind timeout (default: 300)
-    --no-sandbox       Disable bwrap isolation (for macOS / nested containers)
-    --world-net        Allow network inside the world bwrap sandbox
-    --expose-world     Mount world directory read-only at /world inside mind jail
-    --json             Print final run summary as JSON on stdout
+    --dir PATH                 Run directory (default: .hh/<world>)
+    --max-steps N              Stop after N world ticks (0 = until world exits)
+    --max-wakes N              Cap mind wakes (0 = unlimited)
+    --timeout SEC              Per-wake mind timeout (default: 300)
+    --no-sandbox               Disable bwrap isolation (for macOS / nested containers)
+    --world-python PATH        Python interpreter for world.py (supports virtualenvs)
+    --world-net                Allow network inside the world bwrap sandbox
+    --world-gpu                Bind GPU/EGL devices (/dev/nvidia*, /dev/dri, /sys)
+    --world-ro HOST[:GUEST]    Extra read-only bind mount for world sandbox (repeatable)
+    --world-overlay HOST[:DST] Read-only dir with ephemeral writable tmpfs overlay
+    --world-env KEY=VAL        Extra environment variable for world process (repeatable)
+    --expose-world             Mount world directory read-only at /world inside mind jail
+    --json                     Print final run summary as JSON on stdout
 
-hh init [dir]          Scaffold a starter world.py
-hh status [run_dir]    Show steps, wakes, revision, and per-hypothesis hit rates
-hh log [run_dir] [-n]  Print recent events from state/events.jsonl
+hh init [dir]                  Scaffold a starter world.py
+hh status [run_dir]            Show steps, surprises, revision, and per-hypothesis hit rates
+hh log [run_dir] [-n]          Print recent events from state/events.jsonl
 ```
+
+See [`examples/robocasa_g1.py`](examples/robocasa_g1.py) for a full 500 Hz RoboCasa365 / Unitree G1 adapter running inside `hh`'s `bwrap` world jail with a virtualenv, GPU/EGL devices, and tmpfs asset overlays.
 
 ---
 

@@ -57,6 +57,11 @@ class RunConfig:
     mind_timeout_s: float = 300.0
     use_bwrap: bool = True
     world_net: bool = False
+    world_gpu: bool = False
+    world_python: str = sys.executable
+    world_ro: tuple[tuple[Path, str], ...] = ()
+    world_overlays: tuple[tuple[Path, str], ...] = ()
+    world_env: tuple[tuple[str, str], ...] = ()
     expose_world: bool = False
     quiet: bool = False
 
@@ -262,16 +267,23 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
         w_cmd, w_fds = world_sandbox(
             world_path,
             HH_PKG_ROOT,
+            python_exe=cfg.world_python,
             share_net=cfg.world_net,
+            gpu=cfg.world_gpu,
+            extra_ro=cfg.world_ro,
+            extra_overlays=cfg.world_overlays,
+            extra_env=dict(cfg.world_env),
         )
         world_proc = _spawn_process(w_cmd, w_fds)
     else:
         w_env = dict(os.environ)
+        for k, v in cfg.world_env:
+            w_env[k] = v
         w_env["PYTHONPATH"] = f"{HH_PKG_ROOT}:{world_path.parent}" + (
             f":{w_env['PYTHONPATH']}" if w_env.get("PYTHONPATH") else ""
         )
         world_proc = _spawn_process(
-            [sys.executable, "-u", str(world_path)],
+            [cfg.world_python, "-u", str(world_path)],
             [],
             cwd=world_path.parent,
             env=w_env,
@@ -300,7 +312,15 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
             line = raw_line.decode("utf-8", errors="replace").strip()
             if not line:
                 continue
-            state = json.loads(line)
+            try:
+                state = json.loads(line)
+            except ValueError:
+                # Forward non-JSON library banners/warnings without crashing the loop
+                log(f"[world] {line}")
+                continue
+            if not isinstance(state, dict):
+                log(f"[world] non-object line ignored: {line[:120]}")
+                continue
             steps += 1
 
             step = loop.tick(state, propose_fn)
@@ -474,6 +494,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
     if w_err and not cfg.quiet:
         sys.stderr.write(w_err.decode("utf-8", errors="replace"))
 
+    world_rc = world_proc.returncode
     summary = {
         "steps": steps,
         "wakes": wakes,
@@ -483,6 +504,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
         "missed": missed_total,
         "revision": f"r{revision:03d}",
         "scores": {k: list(v) for k, v in loop.score.items()},
+        "world_rc": world_rc,
         "run_dir": str(paths["root"]),
     }
     log(

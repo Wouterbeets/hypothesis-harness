@@ -58,6 +58,21 @@ def _split_mind_argv(argv: list[str]) -> tuple[list[str], list[str]]:
     return argv, []
 
 
+def _parse_mount(spec: str) -> tuple[Path, str]:
+    if ":" in spec:
+        host, guest = spec.split(":", 1)
+        return Path(host).expanduser().resolve(), guest
+    p = Path(spec).expanduser().resolve()
+    return p, str(p)
+
+
+def _parse_env(spec: str) -> tuple[str, str]:
+    if "=" not in spec:
+        raise argparse.ArgumentTypeError(f"expected KEY=VAL, got {spec!r}")
+    k, v = spec.split("=", 1)
+    return k, v
+
+
 def _cmd_run(argv: list[str]) -> int:
     hh_args, mind_cmd = _split_mind_argv(argv)
     p = argparse.ArgumentParser(
@@ -71,7 +86,12 @@ def _cmd_run(argv: list[str]) -> int:
     p.add_argument("--max-wakes", type=int, default=0, help="Cap mind wakes (0 = unlimited)")
     p.add_argument("--timeout", type=float, default=300.0, help="Per-wake mind timeout in seconds")
     p.add_argument("--no-sandbox", action="store_true", help="Disable bwrap isolation (for macOS or nested containers)")
+    p.add_argument("--world-python", default=sys.executable, help="Python interpreter for world.py (supports virtualenvs)")
     p.add_argument("--world-net", action="store_true", help="Allow network inside the world bwrap sandbox")
+    p.add_argument("--world-gpu", action="store_true", help="Bind GPU/EGL devices (/dev/nvidia*, /dev/dri, /sys) into world sandbox")
+    p.add_argument("--world-ro", action="append", default=[], help="Extra read-only mount HOST[:GUEST] for world sandbox")
+    p.add_argument("--world-overlay", action="append", default=[], help="Extra tmpfs-overlay mount HOST[:GUEST] for world sandbox")
+    p.add_argument("--world-env", action="append", default=[], type=_parse_env, help="Extra KEY=VAL env var for world process")
     p.add_argument("--expose-world", action="store_true", help="Mount world directory read-only at /world inside mind sandbox")
     p.add_argument("-q", "--quiet", action="store_true", help="Suppress stderr progress logs")
     p.add_argument("--json", dest="as_json", action="store_true", help="Print final summary as JSON on stdout")
@@ -90,12 +110,19 @@ def _cmd_run(argv: list[str]) -> int:
             mind_timeout_s=args.timeout,
             use_bwrap=not args.no_sandbox,
             world_net=args.world_net,
+            world_gpu=args.world_gpu,
+            world_python=args.world_python,
+            world_ro=tuple(_parse_mount(m) for m in args.world_ro),
+            world_overlays=tuple(_parse_mount(m) for m in args.world_overlay),
+            world_env=tuple(args.world_env),
             expose_world=args.expose_world,
             quiet=args.quiet,
         )
     )
     if args.as_json:
         print(json.dumps(summary, indent=2))
+    if summary.get("steps", 0) == 0 and summary.get("world_rc") not in (0, None):
+        return int(summary["world_rc"])
     return 0
 
 
@@ -143,7 +170,7 @@ def _cmd_status(argv: list[str]) -> int:
     rejects = sum(1 for e in events if e.get("name") == "body.rejected")
     print(f"Log:      {ev_path}")
     print(f"Sandbox:  {'bwrap available' if bwrap_available() else 'no bwrap'}")
-    print(f"Steps:    {steps}  |  Wakes: {wakes}  |  Promoted: r{promos:03d}  |  Rejected: {rejects}")
+    print(f"Steps:    {steps}  |  Surprises: {wakes}  |  Promoted: r{promos:03d}  |  Rejected: {rejects}")
     if loop.score:
         print("Hypotheses (kept / missed, Laplace prior [1, 1]):")
         for key, (k, m) in sorted(loop.score.items()):

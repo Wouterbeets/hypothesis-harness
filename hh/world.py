@@ -33,14 +33,17 @@ def serve_world(world: World) -> int:
     state = world.reset()
     if state is None:
         return 0
-    print(json.dumps(state), flush=True)
-    for line in sys.stdin:
-        line = line.strip()
-        if not line:
-            continue
-        action = json.loads(line)
-        state = world.step(action)
-        if state is None:
-            break
+    try:
         print(json.dumps(state), flush=True)
+        for line in sys.stdin:
+            line = line.strip()
+            if not line:
+                continue
+            action = json.loads(line)
+            state = world.step(action)
+            if state is None:
+                break
+            print(json.dumps(state), flush=True)
+    except BrokenPipeError:
+        return 0
     return 0

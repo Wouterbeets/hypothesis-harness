@@ -2,8 +2,8 @@
 
 Provides a composable builder for running untrusted/isolated worlds and
 coding-agent minds inside Linux user-namespace sandboxes, with automatic
-handling of distro filesystem layouts and non-/usr toolchains (mise, venvs,
-~/.local/opt), plus safe memfd credential projection.
+handling of distro filesystem layouts, Python virtualenvs, GPU/EGL devices,
+tmpfs overlays, non-/usr toolchains, and safe memfd credential projection.
 """
 from __future__ import annotations
 
@@ -13,6 +13,16 @@ import shutil
 import sys
 from pathlib import Path
 from typing import Iterable
+
+NVIDIA_DEVS = (
+    "/dev/nvidia0",
+    "/dev/nvidiactl",
+    "/dev/nvidia-uvm",
+    "/dev/nvidia-uvm-tools",
+    "/dev/nvidia-modeset",
+    "/dev/nvidia-caps",
+    "/dev/dri",
+)
 
 
 def bwrap_available() -> bool:
@@ -26,8 +36,10 @@ class BwrapBuilder:
     def __init__(self, hostname: str = "hh-sandbox"):
         self._hostname = hostname
         self._share_net = False
+        self._gpu = False
         self._ro_binds: list[tuple[str, str]] = []
         self._rw_binds: list[tuple[str, str]] = []
+        self._overlays: list[tuple[str, str]] = []
         self._tmpfs: list[str] = ["/dev/shm", "/tmp"]
         self._dirs: list[str] = []
         self._memfds: list[tuple[str, bytes, int]] = []
@@ -39,9 +51,14 @@ class BwrapBuilder:
         self._chdir: str = "/"
         self._seen_ro: set[tuple[str, str]] = set()
         self._seen_rw: set[tuple[str, str]] = set()
+        self._seen_ov: set[tuple[str, str]] = set()
 
     def net(self, allow: bool) -> "BwrapBuilder":
         self._share_net = bool(allow)
+        return self
+
+    def gpu(self, allow: bool) -> "BwrapBuilder":
+        self._gpu = bool(allow)
         return self
 
     def ro(self, src: str | Path, dst: str | Path | None = None) -> "BwrapBuilder":
@@ -58,6 +75,15 @@ class BwrapBuilder:
         if (s, d) not in self._seen_rw:
             self._seen_rw.add((s, d))
             self._rw_binds.append((s, d))
+        return self
+
+    def overlay(self, src: str | Path, dst: str | Path | None = None) -> "BwrapBuilder":
+        """Mount `src` read-only with an ephemeral writable tmpfs overlay at `dst`."""
+        s = str(Path(src).resolve())
+        d = str(dst) if dst is not None else s
+        if Path(s).is_dir() and (s, d) not in self._seen_ov:
+            self._seen_ov.add((s, d))
+            self._overlays.append((s, d))
         return self
 
     def tmpfs(self, dst: str) -> "BwrapBuilder":
@@ -83,17 +109,20 @@ class BwrapBuilder:
         return self
 
     def mount_toolchain(self, executable: str | Path) -> "BwrapBuilder":
-        """Read-only bind a host executable's toolchain root if it lives outside /usr."""
+        """Read-only bind a host executable's toolchain root (and venv, if applicable)."""
         raw = str(executable)
         found = raw if os.path.sep in raw else (shutil.which(raw) or raw)
         p = Path(found)
         if not p.exists():
             return self
+        # Detect virtualenv (e.g. .venv/bin/python -> pyvenv.cfg in parent.parent)
+        venv_root = p.parent.parent
+        if (venv_root / "pyvenv.cfg").is_file():
+            self.ro(venv_root, venv_root)
         for candidate in (p, p.resolve()):
             parts = candidate.parts
             if len(parts) < 2 or parts[1] in ("usr", "bin", "sbin", "lib", "lib64"):
                 continue
-            # Bind the logical toolchain root (e.g. ~/.local/share/mise, ~/.local/opt, /opt, venv)
             root = _toolchain_root(candidate)
             self.ro(root, root)
         return self
@@ -116,7 +145,13 @@ class BwrapBuilder:
                 args += ["--symlink", os.readlink(p), top]
             elif p.is_dir():
                 args += ["--ro-bind", top, top]
+        if self._gpu and Path("/sys").is_dir():
+            args += ["--ro-bind", "/sys", "/sys"]
         args += ["--proc", "/proc", "--dev", "/dev"]
+        if self._gpu:
+            for dev in NVIDIA_DEVS:
+                if os.path.exists(dev):
+                    args += ["--dev-bind", dev, dev]
         if self._share_net and Path("/run/systemd/resolve").exists():
             args += ["--ro-bind", "/run/systemd/resolve", "/run/systemd/resolve"]
         for t in self._tmpfs:
@@ -130,6 +165,8 @@ class BwrapBuilder:
         argv = self._base_os_args()
         for src, dst in self._ro_binds:
             argv += ["--ro-bind", src, dst]
+        for src, dst in self._overlays:
+            argv += ["--overlay-src", src, "--tmp-overlay", dst]
         for src, dst in self._rw_binds:
             argv += ["--bind", src, dst]
 
@@ -164,7 +201,6 @@ def _toolchain_root(p: Path) -> Path:
             return home / parts[0] / parts[1]
     except ValueError:
         pass
-    # Outside $HOME (e.g. /opt/..., /nix/...)
     if len(p.parts) >= 3:
         return Path(p.parts[0]) / p.parts[1] / p.parts[2]
     return p.parent
@@ -184,31 +220,76 @@ def _host_path_with(executables: Iterable[str | Path]) -> str:
     return ":".join(dirs)
 
 
+def _resolve_python_cmd(python_exe: str | Path) -> str:
+    """Keep virtualenv python path unresolved so `pyvenv.cfg` and site-packages work."""
+    p = Path(python_exe)
+    if (p.parent.parent / "pyvenv.cfg").is_file():
+        return str(p.absolute())
+    return str(p.resolve())
+
+
+def _resolve_mind_executable(exe: str) -> str:
+    """Resolve mind CLI binary, skipping thin account-dispatcher shell wrappers if present."""
+    if os.path.sep in exe:
+        return str(Path(exe).resolve())
+    found = shutil.which(exe)
+    if not found:
+        return exe
+    p = Path(found)
+    try:
+        head = p.read_bytes()[:256]
+        if head.startswith(b"#!") and b"omarchy-agent-account-exec" in head:
+            # Search PATH skipping this dispatcher directory
+            skip_dir = str(p.parent)
+            filtered = os.pathsep.join(
+                d for d in os.environ.get("PATH", "").split(os.pathsep) if d and d != skip_dir
+            )
+            real = shutil.which(exe, path=filtered)
+            if real:
+                return str(Path(real).resolve())
+    except OSError:
+        pass
+    return found
+
+
 def world_sandbox(
     world_path: Path,
     hh_pkg_root: Path,
     *,
     python_exe: str = sys.executable,
     share_net: bool = False,
+    gpu: bool = False,
     extra_ro: Iterable[tuple[Path, str]] = (),
+    extra_overlays: Iterable[tuple[Path, str]] = (),
+    extra_env: dict[str, str] | None = None,
 ) -> tuple[list[str], list[int]]:
     """Build an isolated `bwrap` command to run `world.py` (network OFF by default)."""
     world_path = world_path.resolve()
+    py_cmd = _resolve_python_cmd(python_exe)
     b = (
         BwrapBuilder(hostname="hh-world")
         .net(share_net)
+        .gpu(gpu)
         .tmpfs("/home")
-        .mount_toolchain(python_exe)
+        .mount_toolchain(py_cmd)
         .ro(world_path.parent, "/world")
         .ro(hh_pkg_root, "/opt/hh")
         .chdir("/world")
         .env("HOME", "/tmp")
         .env("PYTHONPATH", "/opt/hh:/world")
-        .env("PATH", _host_path_with([python_exe]))
+        .env("PATH", _host_path_with([py_cmd]))
     )
     for src, dst in extra_ro:
         b.ro(src, dst)
-    cmd = [str(Path(python_exe).resolve()), "-u", f"/world/{world_path.name}"]
+    for src, dst in extra_overlays:
+        b.overlay(src, dst)
+    if extra_env:
+        for k, v in extra_env.items():
+            if k == "PYTHONPATH":
+                b.env(k, f"/opt/hh:/world:{v}")
+            else:
+                b.env(k, v)
+    cmd = [py_cmd, "-u", f"/world/{world_path.name}"]
     return b.build(cmd)
 
 
@@ -248,13 +329,14 @@ def mind_sandbox(
     - Access-only Claude OAuth projection via memfd (strips refreshToken) if running `claude`
     """
     exe = mind_cmd[0]
-    resolved_exe = shutil.which(exe) or exe
+    resolved_exe = _resolve_mind_executable(exe)
+    py_cmd = _resolve_python_cmd(python_exe)
     b = (
         BwrapBuilder(hostname="hh-mind")
         .net(share_net)
         .tmpfs("/home")
         .mkdir("/home/agent")
-        .mount_toolchain(python_exe)
+        .mount_toolchain(py_cmd)
         .mount_toolchain(resolved_exe)
         .ro(hh_pkg_root, "/opt/hh")
         .ro(state_dir, "/state")
@@ -269,10 +351,11 @@ def mind_sandbox(
         .env("HH_HISTORY", "/history")
         .env("HH_WAKE_FILE", f"/history/{wake_file_rel}")
         .env("PYTHONPATH", "/opt/hh:/work")
-        .env("PATH", _host_path_with([resolved_exe, python_exe]))
+        .env("PATH", _host_path_with([resolved_exe, py_cmd]))
         .env("DISABLE_AUTOUPDATER", "1")
         .env("DISABLE_INSTALLATION_CHECKS", "1")
         .env("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1")
+        .env("ENABLE_CLAUDEAI_MCP_SERVERS", "false")
     )
     if world_dir is not None:
         b.ro(world_dir, "/world")
@@ -287,7 +370,8 @@ def mind_sandbox(
 
     # If invoking Claude Code and host has OAuth credentials, project an access-only token via memfd
     if Path(exe).name == "claude" and not os.environ.get("ANTHROPIC_API_KEY"):
-        creds_path = Path.home() / ".claude" / ".credentials.json"
+        cfg_dir = Path(os.environ.get("CLAUDE_CONFIG_DIR") or (Path.home() / ".claude"))
+        creds_path = cfg_dir / ".credentials.json"
         if creds_path.is_file():
             try:
                 raw = json.loads(creds_path.read_text(encoding="utf-8"))
