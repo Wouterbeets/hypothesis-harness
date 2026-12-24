@@ -92,7 +92,7 @@ def propose(state, me):  # `me` is optional: last result, last action, open bet,
 | `act` | The action. `None` bets on doing nothing. |
 | `expect` | State keys and the values that must hold. A number can be a range: `{"min": 19, "max": 21}`, or one side of it. A key can reach inside (`imu.rpy.1`), and a nested value only has to be contained. |
 | `within` | How many steps the bet has (default 1). |
-| `steer` | Ask `propose` for a fresh `act` on every step while the bet is open. Without it the action is sent once. |
+| `steer` | Ask `propose` for a fresh `act` on every step while the bet is open. Without it the action is sent once. If `propose` stops offering the bet's id, the bet is missed at once. |
 | `async` | Go on betting while this bet is open. For results that arrive later. |
 | `hold` | `expect` must hold on every one of the `within` steps, and may already hold now. |
 | `odds` | How often the bet should be kept, such as `0.95`. For noisy worlds. |
@@ -193,7 +193,7 @@ See [`examples/robocasa_g1.py`](examples/robocasa_g1.py) for a full 500 Hz RoboC
 
 ## Core Pieces
 
-- [`hh/embody.py`](hh/embody.py) — **173 lines.** The immutable bet/falsification `Loop` (`expect`, `within`, `want`, `until`, `void`, `hold`, `steer`, `odds`, `async`, scoring on recent outcomes, deterministic log replay). From [wouterbeets/embody](https://github.com/wouterbeets/embody).
+- [`hh/embody.py`](hh/embody.py) — **188 lines.** The immutable bet/falsification `Loop` (`expect`, `within`, `want`, `until`, `void`, `hold`, `steer`, `odds`, `async`, scoring on recent outcomes, deterministic log replay). From [wouterbeets/embody](https://github.com/wouterbeets/embody).
 - [`hh/self.py`](hh/self.py) — **98 lines.** Append-only event-sourced `Self` (`project`, `evolve`, `hear`, `make`, `want`, `close`, `give`, `learn`). From [wouterbeets/self](https://github.com/wouterbeets/self).
 - [`hh/sandbox.py`](hh/sandbox.py) — Composable `BwrapBuilder`, `world_sandbox`, `mind_sandbox`, and `reflex_sandbox`.
 - [`hh/reflex.py`](hh/reflex.py) — Runs the mind-written `propose(state)` in its own jailed process.

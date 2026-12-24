@@ -48,7 +48,8 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
                              # checked on every state, whatever its subject, and `within` counts them all.
                              # For results that come later: name the job in `expect`
             "steer": True,   # optional: while this bet is open, call propose(state) every step
-                             # and send the `act` it gives under the same id
+                             # and send the `act` it gives under the same id. Leave the id out
+                             # and the bet is missed at once, so keep one id for one bet
                              # (without it, `act` is sent once and then null until the bet closes)
             "want": 1.0,     # optional float in [0, 1] (priority weight)
             "hold": True,    # optional: bet that `expect` holds at every one of the `within` steps
@@ -247,6 +248,11 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
     reason = wake_packet["reason"]
     state = json.dumps(wake_packet["state"])
     result = json.dumps(wake_packet.get("result"))
+    dropped = (
+        " (`dropped`: it was open with `steer`, but `propose(state)` stopped offering this id, so nothing steered it)"
+        if (wake_packet.get("result") or {}).get("dropped")
+        else ""
+    )
     error = wake_packet.get("error")
     error_block = f"## Reflex error\n```text\n{error}\n```\n\n" if error else ""
     if wake_packet.get("rejected"):
@@ -259,7 +265,7 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
         f"# Hypothesis Harness Wake #{wake_id}\n\n"
         f"- **Wake reason:** `{reason}` (`empty` = no reflex proposed a bet; `miss` = a staked hypothesis was falsified; a bet that states its `odds` wakes you only when it misses far more often than it said; `error` = `propose(state)` crashed, hung, or returned invalid bets)\n"
         f"- **Current state:** `{state}`\n"
-        f"- **Falsified bet result:** `{result}`\n"
+        f"- **Falsified bet result:** `{result}`{dropped}\n"
         f"- **Workspace (editable):** `{work_path}` (`propose.py` + any helper modules you add; `embody.py` and `self.py` are immutable)\n"
         f"- **Full wake packet:** `{wake_path}`\n\n"
         f"{error_block}"
@@ -508,7 +514,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
     sent: dict[str, Any] = {}  # last action per subject
 
     def propose(state: dict) -> dict | None:
-        """A broken reflex offers no bets; the runner turns `reflex_error` into a wake."""
+        """A broken reflex says nothing, so an open bet stays open; the runner turns `reflex_error` into a wake."""
         nonlocal reflex_error
         subject = state.get("subject", "")
         reflex.me = {
@@ -523,7 +529,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
         except ReflexError as exc:
             reflex_error = str(exc)
             log(f"reflex error: {reflex_error.splitlines()[-1]}")
-            return {}
+            return None
 
     # Launch world process (isolated via bwrap with --unshare-net by default)
     if use_bwrap:
@@ -625,6 +631,8 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                     kept_total += 1
                 elif result:
                     missed_total += 1
+                    if result.get("dropped"):
+                        log(f"step {steps}: bet {result['id']!r} missed: it was open with `steer`, but propose(state) stopped offering it")
 
             ev_name = "embody.wake" if step["wake"] else "embody.step"
 
