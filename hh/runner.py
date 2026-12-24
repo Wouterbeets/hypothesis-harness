@@ -37,6 +37,9 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
                              # a number can be a range: {"temp": {"min": 19, "max": 21}},
                              # one side is enough; also works in until and void
             "within": 1,     # optional int >= 1 (steps before falsification)
+            "steer": True,   # optional: while this bet is open, call propose(state) every step
+                             # and send the `act` it gives under the same id
+                             # (without it, `act` is sent once and then null until the bet closes)
             "want": 1.0,     # optional float in [0, 1] (priority weight)
             "hold": True,    # optional: bet that `expect` holds at every one of the `within` steps
                              # (without it, one step is enough, and a bet that already holds is skipped)
@@ -519,7 +522,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
 
             me.hear({"name": ev_name, "payload": step}, via="embody")
 
-            act = step["bet"]["act"] if step["bet"] else None
+            act = step["bet"]["act"] if step["bet"] else step["steer"]
             try:
                 world_proc.stdin.write((json.dumps(act) + "\n").encode("utf-8"))
                 world_proc.stdin.flush()

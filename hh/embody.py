@@ -65,8 +65,11 @@ class Loop:
         subject = state.get('subject', '')
         result = self.observe(subject, state)
         wake = 'miss' if result and not result['kept'] else None
-        bet = None
-        if subject not in self.pending:
+        bet = steer = None
+        if subject in self.pending:
+            if self.pending[subject].get('steer'):  # same bet, fresh action
+                steer = ((propose(state) or {}).get(self.pending[subject]['id']) or {}).get('act')
+        else:
             proposals = propose(state)
             if proposals is not None:  # null means the job is done
                 bet = self.choose(state, proposals)
@@ -74,7 +77,7 @@ class Loop:
                     self.pending[subject] = bet.copy()
                 elif not wake:
                     wake = 'empty'
-        return {'state': state, 'result': result, 'bet': bet, 'wake': wake}
+        return {'state': state, 'result': result, 'bet': bet, 'steer': steer, 'wake': wake}
 
     def replay(self, events):
         for line in events:
@@ -102,4 +105,4 @@ if __name__ == '__main__':
         event = json.dumps({'name': name, 'payload': step})
         subprocess.run(['self', 'hear'], input=event + '\n', text=True,
                        stdout=subprocess.DEVNULL, check=True)
-        print(json.dumps(step['bet']['act'] if step['bet'] else None), flush=True)
+        print(json.dumps(step['bet']['act'] if step['bet'] else step['steer']), flush=True)
