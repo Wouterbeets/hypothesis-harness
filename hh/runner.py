@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from .embody import Loop
-from .sandbox import bwrap_available, mind_sandbox, world_sandbox
+from .sandbox import BwrapBuilder, bwrap_available, mind_sandbox, world_sandbox
 from .store import open_self
 
 HH_PKG_ROOT = Path(__file__).resolve().parent.parent
@@ -136,6 +136,7 @@ def _gate_and_promote(
     *,
     embody_sha: str,
     self_sha: str,
+    use_bwrap: bool = False,
 ) -> tuple[bool, str]:
     """Verify immutability, syntax, and dry-run output before atomically promoting try/ -> body/."""
     for fname, expected_sha in (("embody.py", embody_sha), ("self.py", self_sha)):
@@ -154,7 +155,7 @@ def _gate_and_promote(
         except py_compile.PyCompileError as exc:
             return False, f"REJECTED syntax error in {pyf.relative_to(try_dir)}: {exc}"
 
-    # Dry-run propose(sample_state) in a fresh subprocess so broken imports/crashes never harm host
+    # Dry-run propose(sample_state) in a fresh isolated subprocess (bwrap networkless when available)
     probe = (
         "import importlib.util, json, sys; "
         "sys.path.insert(0, sys.argv[1]); "
@@ -163,12 +164,41 @@ def _gate_and_promote(
         "out = m.propose(json.loads(sys.argv[2])); "
         "print(json.dumps(out))"
     )
-    res = subprocess.run(
-        [sys.executable, "-c", probe, str(try_dir), json.dumps(sample_state)],
-        capture_output=True,
-        text=True,
-        timeout=10,
-    )
+    if use_bwrap:
+        py_cmd = str(Path(sys.executable).absolute())
+        g_cmd, g_fds = (
+            BwrapBuilder(hostname="hh-gate")
+            .net(False)
+            .tmpfs("/home")
+            .mount_toolchain(py_cmd)
+            .ro(try_dir, "/try")
+            .ro(HH_PKG_ROOT, "/opt/hh")
+            .chdir("/try")
+            .env("HOME", "/tmp")
+            .env("PYTHONPATH", "/opt/hh:/try")
+            .build([py_cmd, "-c", probe, "/try", json.dumps(sample_state)])
+        )
+        try:
+            res = subprocess.run(
+                g_cmd,
+                pass_fds=tuple(g_fds),
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+        finally:
+            for fd in g_fds:
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+    else:
+        res = subprocess.run(
+            [sys.executable, "-c", probe, str(try_dir), json.dumps(sample_state)],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
     if res.returncode != 0:
         err = (res.stderr or res.stdout).strip().splitlines()[-1:]
         return False, f"REJECTED dry-run crash: {' '.join(err)}"
@@ -415,6 +445,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                         state,
                         embody_sha=embody_sha,
                         self_sha=self_sha,
+                        use_bwrap=use_bwrap,
                     )
                     if ok:
                         revision += 1
