@@ -87,6 +87,10 @@ class Loop:
         kept = holds(state, bet['expect'])
         if bet['within'] and kept == bool(bet.get('hold')):  # `hold` needs every step, others any one
             return False, None
+        return True, self.mark(subject, bet, kept)
+
+    def mark(self, subject, bet, kept):
+        """Score a bet that just ended."""
         self.tried[subject].add(bet['id'])
         for key in self.tried[subject]:  # a bet not tried again drifts back to even odds
             self.score[key] = [1 + MEMORY * (n - 1) for n in self.score[key]]
@@ -99,7 +103,12 @@ class Loop:
             self.doubt[bet['id']] = 0. if alarm else doubt
         self.alarm |= alarm
         self.last[subject] = {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
-        return True, self.last[subject]
+        return self.last[subject]
+
+    def forfeit(self, subject):
+        """A steered bet that the body no longer proposes is missed at once: nothing steers it now."""
+        self.last[subject] = dict(self.mark(subject, self.pending.pop(subject), False), dropped=True)
+        return self.last[subject]
 
     def choose(self, state, proposals):
         best, winner = 0, None
@@ -122,20 +131,24 @@ class Loop:
         results = self.land(state)
         result = self.observe(subject, state)
         results += [result] if result else []
+        bet = steer = None
+        held = self.pending.get(subject)
+        if not held or held.get('steer'):
+            proposals = propose(state)
+            if held and proposals is not None and held['id'] not in proposals:
+                results.append(self.forfeit(subject))
+                held = None
         result = next((r for r in results if not r['kept']), results[-1] if results else None)
         wake = 'miss' if self.alarm else None
-        bet = steer = None
-        if subject in self.pending:
-            if self.pending[subject].get('steer'):  # same bet, fresh action
-                steer = ((propose(state) or {}).get(self.pending[subject]['id']) or {}).get('act')
-        else:
-            proposals = propose(state)
-            if proposals is not None:  # null means the job is done
-                bet = self.choose(state, proposals)
-                if bet:
-                    self.stake(subject, bet)
-                elif not wake:
-                    wake = 'empty'
+        if held:
+            if held.get('steer'):  # same bet, fresh action
+                steer = ((proposals or {}).get(held['id']) or {}).get('act')
+        elif proposals is not None:  # null means the job is done
+            bet = self.choose(state, proposals)
+            if bet:
+                self.stake(subject, bet)
+            elif not wake:
+                wake = 'empty'
         step = {'state': state, 'result': result, 'bet': bet, 'steer': steer, 'wake': wake}
         return dict(step, results=results) if len(results) > 1 else step
 
@@ -150,6 +163,8 @@ class Loop:
             subject = step['state'].get('subject', '')
             self.land(step['state'])
             self.observe(subject, step['state'])
+            if any(r and r.get('dropped') for r in step.get('results') or [step['result']]):
+                self.forfeit(subject)
             if step.get('promoted'):  # open bets belonged to the old body
                 self.drop()
             if step['bet']:
