@@ -9,9 +9,14 @@ from collections import defaultdict
 from pathlib import Path
 
 
+def fits(x, v):
+    if isinstance(v, dict) and v and v.keys() <= {'min', 'max'}:
+        return type(x) in (int, float) and v.get('min', x) <= x <= v.get('max', x)
+    return type(x) is type(v) and x == v
+
+
 def holds(state, expect):
-    return all(k in state and type(state[k]) is type(v) and state[k] == v
-               for k, v in expect.items())
+    return all(k in state and fits(state[k], v) for k, v in expect.items())
 
 
 class Loop:

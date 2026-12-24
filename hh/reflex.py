@@ -43,6 +43,11 @@ def validate_proposals(proposals: Any) -> None:
         for cond in ("until", "void"):
             if p.get(cond) is not None and not isinstance(p[cond], dict):
                 raise ValueError(f"{key}: `{cond}` must be a dict")
+        for cond in ("expect", "until", "void"):
+            for k, v in (p.get(cond) or {}).items():
+                if isinstance(v, dict) and v and v.keys() <= {"min", "max"}:
+                    if not all(type(x) in (int, float) for x in v.values()):
+                        raise ValueError(f"{key}: `{cond}` range for {k!r} needs numbers, got {v!r}")
 
 
 class Reflex:
