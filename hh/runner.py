@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -117,23 +118,20 @@ def _find_special_file(root: Path) -> str | None:
     return None
 
 
-def _gate_and_promote(
+def _gate(
     try_dir: Path,
     body_dir: Path,
-    sample_state: dict,
+    wake_packet: dict,
     *,
-    reason: str,
-    embody_sha: str,
-    self_sha: str,
     use_bwrap: bool,
     timeout_s: float,
 ) -> tuple[bool, str]:
-    """Verify immutability, syntax, and dry-run output before atomically promoting try/ -> body/."""
+    """Verify immutability, syntax, and dry-run output of the mind's edit in try/."""
     special = _find_special_file(try_dir)
     if special:
         return False, f"REJECTED: {special} is not a regular file (symlinks are not allowed)"
 
-    for fname, expected_sha in (("embody.py", embody_sha), ("self.py", self_sha)):
+    for fname, expected_sha in (("embody.py", _sha256(EMBODY_SRC)), ("self.py", _sha256(SELF_SRC))):
         p = try_dir / fname
         if not p.is_file() or _sha256(p) != expected_sha:
             return False, f"REJECTED: {fname} was modified or removed (immutable kernel)"
@@ -152,16 +150,20 @@ def _gate_and_promote(
             except Exception as exc:
                 return False, f"REJECTED syntax error in {name}: {exc}"
 
-    # Dry-run propose(sample_state) in the same jail the live reflex runs in
+    # Dry-run propose(waking state) in the same jail the live reflex runs in
     try:
         with Reflex(try_dir, use_bwrap=use_bwrap, timeout_s=timeout_s) as candidate:
-            proposals = candidate.propose(sample_state)
+            proposals = candidate.propose(wake_packet["state"])
     except ReflexError as exc:
         return False, f"REJECTED dry-run: {exc}"
-    if reason == "empty" and proposals == {}:
+    if wake_packet["reason"] == "empty" and proposals == {}:
         return False, "REJECTED: propose(state) still offers no bet for the waking state"
 
-    # Atomic directory swap: copy try_dir -> body_stage -> swap
+    return True, "ok"
+
+
+def _promote(try_dir: Path, body_dir: Path) -> None:
+    """Atomic directory swap: copy try_dir -> body_stage -> body_dir."""
     stage = body_dir.parent / f".body_stage_{int(time.time() * 1e6)}"
     backup = body_dir.parent / f".body_prev_{int(time.time() * 1e6)}"
     shutil.copytree(try_dir, stage, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
@@ -172,7 +174,6 @@ def _gate_and_promote(
         os.replace(backup, body_dir)
         raise
     shutil.rmtree(backup, ignore_errors=True)
-    return True, "ok"
 
 
 def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_path: str) -> str:
@@ -208,6 +209,7 @@ def _spawn_process(
     stdin=subprocess.PIPE,
     stdout=subprocess.PIPE,
     stderr=subprocess.PIPE,
+    new_session: bool = False,
 ) -> subprocess.Popen:
     try:
         return subprocess.Popen(
@@ -218,6 +220,7 @@ def _spawn_process(
             stdout=stdout,
             stderr=stderr,
             pass_fds=tuple(pass_fds),
+            start_new_session=new_session,
             text=False,
         )
     finally:
@@ -226,6 +229,14 @@ def _spawn_process(
                 os.close(fd)
             except OSError:
                 pass
+
+
+def _kill_group(proc: subprocess.Popen) -> None:
+    """Kill a mind started in its own session, along with anything it spawned."""
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
 
 
 def _absolute_file_args(cmd: list[str]) -> list[str]:
@@ -247,6 +258,76 @@ def _drain_stderr(stream: IO[bytes], quiet: bool) -> None:
             sys.stderr.flush()
 
 
+def _ask_mind(
+    cfg: RunConfig, paths: dict[str, Path], world_path: Path, wake_packet: dict, *, use_bwrap: bool
+) -> dict[str, Any]:
+    """Run the mind command once on try/ and return its exit code, duration, and last error line."""
+    wake_id = wake_packet["wake"]
+    wake_rel = f"wake_{wake_id:04d}.json"
+    work_in_mind = "/work" if use_bwrap else str(paths["try"])
+    wake_in_mind = f"/history/{wake_rel}" if use_bwrap else str(paths["history"] / wake_rel)
+    prompt = _build_wake_prompt(wake_id, wake_packet, work_in_mind, wake_in_mind)
+
+    t0 = time.monotonic()
+    if use_bwrap:
+        m_cmd, m_fds = mind_sandbox(
+            cfg.mind_cmd,
+            work_dir=paths["try"],
+            state_dir=paths["state"],
+            history_dir=paths["history"],
+            hh_pkg_root=HH_PKG_ROOT,
+            wake_file_rel=wake_rel,
+            world_dir=world_path.parent if cfg.expose_world else None,
+        )
+        m_proc = _spawn_process(m_cmd, m_fds, new_session=True)
+    else:
+        m_env = dict(os.environ)
+        m_env.update(
+            {
+                "SELF_HOME": str(paths["state"]),
+                "HH_WORK": str(paths["try"]),
+                "HH_STATE": str(paths["state"]),
+                "HH_HISTORY": str(paths["history"]),
+                "HH_WAKE_FILE": str(paths["history"] / wake_rel),
+                "PYTHONPATH": f"{HH_PKG_ROOT}:{paths['try']}"
+                + (f":{m_env['PYTHONPATH']}" if m_env.get("PYTHONPATH") else ""),
+            }
+        )
+        m_proc = _spawn_process(
+            _absolute_file_args(cfg.mind_cmd), [], cwd=paths["try"], env=m_env, new_session=True
+        )
+
+    try:
+        m_out, m_err = m_proc.communicate(prompt.encode("utf-8"), timeout=cfg.mind_timeout_s)
+        m_rc = m_proc.returncode
+    except subprocess.TimeoutExpired:
+        m_rc = 124
+        _kill_group(m_proc)
+        m_out, m_err = m_proc.communicate()
+    finally:
+        _kill_group(m_proc)  # a leftover child must not edit try/ behind the gate's back
+
+    (paths["history"] / f"wake_{wake_id:04d}.out").write_bytes(m_out or b"")
+    (paths["history"] / f"wake_{wake_id:04d}.err").write_bytes(m_err or b"")
+    err_tail = (m_err or b"").decode("utf-8", errors="replace").strip().splitlines()[-1:]
+    return {"rc": m_rc, "dur_s": round(time.monotonic() - t0, 2), "err": " ".join(err_tail)}
+
+
+def _consult(
+    cfg: RunConfig, paths: dict[str, Path], world_path: Path, wake_packet: dict, *, use_bwrap: bool
+) -> dict[str, Any]:
+    """Give the mind a fresh try/ copy of body/, then gate what it leaves there."""
+    if paths["try"].exists():
+        shutil.rmtree(paths["try"])
+    shutil.copytree(paths["body"], paths["try"], ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+
+    done = _ask_mind(cfg, paths, world_path, wake_packet, use_bwrap=use_bwrap)
+    ok, msg = _gate(
+        paths["try"], paths["body"], wake_packet, use_bwrap=use_bwrap, timeout_s=cfg.reflex_timeout_s
+    )
+    return {**done, "ok": ok, "msg": msg}
+
+
 def run_harness(cfg: RunConfig) -> dict[str, Any]:
     """Run the full hypothesis harness loop and return a summary dict."""
     world_path = cfg.world.resolve()
@@ -258,13 +339,11 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
         print("[hh] note: bwrap not available on this host; running unsandboxed", file=sys.stderr)
 
     paths = _init_run_dir(cfg.run_dir.resolve())
-    embody_sha = _sha256(EMBODY_SRC)
-    self_sha = _sha256(SELF_SRC)
-
     me, hist = open_self(paths["state"], by="hh")
     loop = Loop()
     with hist.path.open("r", encoding="utf-8") as fh:
         loop.replay(fh)
+    loop.pending.clear()  # nobody saw how a bet left open by the last run ended: void, not missed
 
     reflex = Reflex(
         paths["body"],
@@ -389,75 +468,14 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                         f"state={json.dumps(state)} -> invoking {' '.join(cfg.mind_cmd)}"
                     )
 
-                    # Prepare fresh writable try/ copy of body/
-                    if paths["try"].exists():
-                        shutil.rmtree(paths["try"])
-                    shutil.copytree(
-                        paths["body"],
-                        paths["try"],
-                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
-                    )
-
-                    work_in_mind = "/work" if use_bwrap else str(paths["try"])
-                    wake_in_mind = f"/history/{wake_rel}" if use_bwrap else str(paths["history"] / wake_rel)
-                    prompt = _build_wake_prompt(wakes, wake_packet, work_in_mind, wake_in_mind)
-
-                    t0 = time.monotonic()
-                    if use_bwrap:
-                        m_cmd, m_fds = mind_sandbox(
-                            cfg.mind_cmd,
-                            work_dir=paths["try"],
-                            state_dir=paths["state"],
-                            history_dir=paths["history"],
-                            hh_pkg_root=HH_PKG_ROOT,
-                            wake_file_rel=wake_rel,
-                            world_dir=world_path.parent if cfg.expose_world else None,
-                        )
-                        m_proc = _spawn_process(m_cmd, m_fds)
-                    else:
-                        m_env = dict(os.environ)
-                        m_env.update(
-                            {
-                                "SELF_HOME": str(paths["state"]),
-                                "HH_WORK": str(paths["try"]),
-                                "HH_STATE": str(paths["state"]),
-                                "HH_HISTORY": str(paths["history"]),
-                                "HH_WAKE_FILE": str(paths["history"] / wake_rel),
-                                "PYTHONPATH": f"{HH_PKG_ROOT}:{paths['try']}"
-                                + (f":{m_env['PYTHONPATH']}" if m_env.get("PYTHONPATH") else ""),
-                            }
-                        )
-                        m_proc = _spawn_process(_absolute_file_args(cfg.mind_cmd), [], cwd=paths["try"], env=m_env)
-
-                    try:
-                        m_out, m_err = m_proc.communicate(prompt.encode("utf-8"), timeout=cfg.mind_timeout_s)
-                        m_rc = m_proc.returncode
-                    except subprocess.TimeoutExpired:
-                        m_proc.kill()
-                        m_out, m_err = m_proc.communicate()
-                        m_rc = 124
-                    dur_s = round(time.monotonic() - t0, 2)
-
-                    (paths["history"] / f"wake_{wakes:04d}.out").write_bytes(m_out or b"")
-                    (paths["history"] / f"wake_{wakes:04d}.err").write_bytes(m_err or b"")
-
+                    done = _consult(cfg, paths, world_path, wake_packet, use_bwrap=use_bwrap)
+                    ok, msg, m_rc, dur_s = done["ok"], done["msg"], done["rc"], done["dur_s"]
                     if m_rc:
-                        err_tail = (m_err or b"").decode("utf-8", errors="replace").strip().splitlines()[-1:]
-                        log(f"mind exited rc={m_rc}: {' '.join(err_tail)}")
-
-                    ok, msg = _gate_and_promote(
-                        paths["try"],
-                        paths["body"],
-                        state,
-                        reason=step["wake"],
-                        embody_sha=embody_sha,
-                        self_sha=self_sha,
-                        use_bwrap=use_bwrap,
-                        timeout_s=cfg.reflex_timeout_s,
-                    )
+                        log(f"mind exited rc={m_rc}: {done['err']}")
                     if ok:
                         revision += 1
                         promotions += 1
+                        _promote(paths["try"], paths["body"])
                         reflex.close()  # the next propose() starts the new revision
                         me.hear(
                             {
