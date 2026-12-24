@@ -97,7 +97,7 @@ def propose(state, me):  # `me` is optional: last result, last action, open bet,
 | `odds` | How often the bet should be kept, such as `0.95`. For noisy worlds. |
 | `want`, `until`, `void` | Priority, early deadline, and withdrawal without a score. |
 
-Every miss wakes the mind. A bet that states its `odds` wakes it only once its misses are 100,000 to 1 evidence that it is right only half as often as it says. A bet that says `0.9` and stops working wakes the mind after 7 misses.
+Every miss wakes the mind. A bet that states its `odds` wakes it only once its misses are 100,000 to 1 evidence that it is right only half as often as it says. A bet that says `0.9` and stops working wakes the mind after 7 misses. Leave `odds` out where a single miss is costly: the mind then hears of it later.
 
 ---
 

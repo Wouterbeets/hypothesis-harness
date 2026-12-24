@@ -47,6 +47,7 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
                              # (without it, one step is enough, and a bet that already holds is skipped)
             "odds": 0.95,    # optional: how often you expect this bet to be kept. Every miss wakes you,
                              # but with `odds` only when there are far too many of them. Use it for noise
+                             # that costs little: a real change is then noticed a few misses later
             "until": {...},  # optional early-termination condition
             "void": {...},   # optional withdraw-unscored condition
         }
