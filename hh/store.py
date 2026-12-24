@@ -39,6 +39,9 @@ class FileHistory:
         self._recent.extend(committed)
         return committed
 
+    def close(self) -> None:
+        self._out.close()
+
     def tail(self, n: int = 20) -> list[dict]:
         return list(self._recent)[-n:] if 0 < n <= self._recent.maxlen else list(self)
 

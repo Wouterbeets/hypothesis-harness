@@ -90,9 +90,10 @@ def propose(state, me):  # `me` is optional: last result, last action, open bet,
 | Field | Meaning |
 |---|---|
 | `act` | The action. `None` bets on doing nothing. |
-| `expect` | State keys and the values that must hold. A number can be a range: `{"min": 19, "max": 21}`, or one side of it. |
+| `expect` | State keys and the values that must hold. A number can be a range: `{"min": 19, "max": 21}`, or one side of it. A key can reach inside (`imu.rpy.1`), and a nested value only has to be contained. |
 | `within` | How many steps the bet has (default 1). |
 | `steer` | Ask `propose` for a fresh `act` on every step while the bet is open. Without it the action is sent once. |
+| `async` | Go on betting while this bet is open. For results that arrive later. |
 | `hold` | `expect` must hold on every one of the `within` steps, and may already hold now. |
 | `odds` | How often the bet should be kept, such as `0.95`. For noisy worlds. |
 | `want`, `until`, `void` | Priority, early deadline, and withdrawal without a score. |
@@ -168,6 +169,7 @@ hh run <world.py> [options] -- <mind_cmd...>
     --dir PATH                 Run directory (default: .hh/<world>)
     --max-steps N              Stop after N world ticks (0 = until world exits)
     --max-wakes N              Cap mind wakes (0 = unlimited)
+    --live                     For real-time worlds: the body keeps acting on the newest state while the mind works
     --timeout SEC              Mind timeout for each try within a wake (default: 300)
     --reflex-timeout SEC       Per-call propose(state) timeout (default: 10)
     --no-sandbox               Disable bwrap isolation (for macOS / nested containers)
