@@ -16,8 +16,20 @@ def fits(x, v):
     return type(x) is type(v) and x == v
 
 
+def look(state, path):
+    """state[path], or for 'imu.rpy.1' the value at that path, or None."""
+    if path in state:
+        return state[path]
+    for key in path.split('.'):
+        try:
+            state = state[int(key) if isinstance(state, list) else key]
+        except (KeyError, IndexError, ValueError, TypeError):
+            return None
+    return state
+
+
 def holds(state, expect):
-    return all(k in state and fits(state[k], v) for k, v in expect.items())
+    return all((x := look(state, k)) is not None and fits(x, v) for k, v in expect.items())
 
 
 MEMORY = 0.8  # weight an outcome keeps after each newer one: about the last 5 count
