@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import codecs
 import hashlib
+import fcntl
 import json
 import os
+import select
 import shutil
 import signal
 import stat
@@ -402,35 +404,29 @@ def _consult(
 
 def _latest(stream: IO[bytes]):
     """Yield the newest unread line per subject; older ones that came while we were busy are dropped."""
-    waiting: dict[Any, bytes] = {}
-    ready = threading.Condition()
-    ended = False
-
-    def read() -> None:
-        nonlocal ended
-        for line in stream:
-            subject = None if line.lstrip().startswith(b"{") else object()  # a banner must not replace a state
-            if b'"subject"' in line:
-                try:
-                    subject = json.loads(line).get("subject")
-                except (ValueError, AttributeError):
-                    pass
-            with ready:
-                waiting[subject] = line
-                ready.notify()
-        with ready:
-            ended = True
-            ready.notify()
-
-    threading.Thread(target=read, daemon=True).start()
-    while True:
-        with ready:
-            while not waiting and not ended:
-                ready.wait()
-            if not waiting:
-                return
-            line = waiting.pop(next(iter(waiting)))
-        yield line
+    fd, rest, waiting = stream.fileno(), b"", {}
+    try:  # room for the lines that arrive during one slow step, so that the world is not held up
+        fcntl.fcntl(fd, fcntl.F_SETPIPE_SZ, 1 << 20)
+    except (AttributeError, OSError):
+        pass
+    open_ = True
+    while open_ or waiting:
+        # Read all there is, and wait for more only when no line is waiting
+        while open_ and select.select([fd], [], [], 0 if waiting else None)[0]:
+            chunk = os.read(fd, 1 << 20)
+            open_ = bool(chunk)
+            *lines, rest = (rest + chunk).split(b"\n") if chunk else (rest, b"")
+            for line in lines:
+                subject = None if line.lstrip().startswith(b"{") else object()  # a banner must not replace a state
+                if b'"subject"' in line:
+                    try:
+                        subject = json.loads(line).get("subject")
+                    except (ValueError, AttributeError):
+                        pass
+                if line.strip():
+                    waiting[subject] = line
+        if waiting:
+            yield waiting.pop(next(iter(waiting)))
 
 
 class _Background:
@@ -493,6 +489,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
     reflex = make_reflex().warm() if cfg.live else make_reflex()
     background = _Background()
     reflex_error: str | None = None
+    line = ""  # the state as the world wrote it
     sent: dict[str, Any] = {}  # last action per subject
 
     def propose(state: dict) -> dict | None:
@@ -507,7 +504,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
         }
         reflex_error = None
         try:
-            return reflex.propose(state)
+            return reflex.propose(state, line)
         except ReflexError as exc:
             reflex_error = str(exc)
             log(f"reflex error: {reflex_error.splitlines()[-1]}")
@@ -667,14 +664,17 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                         if step["bet"]:
                             loop.stake(state.get("subject", ""), step["bet"])
 
-            # Every step lands here, so skip the checks and the deep copy that `me.hear` makes of its events
-            hist.append([{"by": "hh", "via": "embody", "name": ev_name, "payload": step}])
-
+            # Act first, then write it down: the world is waiting, the log is not
             act = step["bet"]["act"] if step["bet"] else step["steer"]
             try:
                 world_proc.stdin.write((json.dumps(act) + "\n").encode("utf-8"))
                 world_proc.stdin.flush()
+                gone = False
             except BrokenPipeError:
+                gone = True
+            # Every step lands here, so skip the checks and the deep copy that `me.hear` makes of its events
+            hist.append([{"by": "hh", "via": "embody", "name": ev_name, "payload": step}])
+            if gone:
                 break
 
             sent[state.get("subject", "")] = act

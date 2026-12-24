@@ -32,10 +32,11 @@ def main() -> None:
                     wants_me = False
             request = json.loads(line)
             if request is None:  # just load the body
-                reply = '{"ok": null}'
+                reply = json.dumps({"ok": None, "wants_me": wants_me})
             else:
                 state, me = request
-                reply = json.dumps({"ok": propose(state, me=me) if wants_me else propose(state)})
+                proposals = propose(state, me=me) if wants_me else propose(state)
+                reply = json.dumps({"ok": proposals, "wants_me": wants_me})
         except (Exception, SystemExit):
             reply = json.dumps({"error": traceback.format_exc()[-4000:]})
         replies.write(reply + "\n")

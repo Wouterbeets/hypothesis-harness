@@ -71,6 +71,7 @@ class Reflex:
         self.timeout_s = timeout_s
         self.stderr_path = stderr_path
         self.me = NOTHING_YET  # what `propose(state, me)` is told about its own past
+        self.wants_me = True  # until the body says it does not take `me`
         self._proc: subprocess.Popen | None = None
         self._buf = b""
 
@@ -155,18 +156,19 @@ class Reflex:
 
     def warm(self) -> "Reflex":
         """Start the process and import the body now, so that the first propose() is not slow."""
-        self._call(None)
+        self._call("null")
         return self
 
-    def propose(self, state: dict) -> dict | None:
-        return self._call([state, self.me])
+    def propose(self, state: dict, text: str | None = None) -> dict | None:
+        """`text` is the state as JSON, if the caller has it: that saves encoding it again."""
+        return self._call(f"[{text or json.dumps(state)}, {json.dumps(self.me) if self.wants_me else 'null'}]")
 
-    def _call(self, request: list | None) -> dict | None:
+    def _call(self, request: str) -> dict | None:
         if self._proc is None:
             self._proc = self._start()
             os.set_blocking(self._proc.stdin.fileno(), False)
         proc = self._proc
-        line = self._ask((json.dumps(request) + "\n").encode("utf-8"))
+        line = self._ask((request + "\n").encode("utf-8"))
         if line is None:
             self.close()
             raise ReflexError(f"propose(state) took longer than {self.timeout_s:g}s")
@@ -182,6 +184,7 @@ class Reflex:
             reply = json.loads(line)
             if "error" in reply:
                 raise ReflexError(reply["error"].strip())
+            self.wants_me = reply["wants_me"]
             validate_proposals(reply["ok"])
         except (ValueError, KeyError, TypeError) as exc:
             raise ReflexError(f"invalid proposals: {exc}") from exc
