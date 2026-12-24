@@ -1,4 +1,5 @@
 """What a bet can say, when a miss wakes the mind, and what the gate replays."""
+import random
 import textwrap
 import unittest
 
@@ -73,30 +74,25 @@ class TestBets(unittest.TestCase):
                 ok = 0
         self.assertLess(lost, 8)
 
-    def test_wakes_on_a_first_miss_and_sleeps_through_a_familiar_one(self):
-        def world(outcomes):
-            loop, n, wakes = Loop(), 0, []
-            for good in outcomes:
-                step = loop.tick({"n": n}, lambda s: {"go": bet(expect={"n": s["n"] + 1})})
-                wakes.append(step["wake"])
-                n += good
-            return wakes
-        wakes = world([1] * 10 + [0] + [1] * 3 + [0] + [1] * 3)
-        self.assertEqual([i for i, w in enumerate(wakes) if w], [11])
+    def test_every_miss_wakes(self):
+        loop, n, wakes = Loop(), 0, []
+        for good in [1] * 10 + [0] + [1] * 3 + [0] + [1] * 3:
+            wakes.append(loop.tick({"n": n}, lambda s: {"go": bet(expect={"n": s["n"] + 1})})["wake"])
+            n += good
+        self.assertEqual([i for i, w in enumerate(wakes) if w], [11, 15])
 
-    def test_many_subjects_do_not_wear_out_each_others_scores(self):
-        loop, n, wakes = Loop(), [0] * 20, 0
-        for t in range(400):
-            who = t % 20
-            step = loop.tick({"subject": who, "n": n[who]}, lambda s: {f"go{who}": bet(expect={"n": s["n"] + 1})})
-            wakes += bool(step["wake"])
-            n[who] += (t // 20 + who) % 4 != 0  # each subject misses every fourth try
-        self.assertLess(wakes, 40)
-
-    def test_new_names_do_not_hide_a_failing_body(self):
-        loop = Loop()
-        wakes = [loop.tick({"n": n}, lambda s: {f"try{s['n']}": bet(expect={"ok": True})})["wake"] for n in range(20)]
-        self.assertIn("miss", wakes)
+    def test_a_bet_that_states_its_odds_wakes_on_evidence_against_them(self):
+        def wakes(good, odds):  # good(t): is the bet made at step t kept?
+            loop, n, out = Loop(), 0, []
+            for t in range(3000):
+                step = loop.tick({"n": n}, lambda s: {"go": bet(expect={"n": s["n"] + 1}, odds=odds)})
+                step["wake"] and out.append(t)
+                n += good(t)
+            return out
+        noise = random.Random(1)
+        self.assertEqual(wakes(lambda t: noise.random() < 0.9, 0.9), [])
+        self.assertLess(wakes(lambda t: t < 2000 and noise.random() < 0.9, 0.9)[0], 2010)  # it breaks at 2000
+        self.assertTrue(wakes(lambda t: noise.random() < 0.3, 0.9))  # it claimed too much
 
 
 class TestGateHistory(HarnessCase):

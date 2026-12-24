@@ -2,6 +2,7 @@
 """One observation in, at most one action out. The log is the checkpoint."""
 
 import json
+import math
 import os
 import subprocess
 import sys
@@ -28,7 +29,8 @@ class Loop:
         self.last = {}
         self.score = defaultdict(lambda: [1, 1])  # kept, missed
         self.tried = defaultdict(set)  # subject -> ids
-        self.health = [10, 0]  # the same for all bets together, over about the last 20
+        self.alarm = False  # did a miss just now call for the mind?
+        self.doubt = defaultdict(float)  # log evidence that a bet stating its `odds` is wrong about them
 
     def observe(self, subject, state):
         bet = self.pending.get(subject)
@@ -43,12 +45,18 @@ class Loop:
         kept = holds(state, bet['expect'])
         if bet['within'] and kept == bool(bet.get('hold')):  # `hold` needs every step, others any one
             return None
-        self.health = [0.95 * n + (i != kept) for i, n in enumerate(self.health)]
         del self.pending[subject]
         self.tried[subject].add(bet['id'])
         for key in self.tried[subject]:  # a bet not tried again drifts back to even odds
             self.score[key] = [1 + MEMORY * (n - 1) for n in self.score[key]]
         self.score[bet['id']][0 if kept else 1] += 1
+        alarm = not kept
+        if bet.get('odds'):  # is it right as often as it says, or only half as often?
+            p, q = bet['odds'], bet['odds'] / 2
+            doubt = max(0., self.doubt[bet['id']] + math.log(q / p if kept else (1 - q) / (1 - p)))
+            alarm = doubt > math.log(1e5)  # true odds then raise a false alarm about once in 400,000 bets
+            self.doubt[bet['id']] = 0. if alarm else doubt
+        self.alarm |= alarm
         self.last[subject] = {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
         return self.last[subject]
 
@@ -69,10 +77,9 @@ class Loop:
 
     def tick(self, state, propose):
         subject = state.get('subject', '')
-        due = self.pending.get(subject)
-        known = due and self.score.get(due['id'], (1, 1))[1] > 1.05  # it has missed before, not long ago
+        self.alarm = False
         result = self.observe(subject, state)
-        wake = 'miss' if result and not result['kept'] else None
+        wake = 'miss' if self.alarm else None
         bet = steer = None
         if subject in self.pending:
             if self.pending[subject].get('steer'):  # same bet, fresh action
@@ -81,10 +88,6 @@ class Loop:
             proposals = propose(state)
             if proposals is not None:  # null means the job is done
                 bet = self.choose(state, proposals)
-                kept, missed = self.score.get(bet['id'], (1, 1)) if bet else (0, 1)
-                if 1.25 * kept >= missed:  # near even will do
-                    if (known or due and bet['id'] != due['id']) and self.health[0] >= 2 * self.health[1]:
-                        wake = None  # an ordinary miss, and the body still has a bet worth trying
                 if bet:
                     self.pending[subject] = bet.copy()
                 elif not wake:

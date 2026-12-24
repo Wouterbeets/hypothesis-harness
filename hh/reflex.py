@@ -43,6 +43,9 @@ def validate_proposals(proposals: Any) -> None:
             raise ValueError(f"{key}: invalid within={within!r}")
         if not isinstance(want, (int, float)) or not 0 <= want <= 1:
             raise ValueError(f"{key}: invalid want={want!r}")
+        odds = p.get("odds")
+        if odds is not None and not (isinstance(odds, float) and 0 < odds < 1):
+            raise ValueError(f"{key}: invalid odds={odds!r}")
         for cond in ("until", "void"):
             if p.get(cond) is not None and not isinstance(p[cond], dict):
                 raise ValueError(f"{key}: `{cond}` must be a dict")

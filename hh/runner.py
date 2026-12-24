@@ -45,6 +45,9 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
             "want": 1.0,     # optional float in [0, 1] (priority weight)
             "hold": True,    # optional: bet that `expect` holds at every one of the `within` steps
                              # (without it, one step is enough, and a bet that already holds is skipped)
+            "odds": 0.95,    # optional: how often you expect this bet to be kept. Every miss wakes you,
+                             # but with `odds` only when there are far too many of them. Use it for noise
+                             # that costs little: a real change is then noticed a few misses later
             "until": {...},  # optional early-termination condition
             "void": {...},   # optional withdraw-unscored condition
         }
@@ -230,7 +233,7 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
     tail = "\n".join(json.dumps(e, separators=(",", ":")) for e in wake_packet.get("recent", [])[-12:])
     return (
         f"# Hypothesis Harness Wake #{wake_id}\n\n"
-        f"- **Wake reason:** `{reason}` (`empty` = no reflex proposed a bet; `miss` = a staked hypothesis was falsified, and either that is new for it or no bet on offer has kept close to half its trials, or over a third of all recent bets missed; `error` = `propose(state)` crashed, hung, or returned invalid bets)\n"
+        f"- **Wake reason:** `{reason}` (`empty` = no reflex proposed a bet; `miss` = a staked hypothesis was falsified; a bet that states its `odds` wakes you only when it misses far more often than it said; `error` = `propose(state)` crashed, hung, or returned invalid bets)\n"
         f"- **Current state:** `{state}`\n"
         f"- **Falsified bet result:** `{result}`\n"
         f"- **Workspace (editable):** `{work_path}` (`propose.py` + any helper modules you add; `embody.py` and `self.py` are immutable)\n"
