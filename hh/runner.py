@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Any
 
-from .embody import Loop
+from .embody import Loop, holds
 from .reflex import Reflex, ReflexError
 from .sandbox import bwrap_available, mind_sandbox, world_sandbox
 from .store import open_self
@@ -125,6 +125,19 @@ def _find_special_file(root: Path) -> str | None:
     return None
 
 
+def _recorded_bets(events: list[dict], waking: dict) -> list[tuple[dict, dict, dict]]:
+    """(state, bet, next state) for each recorded one-step bet, oldest first."""
+    steps = [e["payload"] for e in events if e["name"] in ("embody.step", "embody.wake")]
+    subject = waking.get("subject", "")
+    steps = [s for s in steps if s["state"].get("subject", "") == subject]
+    after = [s["state"] for s in steps[1:]] + [waking]
+    return [
+        (s["state"], s["bet"], nxt)
+        for s, nxt in zip(steps, after)
+        if s["bet"] and s["bet"]["within"] == 1
+    ]
+
+
 def _gate(
     try_dir: Path,
     body_dir: Path,
@@ -157,12 +170,21 @@ def _gate(
             except Exception as exc:
                 return False, f"REJECTED syntax error in {name}: {exc}"
 
-    # Dry-run propose(waking state) in the same jail the live reflex runs in
+    # Replay recorded states, then the waking state, in the same jail the live reflex runs in
+    state, deadline = None, time.monotonic() + timeout_s
     try:
         with Reflex(try_dir, use_bwrap=use_bwrap, timeout_s=timeout_s) as candidate:
-            proposals = candidate.propose(wake_packet["state"])
+            for old, bet, after in _recorded_bets(wake_packet["recent"], wake_packet["state"]):
+                if time.monotonic() > deadline:
+                    break
+                state = old
+                offered = candidate.propose(old)
+                if offered == {} and holds(after, bet["expect"]):
+                    return False, f"REJECTED replay: no bet for {json.dumps(old)}, where the live body kept one"
+            state = wake_packet["state"]
+            proposals = candidate.propose(state)
     except ReflexError as exc:
-        return False, f"REJECTED dry-run: {exc}"
+        return False, f"REJECTED dry-run on {json.dumps(state)}: {exc}"
     if wake_packet["reason"] == "empty" and proposals == {}:
         return False, "REJECTED: propose(state) still offers no bet for the waking state"
 
@@ -465,7 +487,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                         "error": step.get("error"),
                         "scores": {k: list(v) for k, v in loop.score.items()},
                         "body_files": sorted(p.name for p in paths["body"].iterdir() if p.is_file()),
-                        "recent": hist.tail(25),
+                        "recent": hist.tail(50),
                     }
                     (paths["history"] / wake_rel).write_text(
                         json.dumps(wake_packet, indent=2) + "\n", encoding="utf-8"
