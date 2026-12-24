@@ -1,0 +1,175 @@
+# The Hypothesis Harness (`hh`)
+
+**`self.py` (98 lines) + `embody.py` (95 lines) + a `bwrap` world builder.**
+
+Most agent frameworks keep an LLM inside the control loop. It is slow, expensive, and forgets what it learned when the session ends.
+
+The **hypothesis harness** flips that around: fast code acts in the world and **stakes a falsifiable bet** on what should happen next. When the hypothesis holds, the LLM stays asleep at `0%` compute. When reality breaks the bet, `hh` wakes your coding agent (`claude -p`, `codex`, `opencode`, etc.) inside an isolated `bwrap` sandbox with the failure trace, lets it write or compile a sharper reflex, gates the edit, atomically swaps it live, and puts the mind back to sleep.
+
+```sh
+hh run world.py -- claude -p
+```
+
+> **Proof of ceiling:** Using this exact 95-line `embody.py` kernel + `bwrap` agent pools, coding agents started from a blank `motor.py` and cleared **12/12 RoboCasa kitchens (96/96 tasks, 500 Hz Unitree G1)** with zero human teleop demos — including Kitchen 10 completely unassisted in `6m38s` (`0` falls, `0` mind wakes) and unseen held-out Kitchen 54 live on arrival.
+> Watch the 2-minute 1080p highlight reel & read the technical writeup: **[embody.beets.cloud/g1](https://embody.beets.cloud/g1)** · **[bench/kitchen60](https://github.com/Wouterbeets/embody/tree/science/bench/kitchen60)**.
+
+---
+
+## 10-Second Offline Quickstart
+
+Zero external Python dependencies (Python 3.10+ stdlib; uses Linux `bwrap` automatically when installed, or `--no-sandbox` on macOS).
+
+```sh
+git clone https://github.com/Wouterbeets/hypothesis-harness
+cd hypothesis-harness
+
+# Run a drifting thermostat whose wiring flips polarity mid-run (offline mock mind):
+./bin/hh run examples/thermostat.py -- python3 examples/mock_mind.py
+
+# Inspect the event log and per-hypothesis hit rates:
+./bin/hh status
+```
+
+What happens during that 1-second run:
+1. **Step 0 (`wake: empty`)** — starter `propose.py` returns `{}`. `hh` wakes the mind in a `bwrap` sandbox; it writes a normal-polarity reflex and `hh` promotes `r001`.
+2. **Steps 1–11 (0 wakes)** — every bet holds; the mind stays asleep.
+3. **Step 12 (`wake: miss`)** — the thermostat wiring flips polarity; `"heat"` drops the temperature instead of raising it, falsifying the bet. `hh` wakes the mind with the counterexample; it writes an inverted reflex and `hh` promotes `r002`.
+4. **Steps 13–25 (0 wakes)** — bets hold again through exit.
+
+Now try it with a real coding agent on the included pure-Python cart-pole world:
+
+```sh
+pip install -e .
+hh run examples/pendulum.py -- claude -p --permission-mode acceptEdits
+```
+
+---
+
+## How It Works
+
+```text
+                observation (JSON line)
+  ┌─────────────────────────┐          ┌───────────────────────────────┐
+  │  world.py (bwrap jail)  │─────────▶│  embody.py (95-line Loop)     │
+  │  --unshare-net default  │◀─────────│  propose(state) -> bet {act,  │
+  └─────────────────────────┘  action  │    expect, within, want}      │
+                                       └──────────┬──────────┬─────────┘
+                                                  │          │
+                                    hypothesis    │          │ falsified ("miss")
+                                      holds       ▼          │ or uncovered ("empty")
+                                         (mind sleeps,       ▼
+                                          0% compute)  ┌─────────────────────────────┐
+                                                       │  mind (bwrap jail + net)    │
+                                                       │  e.g. `claude -p`           │
+                                                       │  edits /work/propose.py     │
+                                                       └──────────────┬──────────────┘
+                                                                      │
+                                                    immutable kernel  ▼  syntax + dry-run
+                                                       gate -> atomic swap try/ -> body/
+```
+
+Every run creates a self-contained directory (`.hh/<world>/` by default):
+
+```text
+.hh/<world>/
+├── body/                 # Live reflex package (immutable embody.py & self.py + editable propose.py)
+├── try/                  # Writable staging copy mounted at /work inside the mind's bwrap jail
+├── state/events.jsonl    # Append-only `self` event log — the checkpoint & Bayesian score memory
+└── history/              # Wake packets (wake_0001.json, .out, .err)
+```
+
+---
+
+## Writing a World
+
+Any script that prints one JSON state dict per line to stdout and reads one JSON action back on stdin is a valid world. Or subclass `hh.World` in ~15 lines:
+
+```python
+from hh import World
+
+class CounterWorld(World):
+    def __init__(self):
+        self.x = 0
+
+    def reset(self):
+        return {"x": self.x, "done": False}
+
+    def step(self, action):
+        if action == "inc":
+            self.x += 1
+        return None if self.x >= 5 else {"x": self.x, "done": False}
+
+if __name__ == "__main__":
+    raise SystemExit(CounterWorld().run())
+```
+
+Scaffold one immediately:
+
+```sh
+hh init my-world
+hh run my-world/world.py -- claude -p
+```
+
+---
+
+## Bubblewrap (`bwrap`) World Builder
+
+`hh.sandbox` exposes a fluent `BwrapBuilder` so you can compose isolated worlds and coding-agent jails directly from Python:
+
+```python
+from hh import BwrapBuilder
+
+argv, pass_fds = (
+    BwrapBuilder(hostname="my-world")
+    .net(False)                          # --unshare-all without network
+    .ro("./world_assets", "/world")      # read-only world files
+    .rw("./scratch", "/work")            # writable workspace only
+    .memfd_file("/home/agent/cfg", b"{}")# ephemeral in-memory secret/config
+    .chdir("/work")
+    .build(["python3", "/world/sim.py"])
+)
+```
+
+By default in `hh run`:
+- **World jail:** `--unshare-all` (no network), read-only `/world`, zero access to `$HOME`, `/work`, or `/state`.
+- **Mind jail:** `--share-net` (for LLM API calls), writable `/work` (`try/` copy only), read-only `/state` & `/history`, `world.py` hidden by default (pass `--expose-world` to mount it read-only), and access-only Claude OAuth projection via `memfd` (refresh tokens stripped).
+- **Atomic promotion gate:** rejects any edit that touches `embody.py` or `self.py`, fails `py_compile`, or crashes/returns malformed proposals on the waking state.
+
+---
+
+## CLI Reference
+
+```sh
+hh run <world.py> [options] -- <mind_cmd...>
+    --dir PATH         Run directory (default: .hh/<world>)
+    --max-steps N      Stop after N world ticks (0 = until world exits)
+    --max-wakes N      Cap mind wakes (0 = unlimited)
+    --timeout SEC      Per-wake mind timeout (default: 300)
+    --no-sandbox       Disable bwrap isolation (for macOS / nested containers)
+    --world-net        Allow network inside the world bwrap sandbox
+    --expose-world     Mount world directory read-only at /world inside mind jail
+    --json             Print final run summary as JSON on stdout
+
+hh init [dir]          Scaffold a starter world.py
+hh status [run_dir]    Show steps, wakes, revision, and per-hypothesis hit rates
+hh log [run_dir] [-n]  Print recent events from state/events.jsonl
+```
+
+---
+
+## Core Pieces
+
+- [`hh/embody.py`](hh/embody.py) — **95 lines.** The immutable bet/falsification `Loop` (`expect`, `within`, `want`, `until`, `void`, Laplace scoring, deterministic log replay). From [wouterbeets/embody](https://github.com/wouterbeets/embody).
+- [`hh/self.py`](hh/self.py) — **98 lines.** Append-only event-sourced `Self` (`project`, `evolve`, `hear`, `make`, `want`, `close`, `give`, `learn`). From [wouterbeets/self](https://github.com/wouterbeets/self).
+- [`hh/sandbox.py`](hh/sandbox.py) — Composable `BwrapBuilder`, `world_sandbox`, and `mind_sandbox`.
+- [`hh/runner.py`](hh/runner.py) — Harness loop, wake packet writer, and atomic promotion gate.
+
+## Tests
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+## License
+
+MIT
