@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import codecs
-import hashlib
 import fcntl
+import hashlib
 import json
 import os
 import select
@@ -664,18 +664,19 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                         if step["bet"]:
                             loop.stake(state.get("subject", ""), step["bet"])
 
-            # Act first, then write it down: the world is waiting, the log is not
+            # Every step lands here, so skip the checks and the deep copy that `me.hear` makes of its events
+            record = {"by": "hh", "via": "embody", "name": ev_name, "payload": step}
+            if not cfg.live:  # write it down first, so that a crash can't leave an action that is not in the log
+                hist.append([record])
             act = step["bet"]["act"] if step["bet"] else step["steer"]
             try:
                 world_proc.stdin.write((json.dumps(act) + "\n").encode("utf-8"))
                 world_proc.stdin.flush()
-                gone = False
             except BrokenPipeError:
-                gone = True
-            # Every step lands here, so skip the checks and the deep copy that `me.hear` makes of its events
-            hist.append([{"by": "hh", "via": "embody", "name": ev_name, "payload": step}])
-            if gone:
                 break
+            finally:
+                if cfg.live:  # the world is running, the log can wait
+                    hist.append([record])
 
             sent[state.get("subject", "")] = act
             if cfg.max_steps and steps >= cfg.max_steps:
