@@ -38,7 +38,7 @@ class Loop:
             bet['within'] = 1
         bet['within'] -= 1
         kept = holds(state, bet['expect'])
-        if not kept and bet['within']:
+        if bet['within'] and kept == bool(bet.get('hold')):  # `hold` needs every step, others any one
             return None
         del self.pending[subject]
         for score in self.score.values():  # a bet left untried drifts back to even odds
@@ -56,7 +56,7 @@ class Loop:
                 raise ValueError(f'{key}: invalid within or want')
             kept, missed = self.score[key]
             value = want * kept / (kept + missed)
-            if value > best and not holds(state, p['expect']):
+            if value > best and (p.get('hold') or not holds(state, p['expect'])):
                 best = value
                 winner = dict(p, id=key, within=within)
         return winner

@@ -38,6 +38,8 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
                              # one side is enough; also works in until and void
             "within": 1,     # optional int >= 1 (steps before falsification)
             "want": 1.0,     # optional float in [0, 1] (priority weight)
+            "hold": True,    # optional: bet that `expect` holds at every one of the `within` steps
+                             # (without it, one step is enough, and a bet that already holds is skipped)
             "until": {...},  # optional early-termination condition
             "void": {...},   # optional withdraw-unscored condition
         }
