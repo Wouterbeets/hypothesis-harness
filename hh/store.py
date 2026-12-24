@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import time
+from collections import deque
 from pathlib import Path
 from typing import Iterable
 
@@ -17,6 +18,8 @@ class FileHistory:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if not self.path.exists():
             self.path.touch()
+        self._recent = deque(self, maxlen=200)  # so that a wake need not re-read a long log
+        self._out = self.path.open("a", encoding="utf-8")
 
     def __iter__(self):
         with self.path.open("r", encoding="utf-8") as fh:
@@ -28,17 +31,19 @@ class FileHistory:
     def append(self, events: Iterable[dict]) -> list[dict]:
         committed: list[dict] = []
         now = time.time()
-        with self.path.open("a", encoding="utf-8") as fh:
-            for ev in events:
-                rec = {**ev, "at": round(now, 6)}
-                fh.write(json.dumps(rec, separators=(",", ":")) + "\n")
-                committed.append(rec)
-            fh.flush()
+        for ev in events:
+            rec = {**ev, "at": round(now, 6)}
+            self._out.write(json.dumps(rec, separators=(",", ":")) + "\n")
+            committed.append(rec)
+        self._out.flush()
+        self._recent.extend(committed)
         return committed
 
+    def close(self) -> None:
+        self._out.close()
+
     def tail(self, n: int = 20) -> list[dict]:
-        items = list(self)
-        return items[-n:] if n > 0 else items
+        return list(self._recent)[-n:] if 0 < n <= self._recent.maxlen else list(self)
 
 
 def open_self(state_dir: str | Path, by: str = "hh") -> tuple[Self, FileHistory]:

@@ -93,6 +93,11 @@ def _cmd_run(argv: list[str]) -> int:
     p.add_argument("--world-ro", action="append", default=[], help="Extra read-only mount HOST[:GUEST] for world sandbox")
     p.add_argument("--world-overlay", action="append", default=[], help="Extra tmpfs-overlay mount HOST[:GUEST] for world sandbox")
     p.add_argument("--world-env", action="append", default=[], type=_parse_env, help="Extra KEY=VAL env var for world process")
+    p.add_argument(
+        "--live",
+        action="store_true",
+        help="For worlds that run in real time: the body keeps acting while the mind works, on the newest state only",
+    )
     p.add_argument("--expose-world", action="store_true", help="Mount world directory read-only at /world inside mind sandbox")
     p.add_argument("-q", "--quiet", action="store_true", help="Suppress stderr progress logs")
     p.add_argument("--json", dest="as_json", action="store_true", help="Print final summary as JSON on stdout")
@@ -118,6 +123,7 @@ def _cmd_run(argv: list[str]) -> int:
             world_overlays=tuple(_parse_mount(m) for m in args.world_overlay),
             world_env=tuple(args.world_env),
             expose_world=args.expose_world,
+            live=args.live,
             quiet=args.quiet,
         )
     )

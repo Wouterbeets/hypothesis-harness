@@ -30,8 +30,13 @@ def main() -> None:
                     wants_me = "me" in inspect.signature(propose).parameters
                 except (TypeError, ValueError):  # a compiled function may have no signature
                     wants_me = False
-            state, me = json.loads(line)
-            reply = json.dumps({"ok": propose(state, me=me) if wants_me else propose(state)})
+            request = json.loads(line)
+            if request is None:  # just load the body
+                reply = json.dumps({"ok": None, "wants_me": wants_me})
+            else:
+                state, me = request
+                proposals = propose(state, me=me) if wants_me else propose(state)
+                reply = json.dumps({"ok": proposals, "wants_me": wants_me})
         except (Exception, SystemExit):
             reply = json.dumps({"error": traceback.format_exc()[-4000:]})
         replies.write(reply + "\n")
