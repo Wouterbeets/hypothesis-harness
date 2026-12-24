@@ -1,6 +1,12 @@
 # The Hypothesis Harness (`hh`)
 
-**`self.py` (98 lines) + `embody.py` (173 lines) + a `bwrap` world builder.**
+**`self.py` (98 lines) + `embody.py` (188 lines) + a `bwrap` world builder.**
+
+> **CORE DESIGN PRINCIPLE — OPTIMIZE FOR PATCHABILITY**
+>
+> Real-world usefulness does not require a magical 100% zero-shot black box on day one. It requires **small, inspectable, contract-checked reflexes that a coding agent (or human) can read, adapt, and surgically patch on the fly in minutes without regressing anything else.**
+>
+> Keep reflexes short, modular, and decoupled from physics/transport plumbing, with explicit falsifiable contracts (`expect`, `void`, `until`, `hold`) and clean entry/exit hand-offs. A slightly simpler body that can be patched cleanly in 2 minutes on an unseen real-world edge case beats a tangled monolith that scores 1% higher on a fixed benchmark.
 
 Most agent frameworks keep an LLM inside the control loop. It is slow, expensive, and forgets what it learned when the session ends.
 
