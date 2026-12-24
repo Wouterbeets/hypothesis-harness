@@ -28,6 +28,7 @@ EMBODY_SRC = Path(__file__).resolve().parent / "embody.py"
 SELF_SRC = Path(__file__).resolve().parent / "self.py"
 
 RETRIES = 2  # extra tries a mind gets within one wake after the gate rejects its edit
+TRACE_CHARS = 8000  # of recent steps in a wake prompt: 12 steps of a 29-joint robot are 38 KB, and slow to read
 
 STARTER_PROPOSE = '''"""Starter reflex: returns no bets, so the first observation wakes the mind.
 
@@ -228,6 +229,20 @@ def _promote(try_dir: Path, body_dir: Path, keep: Path | None = None) -> None:
         shutil.rmtree(backup, ignore_errors=True)
 
 
+def _trace(recent: list[dict], wake_path: str) -> tuple[str, str]:
+    """The last 12 events, or as many of the newest as fit in TRACE_CHARS, and a note on where the rest is."""
+    lines = [json.dumps(e, separators=(",", ":")) for e in recent[-12:]]
+    fit, room = [], TRACE_CHARS
+    for line in reversed(lines):
+        room -= len(line)
+        if fit and room < 0:
+            break
+        fit.insert(0, line)
+    left_out = len(lines) - len(fit)
+    note = f"The newest {len(fit)}. {left_out} earlier ones are left out for length: see `recent` in `{wake_path}`.\n" if left_out else ""
+    return "\n".join(fit), note
+
+
 def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_path: str) -> str:
     reason = wake_packet["reason"]
     state = json.dumps(wake_packet["state"])
@@ -239,7 +254,7 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
             f"## Your last edit was not promoted\n```text\n{wake_packet['rejected']}\n```\n"
             "It is still in the workspace. Fix it.\n\n"
         )
-    tail = "\n".join(json.dumps(e, separators=(",", ":")) for e in wake_packet.get("recent", [])[-12:])
+    trace, note = _trace(wake_packet.get("recent", []), wake_path)
     return (
         f"# Hypothesis Harness Wake #{wake_id}\n\n"
         f"- **Wake reason:** `{reason}` (`empty` = no reflex proposed a bet; `miss` = a staked hypothesis was falsified; a bet that states its `odds` wakes you only when it misses far more often than it said; `error` = `propose(state)` crashed, hung, or returned invalid bets)\n"
@@ -248,7 +263,7 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
         f"- **Workspace (editable):** `{work_path}` (`propose.py` + any helper modules you add; `embody.py` and `self.py` are immutable)\n"
         f"- **Full wake packet:** `{wake_path}`\n\n"
         f"{error_block}"
-        f"## Recent trace\n```jsonl\n{tail}\n```\n\n"
+        f"## Recent trace\n{note}```jsonl\n{trace}\n```\n\n"
         "## Task\n"
         "Inspect the failure or missing coverage, then update `propose.py` in your workspace so `propose(state)` "
         "returns falsifiable hypotheses `{id: {act, expect, within?, want?, until?, void?}}` that handle this state "
