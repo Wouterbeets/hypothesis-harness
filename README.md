@@ -1,6 +1,6 @@
 # The Hypothesis Harness (`hh`)
 
-**`self.py` (98 lines) + `embody.py` (95 lines) + a `bwrap` world builder.**
+**`self.py` (98 lines) + `embody.py` (124 lines) + a `bwrap` world builder.**
 
 Most agent frameworks keep an LLM inside the control loop. It is slow, expensive, and forgets what it learned when the session ends.
 
@@ -10,7 +10,7 @@ The **hypothesis harness** flips that around: fast code acts in the world and **
 hh run world.py -- claude -p
 ```
 
-> **Proof of ceiling (simulation only):** Using this exact 95-line `embody.py` kernel + `bwrap` agent pools, 4 parallel Claude Opus 5.6 instances started from a blank `motor.py` (with prose lesson cards distilled from earlier runs, no legacy code/weights, zero human teleop demos) and cleared **12/12 RoboCasa kitchens (96/96 tasks, 500 Hz Unitree G1, 320×240 mono RGB + 8 waist range rays, 5.8 MB total weights)** — including Kitchen 10 completely unassisted in `6m38s` (`0` falls, `0` mind wakes) and unseen held-out Kitchen 54 (`6/8` cold in `2m58s` on Visit 1; `8/8` in `22m51s` on Visit 2).
+> **Proof of ceiling (simulation only):** Using the original 95-line `embody.py` kernel + `bwrap` agent pools, 4 parallel Claude Opus 5.6 instances started from a blank `motor.py` (with prose lesson cards distilled from earlier runs, no legacy code/weights, zero human teleop demos) and cleared **12/12 RoboCasa kitchens (96/96 tasks, 500 Hz Unitree G1, 320×240 mono RGB + 8 waist range rays, 5.8 MB total weights)** — including Kitchen 10 completely unassisted in `6m38s` (`0` falls, `0` mind wakes) and unseen held-out Kitchen 54 (`6/8` cold in `2m58s` on Visit 1; `8/8` in `22m51s` on Visit 2).
 > Watch the 2-minute 1080p highlight reel & read the technical writeup: **[embody.beets.cloud/g1](https://embody.beets.cloud/g1)** · **[bench/kitchen60](https://github.com/Wouterbeets/embody/tree/science/bench/kitchen60)**.
 >
 > This repo contains the harness and a [G1 world adapter](examples/robocasa_g1.py), not the benchmark itself: the adapter needs your own RoboCasa install and the simulation kit it imports. The kitchen runs live at the links above.
@@ -52,7 +52,7 @@ hh run examples/pendulum.py -- claude -p --permission-mode acceptEdits
 ```text
                 observation (JSON line)
   ┌─────────────────────────┐          ┌───────────────────────────────┐
-  │  world.py (bwrap jail)  │─────────▶│  embody.py (95-line Loop)     │
+  │  world.py (bwrap jail)  │─────────▶│  embody.py (124-line Loop)    │
   │  --unshare-net default  │◀─────────│  propose(state) -> bet {act,  │
   └─────────────────────────┘  action  │    expect, within, want}      │
                                        └──────────┬──────────┬─────────┘
@@ -79,6 +79,24 @@ Every run creates a self-contained directory (`.hh/<world>/` by default):
 ├── state/events.jsonl    # Append-only `self` event log — the checkpoint & Bayesian score memory
 └── history/              # Wake packets (wake_0001.json, .out, .err) and reflex.err
 ```
+
+### What a bet can say
+
+```python
+def propose(state, me):  # `me` is optional: last result, last action, open bet, scores
+    return {"warm": {"act": "heat", "expect": {"temp": {"min": 19.5}}, "within": 5, "steer": True}}
+```
+
+| Field | Meaning |
+|---|---|
+| `act` | The action. `None` bets on doing nothing. |
+| `expect` | State keys and the values that must hold. A number can be a range: `{"min": 19, "max": 21}`, or one side of it. |
+| `within` | How many steps the bet has (default 1). |
+| `steer` | Ask `propose` for a fresh `act` on every step while the bet is open. Without it the action is sent once. |
+| `hold` | `expect` must hold on every one of the `within` steps, and may already hold now. |
+| `want`, `until`, `void` | Priority, early deadline, and withdrawal without a score. |
+
+A miss wakes the mind when it is out of character for that bet and no other bet takes over, when no bet on offer has kept close to half its recent trials, or when over a third of all recent bets missed. Other misses are only scored.
 
 ---
 
@@ -136,7 +154,7 @@ By default in `hh run`:
 - **World jail:** `--unshare-all` (no network), read-only `/world`, zero access to `$HOME`, `/work`, or `/state`.
 - **Mind jail:** `--share-net` (for LLM API calls), writable `/work` (`try/` copy only), read-only `/state` & `/history`, `world.py` hidden by default (pass `--expose-world` to mount it read-only), and access-only Claude OAuth projection via `memfd` (refresh tokens stripped).
 - **Reflex jail:** the `propose.py` the mind writes runs in its own process with no network, no credentials, and `/work` (the live body) read-only. If it crashes, exceeds `--reflex-timeout`, or returns malformed bets, `hh` wakes the mind with the error (`wake: error`).
-- **Atomic promotion gate:** rejects any edit that touches `embody.py` or `self.py`, contains symlinks, changes nothing, has a syntax error, fails a jailed dry run on the waking state, or still offers no bet after an `empty` wake.
+- **Atomic promotion gate:** rejects any edit that touches `embody.py` or `self.py`, contains symlinks, changes nothing, has a syntax error, crashes in a jail on the waking state or on a recent state that had a bet, returns `{}` for a recent state where the live body kept its bet, or still offers no bet after an `empty` wake. The mind gets up to two more tries within the same wake, with the reason for the rejection.
 
 Without `bwrap` (macOS, or `--no-sandbox`) none of these jails exist: the world, the mind, and the code it writes all run with your user's permissions.
 
@@ -149,7 +167,7 @@ hh run <world.py> [options] -- <mind_cmd...>
     --dir PATH                 Run directory (default: .hh/<world>)
     --max-steps N              Stop after N world ticks (0 = until world exits)
     --max-wakes N              Cap mind wakes (0 = unlimited)
-    --timeout SEC              Per-wake mind timeout (default: 300)
+    --timeout SEC              Mind timeout for each try within a wake (default: 300)
     --reflex-timeout SEC       Per-call propose(state) timeout (default: 10)
     --no-sandbox               Disable bwrap isolation (for macOS / nested containers)
     --world-python PATH        Python interpreter for world.py (supports virtualenvs)
@@ -172,7 +190,7 @@ See [`examples/robocasa_g1.py`](examples/robocasa_g1.py) for a full 500 Hz RoboC
 
 ## Core Pieces
 
-- [`hh/embody.py`](hh/embody.py) — **95 lines.** The immutable bet/falsification `Loop` (`expect`, `within`, `want`, `until`, `void`, Laplace scoring, deterministic log replay). From [wouterbeets/embody](https://github.com/wouterbeets/embody).
+- [`hh/embody.py`](hh/embody.py) — **124 lines.** The immutable bet/falsification `Loop` (`expect`, `within`, `want`, `until`, `void`, `hold`, `steer`, scoring on recent outcomes, deterministic log replay). From [wouterbeets/embody](https://github.com/wouterbeets/embody).
 - [`hh/self.py`](hh/self.py) — **98 lines.** Append-only event-sourced `Self` (`project`, `evolve`, `hear`, `make`, `want`, `close`, `give`, `learn`). From [wouterbeets/self](https://github.com/wouterbeets/self).
 - [`hh/sandbox.py`](hh/sandbox.py) — Composable `BwrapBuilder`, `world_sandbox`, `mind_sandbox`, and `reflex_sandbox`.
 - [`hh/reflex.py`](hh/reflex.py) — Runs the mind-written `propose(state)` in its own jailed process.

@@ -20,6 +20,9 @@ from .sandbox import reflex_sandbox
 PKG_DIR = Path(__file__).resolve().parent
 
 
+NOTHING_YET = {"last": None, "sent": None, "open": None, "scores": {}}
+
+
 class ReflexError(Exception):
     """`propose(state)` crashed, hung, or returned something that is not a set of bets."""
 
@@ -32,8 +35,8 @@ def validate_proposals(proposals: Any) -> None:
     for key, p in proposals.items():
         if not isinstance(p, dict):
             raise ValueError(f"{key}: proposal must be a dict")
-        if not isinstance(p.get("expect"), dict) or not p["expect"] or p.get("act") is None:
-            raise ValueError(f"{key}: need non-null `act` and non-empty dict `expect`")
+        if not isinstance(p.get("expect"), dict) or not p["expect"] or "act" not in p:
+            raise ValueError(f"{key}: need `act` and non-empty dict `expect`")
         within = p.get("within", 1)
         want = p.get("want", 1)
         if type(within) is not int or within < 1:
@@ -43,6 +46,11 @@ def validate_proposals(proposals: Any) -> None:
         for cond in ("until", "void"):
             if p.get(cond) is not None and not isinstance(p[cond], dict):
                 raise ValueError(f"{key}: `{cond}` must be a dict")
+        for cond in ("expect", "until", "void"):
+            for k, v in (p.get(cond) or {}).items():
+                if isinstance(v, dict) and v and v.keys() <= {"min", "max"}:
+                    if not all(type(x) in (int, float) for x in v.values()):
+                        raise ValueError(f"{key}: `{cond}` range for {k!r} needs numbers, got {v!r}")
 
 
 class Reflex:
@@ -56,6 +64,7 @@ class Reflex:
         self.use_bwrap = use_bwrap
         self.timeout_s = timeout_s
         self.stderr_path = stderr_path
+        self.me = NOTHING_YET  # what `propose(state, me)` is told about its own past
         self._proc: subprocess.Popen | None = None
 
     def __enter__(self) -> "Reflex":
@@ -120,7 +129,7 @@ class Reflex:
         timer.daemon = True
         timer.start()
         try:
-            proc.stdin.write((json.dumps(state) + "\n").encode("utf-8"))
+            proc.stdin.write((json.dumps([state, self.me]) + "\n").encode("utf-8"))
             proc.stdin.flush()
             line = proc.stdout.readline()
         except OSError:

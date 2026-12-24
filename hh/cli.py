@@ -84,7 +84,7 @@ def _cmd_run(argv: list[str]) -> int:
     p.add_argument("--dir", dest="run_dir", help="Run state directory (default: .hh/<world>)")
     p.add_argument("--max-steps", type=int, default=0, help="Stop after N world steps (0 = until world exits)")
     p.add_argument("--max-wakes", type=int, default=0, help="Cap mind wakes (0 = unlimited)")
-    p.add_argument("--timeout", type=float, default=300.0, help="Per-wake mind timeout in seconds")
+    p.add_argument("--timeout", type=float, default=300.0, help="Mind timeout in seconds, for each try within a wake")
     p.add_argument("--reflex-timeout", type=float, default=10.0, help="Per-call propose(state) timeout in seconds")
     p.add_argument("--no-sandbox", action="store_true", help="Disable bwrap isolation (for macOS or nested containers)")
     p.add_argument("--world-python", default=sys.executable, help="Python interpreter for world.py (supports virtualenvs)")
@@ -174,10 +174,10 @@ def _cmd_status(argv: list[str]) -> int:
     print(f"Sandbox:  {'bwrap available' if bwrap_available() else 'no bwrap'}")
     print(f"Steps:    {steps}  |  Surprises: {wakes}  |  Promoted: r{promos:03d}  |  Rejected: {rejects}")
     if loop.score:
-        print("Hypotheses (kept / missed, Laplace prior [1, 1]):")
+        print("Hypotheses (recent kept / missed, Laplace prior [1, 1]):")
         for key, (k, m) in sorted(loop.score.items()):
             rate = k / (k + m)
-            print(f"  - {key}: kept={k - 1} missed={m - 1} (p={rate:.2f})")
+            print(f"  - {key}: kept={k - 1:.1f} missed={m - 1:.1f} (p={rate:.2f})")
     return 0
 
 

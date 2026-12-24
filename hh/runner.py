@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -16,13 +17,15 @@ from pathlib import Path
 from typing import IO, Any
 
 from .embody import Loop
-from .reflex import Reflex, ReflexError
+from .reflex import NOTHING_YET, Reflex, ReflexError
 from .sandbox import bwrap_available, mind_sandbox, world_sandbox
 from .store import open_self
 
 HH_PKG_ROOT = Path(__file__).resolve().parent.parent
 EMBODY_SRC = Path(__file__).resolve().parent / "embody.py"
 SELF_SRC = Path(__file__).resolve().parent / "self.py"
+
+RETRIES = 2  # extra tries a mind gets within one wake after the gate rejects its edit
 
 STARTER_PROPOSE = '''"""Starter reflex: returns no bets, so the first observation wakes the mind.
 
@@ -31,20 +34,34 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
 
     {
         "hypothesis_id": {
-            "act": <JSON-serializable action sent to world.py>,
+            "act": <JSON-serializable action sent to world.py; None to bet on doing nothing>,
             "expect": {<state keys and exact values expected to hold>},
+                             # a number can be a range: {"temp": {"min": 19, "max": 21}},
+                             # one side is enough; also works in until and void
             "within": 1,     # optional int >= 1 (steps before falsification)
+            "steer": True,   # optional: while this bet is open, call propose(state) every step
+                             # and send the `act` it gives under the same id
+                             # (without it, `act` is sent once and then null until the bet closes)
             "want": 1.0,     # optional float in [0, 1] (priority weight)
+            "hold": True,    # optional: bet that `expect` holds at every one of the `within` steps
+                             # (without it, one step is enough, and a bet that already holds is skipped)
             "until": {...},  # optional early-termination condition
             "void": {...},   # optional withdraw-unscored condition
         }
     }
 
 Return `None` when the job is complete and no action or wake is needed.
+
+Take a second argument named `me` to see your own past. Entries are None until there is one:
+    me["last"]    {"id", "expect", "kept"} of the last bet settled
+    me["sent"]    the action sent on the step before, or None if there was none
+    me["open"]    the bet still open, if any; its "within" counts the steps left
+    me["scores"]  {id: [kept, missed]}, each starting at 1
+Module globals last until the next promotion. Files in /tmp are not a safe memory.
 """
 
 
-def propose(state: dict) -> dict | None:
+def propose(state: dict, me: dict) -> dict | None:
     return {}
 '''
 
@@ -83,11 +100,9 @@ def _init_run_dir(run_dir: Path) -> dict[str, Path]:
     }
     for p in paths.values():
         p.mkdir(parents=True, exist_ok=True)
-    # Seed immutable kernels & starter propose.py on first run
+    # Current immutable kernels, and a starter propose.py on the first run
     for src, name in ((EMBODY_SRC, "embody.py"), (SELF_SRC, "self.py")):
-        dst = paths["body"] / name
-        if not dst.exists():
-            shutil.copy2(src, dst)
+        shutil.copy2(src, paths["body"] / name)  # always: an older copy would fail every gate
     propose_py = paths["body"] / "propose.py"
     if not propose_py.exists():
         propose_py.write_text(STARTER_PROPOSE, encoding="utf-8")
@@ -117,23 +132,38 @@ def _find_special_file(root: Path) -> str | None:
     return None
 
 
-def _gate_and_promote(
+def _recorded_steps(wake_packet: dict) -> list[tuple[dict, dict, bool]]:
+    """(state, me, whether the bet made there was kept) for each recorded step with a bet, oldest first."""
+    steps = [e["payload"] for e in wake_packet["recent"] if e["name"] in ("embody.step", "embody.wake")]
+    waking = {"state": wake_packet["state"], "result": wake_packet["result"], "bet": None}
+    past, out = {}, []
+    for i, step in enumerate(steps):
+        subject = step["state"].get("subject", "")
+        me = past.setdefault(subject, dict(NOTHING_YET))
+        me["last"] = step["result"] or me["last"]
+        if step["bet"]:
+            later = (s["result"] for s in [*steps[i + 1 :], waking] if s["state"].get("subject", "") == subject)
+            settled = next((r for r in later if r), None)
+            kept = bool(settled and settled["kept"] and settled["id"] == step["bet"]["id"])
+            out.append((step["state"], dict(me), kept))
+        me["sent"] = step["bet"]["act"] if step["bet"] else step["steer"]
+    return out
+
+
+def _gate(
     try_dir: Path,
     body_dir: Path,
-    sample_state: dict,
+    wake_packet: dict,
     *,
-    reason: str,
-    embody_sha: str,
-    self_sha: str,
     use_bwrap: bool,
     timeout_s: float,
 ) -> tuple[bool, str]:
-    """Verify immutability, syntax, and dry-run output before atomically promoting try/ -> body/."""
+    """Verify immutability, syntax, and dry-run output of the mind's edit in try/."""
     special = _find_special_file(try_dir)
     if special:
         return False, f"REJECTED: {special} is not a regular file (symlinks are not allowed)"
 
-    for fname, expected_sha in (("embody.py", embody_sha), ("self.py", self_sha)):
+    for fname, expected_sha in (("embody.py", _sha256(EMBODY_SRC)), ("self.py", _sha256(SELF_SRC))):
         p = try_dir / fname
         if not p.is_file() or _sha256(p) != expected_sha:
             return False, f"REJECTED: {fname} was modified or removed (immutable kernel)"
@@ -152,16 +182,28 @@ def _gate_and_promote(
             except Exception as exc:
                 return False, f"REJECTED syntax error in {name}: {exc}"
 
-    # Dry-run propose(sample_state) in the same jail the live reflex runs in
+    # Replay recorded states, then the waking state, in the same jail the live reflex runs in
+    state, deadline = None, time.monotonic() + timeout_s
     try:
         with Reflex(try_dir, use_bwrap=use_bwrap, timeout_s=timeout_s) as candidate:
-            proposals = candidate.propose(sample_state)
+            for old, me, kept in _recorded_steps(wake_packet):
+                if time.monotonic() > deadline:
+                    break
+                state, candidate.me = old, me
+                if candidate.propose(old) == {} and kept:
+                    return False, f"REJECTED replay: no bet for {json.dumps(old)}, where the live body kept one"
+            state, candidate.me = wake_packet["state"], wake_packet["me"]
+            proposals = candidate.propose(state)
     except ReflexError as exc:
-        return False, f"REJECTED dry-run: {exc}"
-    if reason == "empty" and proposals == {}:
+        return False, f"REJECTED dry-run on {json.dumps(state)}: {exc}"
+    if wake_packet["reason"] == "empty" and proposals == {}:
         return False, "REJECTED: propose(state) still offers no bet for the waking state"
 
-    # Atomic directory swap: copy try_dir -> body_stage -> swap
+    return True, "ok"
+
+
+def _promote(try_dir: Path, body_dir: Path) -> None:
+    """Atomic directory swap: copy try_dir -> body_stage -> body_dir."""
     stage = body_dir.parent / f".body_stage_{int(time.time() * 1e6)}"
     backup = body_dir.parent / f".body_prev_{int(time.time() * 1e6)}"
     shutil.copytree(try_dir, stage, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
@@ -172,7 +214,6 @@ def _gate_and_promote(
         os.replace(backup, body_dir)
         raise
     shutil.rmtree(backup, ignore_errors=True)
-    return True, "ok"
 
 
 def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_path: str) -> str:
@@ -181,10 +222,15 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
     result = json.dumps(wake_packet.get("result"))
     error = wake_packet.get("error")
     error_block = f"## Reflex error\n```text\n{error}\n```\n\n" if error else ""
+    if wake_packet.get("rejected"):
+        error_block += (
+            f"## Your last edit was not promoted\n```text\n{wake_packet['rejected']}\n```\n"
+            "It is still in the workspace. Fix it.\n\n"
+        )
     tail = "\n".join(json.dumps(e, separators=(",", ":")) for e in wake_packet.get("recent", [])[-12:])
     return (
         f"# Hypothesis Harness Wake #{wake_id}\n\n"
-        f"- **Wake reason:** `{reason}` (`empty` = no reflex proposed a bet; `miss` = a staked hypothesis was falsified; `error` = `propose(state)` crashed, hung, or returned invalid bets)\n"
+        f"- **Wake reason:** `{reason}` (`empty` = no reflex proposed a bet; `miss` = a staked hypothesis was falsified, and either that is new for it or no bet on offer has kept close to half its trials, or over a third of all recent bets missed; `error` = `propose(state)` crashed, hung, or returned invalid bets)\n"
         f"- **Current state:** `{state}`\n"
         f"- **Falsified bet result:** `{result}`\n"
         f"- **Workspace (editable):** `{work_path}` (`propose.py` + any helper modules you add; `embody.py` and `self.py` are immutable)\n"
@@ -208,6 +254,7 @@ def _spawn_process(
     stdin=subprocess.PIPE,
     stdout=subprocess.PIPE,
     stderr=subprocess.PIPE,
+    new_session: bool = False,
 ) -> subprocess.Popen:
     try:
         return subprocess.Popen(
@@ -218,6 +265,7 @@ def _spawn_process(
             stdout=stdout,
             stderr=stderr,
             pass_fds=tuple(pass_fds),
+            start_new_session=new_session,
             text=False,
         )
     finally:
@@ -226,6 +274,14 @@ def _spawn_process(
                 os.close(fd)
             except OSError:
                 pass
+
+
+def _kill_group(proc: subprocess.Popen) -> None:
+    """Kill a mind started in its own session, along with anything it spawned."""
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
 
 
 def _absolute_file_args(cmd: list[str]) -> list[str]:
@@ -247,6 +303,93 @@ def _drain_stderr(stream: IO[bytes], quiet: bool) -> None:
             sys.stderr.flush()
 
 
+def _ask_mind(
+    cfg: RunConfig, paths: dict[str, Path], world_path: Path, wake_packet: dict, *, use_bwrap: bool
+) -> dict[str, Any]:
+    """Run the mind command once on try/ and return its exit code, duration, and last error line."""
+    wake_id = wake_packet["wake"]
+    wake_rel = f"wake_{wake_id:04d}.json"
+    work_in_mind = "/work" if use_bwrap else str(paths["try"])
+    wake_in_mind = f"/history/{wake_rel}" if use_bwrap else str(paths["history"] / wake_rel)
+    prompt = _build_wake_prompt(wake_id, wake_packet, work_in_mind, wake_in_mind)
+    if wake_packet.get("rejected"):
+        (paths["history"] / wake_rel).write_text(json.dumps(wake_packet, indent=2) + "\n", encoding="utf-8")
+
+    # Files, not pipes: a child the mind leaves behind can hold a pipe open for ever
+    mode = "ab" if wake_packet.get("rejected") else "wb"
+    out = (paths["history"] / f"wake_{wake_id:04d}.out").open(mode)
+    err = (paths["history"] / f"wake_{wake_id:04d}.err").open(mode)
+    t0 = time.monotonic()
+    if use_bwrap:
+        m_cmd, m_fds = mind_sandbox(
+            cfg.mind_cmd,
+            work_dir=paths["try"],
+            state_dir=paths["state"],
+            history_dir=paths["history"],
+            hh_pkg_root=HH_PKG_ROOT,
+            wake_file_rel=wake_rel,
+            world_dir=world_path.parent if cfg.expose_world else None,
+        )
+        m_proc = _spawn_process(m_cmd, m_fds, stdout=out, stderr=err, new_session=True)
+    else:
+        m_env = dict(os.environ)
+        m_env.update(
+            {
+                "SELF_HOME": str(paths["state"]),
+                "HH_WORK": str(paths["try"]),
+                "HH_STATE": str(paths["state"]),
+                "HH_HISTORY": str(paths["history"]),
+                "HH_WAKE_FILE": str(paths["history"] / wake_rel),
+                "PYTHONPATH": f"{HH_PKG_ROOT}:{paths['try']}"
+                + (f":{m_env['PYTHONPATH']}" if m_env.get("PYTHONPATH") else ""),
+            }
+        )
+        m_proc = _spawn_process(
+            _absolute_file_args(cfg.mind_cmd),
+            [],
+            cwd=paths["try"],
+            env=m_env,
+            stdout=out,
+            stderr=err,
+            new_session=True,
+        )
+
+    try:
+        m_proc.communicate(prompt.encode("utf-8"), timeout=cfg.mind_timeout_s)
+        m_rc = m_proc.returncode
+    except subprocess.TimeoutExpired:
+        m_rc = 124
+    finally:
+        _kill_group(m_proc)  # a leftover child must not edit try/ behind the gate's back
+        m_proc.wait()
+        out.close()
+        err.close()
+
+    err_tail = Path(err.name).read_text(encoding="utf-8", errors="replace").strip().splitlines()[-1:]
+    return {"rc": m_rc, "dur_s": round(time.monotonic() - t0, 2), "err": " ".join(err_tail)}
+
+
+def _consult(
+    cfg: RunConfig, paths: dict[str, Path], world_path: Path, wake_packet: dict, *, use_bwrap: bool
+) -> dict[str, Any]:
+    """Give the mind a fresh try/ copy of body/, then gate what it leaves there."""
+    if paths["try"].exists():
+        shutil.rmtree(paths["try"])
+    shutil.copytree(paths["body"], paths["try"], ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+
+    rejected, spent = None, 0.0
+    for attempt in range(1 + RETRIES):
+        done = _ask_mind(cfg, paths, world_path, {**wake_packet, "rejected": rejected}, use_bwrap=use_bwrap)
+        spent += done["dur_s"]
+        ok, msg = _gate(
+            paths["try"], paths["body"], wake_packet, use_bwrap=use_bwrap, timeout_s=cfg.reflex_timeout_s
+        )
+        if ok or done["rc"]:  # a mind that failed to run will not do better at once
+            break
+        rejected = msg
+    return {**done, "ok": ok, "msg": msg, "dur_s": round(spent, 2)}
+
+
 def run_harness(cfg: RunConfig) -> dict[str, Any]:
     """Run the full hypothesis harness loop and return a summary dict."""
     world_path = cfg.world.resolve()
@@ -258,13 +401,12 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
         print("[hh] note: bwrap not available on this host; running unsandboxed", file=sys.stderr)
 
     paths = _init_run_dir(cfg.run_dir.resolve())
-    embody_sha = _sha256(EMBODY_SRC)
-    self_sha = _sha256(SELF_SRC)
-
     me, hist = open_self(paths["state"], by="hh")
     loop = Loop()
     with hist.path.open("r", encoding="utf-8") as fh:
         loop.replay(fh)
+    me.hear({"name": "run.started", "payload": {}}, via="hh")
+    loop.pending.clear()  # nobody saw how a bet left open by the last run ended: void, not missed
 
     reflex = Reflex(
         paths["body"],
@@ -273,10 +415,18 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
         stderr_path=paths["history"] / "reflex.err",
     )
     reflex_error: str | None = None
+    sent: dict[str, Any] = {}  # last action per subject
 
     def propose(state: dict) -> dict | None:
         """A broken reflex offers no bets; the runner turns `reflex_error` into a wake."""
         nonlocal reflex_error
+        subject = state.get("subject", "")
+        reflex.me = {
+            "last": loop.last.get(subject),
+            "sent": sent.get(subject),
+            "open": loop.pending.get(subject),
+            "scores": loop.score,
+        }
         reflex_error = None
         try:
             return reflex.propose(state)
@@ -378,8 +528,9 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                         "result": step["result"],
                         "error": step.get("error"),
                         "scores": {k: list(v) for k, v in loop.score.items()},
+                        "me": reflex.me,
                         "body_files": sorted(p.name for p in paths["body"].iterdir() if p.is_file()),
-                        "recent": hist.tail(25),
+                        "recent": hist.tail(50),
                     }
                     (paths["history"] / wake_rel).write_text(
                         json.dumps(wake_packet, indent=2) + "\n", encoding="utf-8"
@@ -389,75 +540,14 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                         f"state={json.dumps(state)} -> invoking {' '.join(cfg.mind_cmd)}"
                     )
 
-                    # Prepare fresh writable try/ copy of body/
-                    if paths["try"].exists():
-                        shutil.rmtree(paths["try"])
-                    shutil.copytree(
-                        paths["body"],
-                        paths["try"],
-                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
-                    )
-
-                    work_in_mind = "/work" if use_bwrap else str(paths["try"])
-                    wake_in_mind = f"/history/{wake_rel}" if use_bwrap else str(paths["history"] / wake_rel)
-                    prompt = _build_wake_prompt(wakes, wake_packet, work_in_mind, wake_in_mind)
-
-                    t0 = time.monotonic()
-                    if use_bwrap:
-                        m_cmd, m_fds = mind_sandbox(
-                            cfg.mind_cmd,
-                            work_dir=paths["try"],
-                            state_dir=paths["state"],
-                            history_dir=paths["history"],
-                            hh_pkg_root=HH_PKG_ROOT,
-                            wake_file_rel=wake_rel,
-                            world_dir=world_path.parent if cfg.expose_world else None,
-                        )
-                        m_proc = _spawn_process(m_cmd, m_fds)
-                    else:
-                        m_env = dict(os.environ)
-                        m_env.update(
-                            {
-                                "SELF_HOME": str(paths["state"]),
-                                "HH_WORK": str(paths["try"]),
-                                "HH_STATE": str(paths["state"]),
-                                "HH_HISTORY": str(paths["history"]),
-                                "HH_WAKE_FILE": str(paths["history"] / wake_rel),
-                                "PYTHONPATH": f"{HH_PKG_ROOT}:{paths['try']}"
-                                + (f":{m_env['PYTHONPATH']}" if m_env.get("PYTHONPATH") else ""),
-                            }
-                        )
-                        m_proc = _spawn_process(_absolute_file_args(cfg.mind_cmd), [], cwd=paths["try"], env=m_env)
-
-                    try:
-                        m_out, m_err = m_proc.communicate(prompt.encode("utf-8"), timeout=cfg.mind_timeout_s)
-                        m_rc = m_proc.returncode
-                    except subprocess.TimeoutExpired:
-                        m_proc.kill()
-                        m_out, m_err = m_proc.communicate()
-                        m_rc = 124
-                    dur_s = round(time.monotonic() - t0, 2)
-
-                    (paths["history"] / f"wake_{wakes:04d}.out").write_bytes(m_out or b"")
-                    (paths["history"] / f"wake_{wakes:04d}.err").write_bytes(m_err or b"")
-
+                    done = _consult(cfg, paths, world_path, wake_packet, use_bwrap=use_bwrap)
+                    ok, msg, m_rc, dur_s = done["ok"], done["msg"], done["rc"], done["dur_s"]
                     if m_rc:
-                        err_tail = (m_err or b"").decode("utf-8", errors="replace").strip().splitlines()[-1:]
-                        log(f"mind exited rc={m_rc}: {' '.join(err_tail)}")
-
-                    ok, msg = _gate_and_promote(
-                        paths["try"],
-                        paths["body"],
-                        state,
-                        reason=step["wake"],
-                        embody_sha=embody_sha,
-                        self_sha=self_sha,
-                        use_bwrap=use_bwrap,
-                        timeout_s=cfg.reflex_timeout_s,
-                    )
+                        log(f"mind exited rc={m_rc}: {done['err']}")
                     if ok:
                         revision += 1
                         promotions += 1
+                        _promote(paths["try"], paths["body"])
                         reflex.close()  # the next propose() starts the new revision
                         me.hear(
                             {
@@ -472,18 +562,14 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                             via="gate",
                         )
                         log(f"promoted r{revision:03d} (mind rc={m_rc} in {dur_s}s)")
-                        # Replace any stale bet proposed by the old reflex on this waking tick
-                        subject = state.get("subject", "")
-                        if step["bet"] is not None:
-                            loop.pending.pop(subject, None)
-                            step["bet"] = None
-                        if subject not in loop.pending:
-                            new_props = propose(state)
-                            if new_props is not None:
-                                new_bet = loop.choose(state, new_props)
-                                if new_bet:
-                                    loop.pending[subject] = new_bet.copy()
-                                    step["bet"] = new_bet
+                        # Open bets belonged to the old body; ask the new one about this state
+                        loop.pending.clear()
+                        step.update(bet=None, steer=None, promoted=True)
+                        new_props = propose(state)
+                        if new_props is not None:
+                            step["bet"] = loop.choose(state, new_props)
+                            if step["bet"]:
+                                loop.pending[state.get("subject", "")] = step["bet"].copy()
                     else:
                         rejections += 1
                         me.hear(
@@ -497,13 +583,14 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
 
             me.hear({"name": ev_name, "payload": step}, via="embody")
 
-            act = step["bet"]["act"] if step["bet"] else None
+            act = step["bet"]["act"] if step["bet"] else step["steer"]
             try:
                 world_proc.stdin.write((json.dumps(act) + "\n").encode("utf-8"))
                 world_proc.stdin.flush()
             except BrokenPipeError:
                 break
 
+            sent[state.get("subject", "")] = act
             if cfg.max_steps and steps >= cfg.max_steps:
                 break
     finally:
