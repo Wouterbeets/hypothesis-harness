@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import json
 import os
+import select
 import signal
 import subprocess
 import sys
-import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -69,6 +70,7 @@ class Reflex:
         self.stderr_path = stderr_path
         self.me = NOTHING_YET  # what `propose(state, me)` is told about its own past
         self._proc: subprocess.Popen | None = None
+        self._buf = b""
 
     def __enter__(self) -> "Reflex":
         return self
@@ -106,7 +108,7 @@ class Reflex:
             pass
 
     def close(self) -> int | None:
-        proc, self._proc = self._proc, None
+        proc, self._proc, self._buf = self._proc, None, b""
         if proc is None:
             return None
         self._kill(proc)
@@ -118,29 +120,35 @@ class Reflex:
                 pass
         return rc
 
+    def _ask(self, data: bytes) -> bytes | None:
+        """Send one request and return the reply line, b"" if the process died, None if it took too long."""
+        fin, fout = self._proc.stdin.fileno(), self._proc.stdout.fileno()
+        deadline = time.monotonic() + self.timeout_s
+        while b"\n" not in self._buf:
+            left = deadline - time.monotonic()
+            readable, writable, _ = select.select([fout], [fin] if data else [], [], max(0.0, left))
+            if not readable and not writable:
+                return None
+            try:
+                if writable:
+                    data = data[os.write(fin, data) :]
+                if readable:
+                    chunk = os.read(fout, 1 << 16)
+                    if not chunk:
+                        return b""
+                    self._buf += chunk
+            except OSError:
+                return b""
+        line, _, self._buf = self._buf.partition(b"\n")
+        return line + b"\n"
+
     def propose(self, state: dict) -> dict | None:
         if self._proc is None:
             self._proc = self._start()
+            os.set_blocking(self._proc.stdin.fileno(), False)
         proc = self._proc
-        timed_out = threading.Event()
-
-        def expire() -> None:
-            timed_out.set()
-            self._kill(proc)
-
-        timer = threading.Timer(self.timeout_s, expire)
-        timer.daemon = True
-        timer.start()
-        try:
-            proc.stdin.write((json.dumps([state, self.me]) + "\n").encode("utf-8"))
-            proc.stdin.flush()
-            line = proc.stdout.readline()
-        except OSError:
-            line = b""
-        finally:
-            timer.cancel()
-
-        if timed_out.is_set():
+        line = self._ask((json.dumps([state, self.me]) + "\n").encode("utf-8"))
+        if line is None:
             self.close()
             raise ReflexError(f"propose(state) took longer than {self.timeout_s:g}s")
         if not line.endswith(b"\n"):

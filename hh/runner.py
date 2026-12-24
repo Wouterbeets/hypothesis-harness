@@ -583,7 +583,8 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                         )
                         log(f"gate {msg} (mind rc={m_rc} in {dur_s}s)")
 
-            me.hear({"name": ev_name, "payload": step}, via="embody")
+            # Every step lands here, so skip the checks and the deep copy that `me.hear` makes of its events
+            hist.append([{"by": "hh", "via": "embody", "name": ev_name, "payload": step}])
 
             act = step["bet"]["act"] if step["bet"] else step["steer"]
             try:
