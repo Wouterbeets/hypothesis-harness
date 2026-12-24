@@ -20,6 +20,9 @@ from .sandbox import reflex_sandbox
 PKG_DIR = Path(__file__).resolve().parent
 
 
+NOTHING_YET = {"last": None, "sent": None, "open": None, "scores": {}}
+
+
 class ReflexError(Exception):
     """`propose(state)` crashed, hung, or returned something that is not a set of bets."""
 
@@ -61,6 +64,7 @@ class Reflex:
         self.use_bwrap = use_bwrap
         self.timeout_s = timeout_s
         self.stderr_path = stderr_path
+        self.me = NOTHING_YET  # what `propose(state, me)` is told about its own past
         self._proc: subprocess.Popen | None = None
 
     def __enter__(self) -> "Reflex":
@@ -125,7 +129,7 @@ class Reflex:
         timer.daemon = True
         timer.start()
         try:
-            proc.stdin.write((json.dumps(state) + "\n").encode("utf-8"))
+            proc.stdin.write((json.dumps([state, self.me]) + "\n").encode("utf-8"))
             proc.stdin.flush()
             line = proc.stdout.readline()
         except OSError:

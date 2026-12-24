@@ -25,6 +25,7 @@ MEMORY = 0.8  # weight an outcome keeps after each newer one: about the last 5 c
 class Loop:
     def __init__(self):
         self.pending = {}
+        self.last = {}
         self.score = defaultdict(lambda: [1, 1])  # kept, missed
         self.health = [10, 0]  # the same for all bets together, over about the last 20
 
@@ -46,7 +47,8 @@ class Loop:
         for score in self.score.values():  # a bet left untried drifts back to even odds
             score[:] = [1 + MEMORY * (n - 1) for n in score]
         self.score[bet['id']][0 if kept else 1] += 1
-        return {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
+        self.last[subject] = {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
+        return self.last[subject]
 
     def choose(self, state, proposals):
         best, winner = 0, None

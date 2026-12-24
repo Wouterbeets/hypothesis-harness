@@ -51,10 +51,17 @@ Edit this file (and add helper modules or compiled C libs alongside it) so
     }
 
 Return `None` when the job is complete and no action or wake is needed.
+
+Take a second argument named `me` to see your own past. Entries are None until there is one:
+    me["last"]    {"id", "expect", "kept"} of the last bet settled
+    me["sent"]    the last action sent
+    me["open"]    the bet still open, if any; its "within" counts the steps left
+    me["scores"]  {id: [kept, missed]}, each starting at 1
+Module globals last until the next promotion. Files in /tmp are not a safe memory.
 """
 
 
-def propose(state: dict) -> dict | None:
+def propose(state: dict, me: dict) -> dict | None:
     return {}
 '''
 
@@ -396,10 +403,18 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
         stderr_path=paths["history"] / "reflex.err",
     )
     reflex_error: str | None = None
+    sent: dict[str, Any] = {}  # last action per subject
 
     def propose(state: dict) -> dict | None:
         """A broken reflex offers no bets; the runner turns `reflex_error` into a wake."""
         nonlocal reflex_error
+        subject = state.get("subject", "")
+        reflex.me = {
+            "last": loop.last.get(subject),
+            "sent": sent.get(subject),
+            "open": loop.pending.get(subject),
+            "scores": loop.score,
+        }
         reflex_error = None
         try:
             return reflex.propose(state)
@@ -566,6 +581,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
             except BrokenPipeError:
                 break
 
+            sent[state.get("subject", "")] = act
             if cfg.max_steps and steps >= cfg.max_steps:
                 break
     finally:
