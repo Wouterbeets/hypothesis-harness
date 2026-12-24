@@ -25,6 +25,11 @@ class TestBets(unittest.TestCase):
             self.assertEqual(steps[1]["result"]["kept"], kept, t)
         _, steps = self.play([{"t": 0}, {"t": 99}], {"w": bet(expect={"t": {"min": 19}})})
         self.assertTrue(steps[1]["result"]["kept"])
+        box = {"min": 0, "max": 3}  # a plain value that looks like a range still matches itself
+        _, steps = self.play([{"box": 0}, {"box": box}], lambda s: {"b": bet(expect={"box": box, "k": 1})})
+        self.assertFalse(steps[1]["result"]["kept"])
+        _, steps = self.play([{"box": None}, {"box": box}], {"b": bet(expect={"box": box})})
+        self.assertTrue(steps[1]["result"]["kept"])
         with self.assertRaises(ValueError):
             validate_proposals({"w": bet(expect={"t": {"min": "19"}})})
 
@@ -79,6 +84,15 @@ class TestBets(unittest.TestCase):
         wakes = world([1] * 10 + [0] + [1] * 3 + [0] + [1] * 3)
         self.assertEqual([i for i, w in enumerate(wakes) if w], [11])
 
+    def test_many_subjects_do_not_wear_out_each_others_scores(self):
+        loop, n, wakes = Loop(), [0] * 20, 0
+        for t in range(400):
+            who = t % 20
+            step = loop.tick({"subject": who, "n": n[who]}, lambda s: {f"go{who}": bet(expect={"n": s["n"] + 1})})
+            wakes += bool(step["wake"])
+            n[who] += (t // 20 + who) % 4 != 0  # each subject misses every fourth try
+        self.assertLess(wakes, 40)
+
     def test_new_names_do_not_hide_a_failing_body(self):
         loop = Loop()
         wakes = [loop.tick({"n": n}, lambda s: {f"try{s['n']}": bet(expect={"ok": True})})["wake"] for n in range(20)]
@@ -98,6 +112,18 @@ class TestGateHistory(HarnessCase):
                 return None if self.t > 8 else {"n": self.n}
         raise SystemExit(W().run())
     """
+
+    def test_replay_shows_the_candidate_its_recorded_past(self):
+        summary = self.run_mind(
+            """
+            ask = "if s['n'] and me['sent'] != 'go': return {}\\n    " if wake["wake"] > 1 else "if s['n'] == 3: 1 / 0\\n    "
+            (work / "propose.py").write_text(
+                "def propose(s, me):\\n    " + ask + "return {'go': {'act': 'go', 'expect': {'n': s['n'] + 1}}}\\n"
+            )
+            """,
+            world=self.WORLD,
+        )
+        self.assertEqual((summary["wakes"], summary["promotions"], summary["rejections"]), (2, 2, 0))
 
     def test_replay_rejects_lost_coverage_and_retry_fixes_it(self):
         good = "{'go': {'act': 'go', 'expect': {'n': s['n'] + 1}}}"

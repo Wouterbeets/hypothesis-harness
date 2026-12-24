@@ -10,8 +10,8 @@ from pathlib import Path
 
 
 def fits(x, v):
-    if isinstance(v, dict) and v and v.keys() <= {'min', 'max'}:
-        return type(x) in (int, float) and v.get('min', x) <= x <= v.get('max', x)
+    if type(x) in (int, float) and isinstance(v, dict) and v and v.keys() <= {'min', 'max'}:
+        return v.get('min', x) <= x <= v.get('max', x)
     return type(x) is type(v) and x == v
 
 
@@ -27,6 +27,7 @@ class Loop:
         self.pending = {}
         self.last = {}
         self.score = defaultdict(lambda: [1, 1])  # kept, missed
+        self.tried = defaultdict(set)  # subject -> ids
         self.health = [10, 0]  # the same for all bets together, over about the last 20
 
     def observe(self, subject, state):
@@ -44,8 +45,9 @@ class Loop:
             return None
         self.health = [0.95 * n + (i != kept) for i, n in enumerate(self.health)]
         del self.pending[subject]
-        for score in self.score.values():  # a bet left untried drifts back to even odds
-            score[:] = [1 + MEMORY * (n - 1) for n in score]
+        self.tried[subject].add(bet['id'])
+        for key in self.tried[subject]:  # a bet not tried again drifts back to even odds
+            self.score[key] = [1 + MEMORY * (n - 1) for n in self.score[key]]
         self.score[bet['id']][0 if kept else 1] += 1
         self.last[subject] = {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
         return self.last[subject]
@@ -58,7 +60,7 @@ class Loop:
             within, want = p.get('within', 1), p.get('want', 1)
             if type(within) is not int or within < 1 or not 0 <= want <= 1:
                 raise ValueError(f'{key}: invalid within or want')
-            kept, missed = self.score[key]
+            kept, missed = self.score.get(key, (1, 1))
             value = want * kept / (kept + missed)
             if value > best and (p.get('hold') or not holds(state, p['expect'])):
                 best = value
@@ -68,7 +70,7 @@ class Loop:
     def tick(self, state, propose):
         subject = state.get('subject', '')
         due = self.pending.get(subject)
-        known = due and self.score[due['id']][1] > 1.05  # it has missed before, not long ago
+        known = due and self.score.get(due['id'], (1, 1))[1] > 1.05  # it has missed before, not long ago
         result = self.observe(subject, state)
         wake = 'miss' if result and not result['kept'] else None
         bet = steer = None
@@ -79,7 +81,8 @@ class Loop:
             proposals = propose(state)
             if proposals is not None:  # null means the job is done
                 bet = self.choose(state, proposals)
-                if bet and 1.25 * self.score[bet['id']][0] >= self.score[bet['id']][1]:  # near even will do
+                kept, missed = self.score.get(bet['id'], (1, 1)) if bet else (0, 1)
+                if 1.25 * kept >= missed:  # near even will do
                     if (known or due and bet['id'] != due['id']) and self.health[0] >= 2 * self.health[1]:
                         wake = None  # an ordinary miss, and the body still has a bet worth trying
                 if bet:
@@ -91,11 +94,15 @@ class Loop:
     def replay(self, events):
         for line in events:
             event = json.loads(line)
+            if event['name'] == 'run.started':  # nobody saw how the open bets ended
+                self.pending.clear()
             if event['name'] not in ('embody.step', 'embody.wake'):
                 continue
             step = event['payload']
             subject = step['state'].get('subject', '')
             self.observe(subject, step['state'])
+            if step.get('promoted'):  # open bets belonged to the old body
+                self.pending.clear()
             if step['bet']:
                 self.pending[subject] = step['bet']
 

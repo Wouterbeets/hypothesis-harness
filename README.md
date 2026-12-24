@@ -1,6 +1,6 @@
 # The Hypothesis Harness (`hh`)
 
-**`self.py` (98 lines) + `embody.py` (117 lines) + a `bwrap` world builder.**
+**`self.py` (98 lines) + `embody.py` (124 lines) + a `bwrap` world builder.**
 
 Most agent frameworks keep an LLM inside the control loop. It is slow, expensive, and forgets what it learned when the session ends.
 
@@ -52,7 +52,7 @@ hh run examples/pendulum.py -- claude -p --permission-mode acceptEdits
 ```text
                 observation (JSON line)
   ┌─────────────────────────┐          ┌───────────────────────────────┐
-  │  world.py (bwrap jail)  │─────────▶│  embody.py (117-line Loop)    │
+  │  world.py (bwrap jail)  │─────────▶│  embody.py (124-line Loop)    │
   │  --unshare-net default  │◀─────────│  propose(state) -> bet {act,  │
   └─────────────────────────┘  action  │    expect, within, want}      │
                                        └──────────┬──────────┬─────────┘
@@ -96,7 +96,7 @@ def propose(state, me):  # `me` is optional: last result, last action, open bet,
 | `hold` | `expect` must hold on every one of the `within` steps, and may already hold now. |
 | `want`, `until`, `void` | Priority, early deadline, and withdrawal without a score. |
 
-A miss wakes the mind when it is out of character for that bet, when no bet on offer has kept close to half its recent trials, or when over a third of all recent bets missed. Other misses are only scored.
+A miss wakes the mind when it is out of character for that bet and no other bet takes over, when no bet on offer has kept close to half its recent trials, or when over a third of all recent bets missed. Other misses are only scored.
 
 ---
 
@@ -154,7 +154,7 @@ By default in `hh run`:
 - **World jail:** `--unshare-all` (no network), read-only `/world`, zero access to `$HOME`, `/work`, or `/state`.
 - **Mind jail:** `--share-net` (for LLM API calls), writable `/work` (`try/` copy only), read-only `/state` & `/history`, `world.py` hidden by default (pass `--expose-world` to mount it read-only), and access-only Claude OAuth projection via `memfd` (refresh tokens stripped).
 - **Reflex jail:** the `propose.py` the mind writes runs in its own process with no network, no credentials, and `/work` (the live body) read-only. If it crashes, exceeds `--reflex-timeout`, or returns malformed bets, `hh` wakes the mind with the error (`wake: error`).
-- **Atomic promotion gate:** rejects any edit that touches `embody.py` or `self.py`, contains symlinks, changes nothing, has a syntax error, crashes in a jail on the recent recorded states or the waking one, offers no bet in a recorded state where the live body kept one, or still offers no bet after an `empty` wake. The mind gets up to two more tries within the same wake, with the reason for the rejection.
+- **Atomic promotion gate:** rejects any edit that touches `embody.py` or `self.py`, contains symlinks, changes nothing, has a syntax error, crashes in a jail on the waking state or on a recent state that had a bet, returns `{}` for a recent state where the live body kept its bet, or still offers no bet after an `empty` wake. The mind gets up to two more tries within the same wake, with the reason for the rejection.
 
 Without `bwrap` (macOS, or `--no-sandbox`) none of these jails exist: the world, the mind, and the code it writes all run with your user's permissions.
 
@@ -167,7 +167,7 @@ hh run <world.py> [options] -- <mind_cmd...>
     --dir PATH                 Run directory (default: .hh/<world>)
     --max-steps N              Stop after N world ticks (0 = until world exits)
     --max-wakes N              Cap mind wakes (0 = unlimited)
-    --timeout SEC              Per-wake mind timeout (default: 300)
+    --timeout SEC              Mind timeout for each try within a wake (default: 300)
     --reflex-timeout SEC       Per-call propose(state) timeout (default: 10)
     --no-sandbox               Disable bwrap isolation (for macOS / nested containers)
     --world-python PATH        Python interpreter for world.py (supports virtualenvs)
@@ -190,7 +190,7 @@ See [`examples/robocasa_g1.py`](examples/robocasa_g1.py) for a full 500 Hz RoboC
 
 ## Core Pieces
 
-- [`hh/embody.py`](hh/embody.py) — **117 lines.** The immutable bet/falsification `Loop` (`expect`, `within`, `want`, `until`, `void`, `hold`, `steer`, scoring on recent outcomes, deterministic log replay). From [wouterbeets/embody](https://github.com/wouterbeets/embody).
+- [`hh/embody.py`](hh/embody.py) — **124 lines.** The immutable bet/falsification `Loop` (`expect`, `within`, `want`, `until`, `void`, `hold`, `steer`, scoring on recent outcomes, deterministic log replay). From [wouterbeets/embody](https://github.com/wouterbeets/embody).
 - [`hh/self.py`](hh/self.py) — **98 lines.** Append-only event-sourced `Self` (`project`, `evolve`, `hear`, `make`, `want`, `close`, `give`, `learn`). From [wouterbeets/self](https://github.com/wouterbeets/self).
 - [`hh/sandbox.py`](hh/sandbox.py) — Composable `BwrapBuilder`, `world_sandbox`, `mind_sandbox`, and `reflex_sandbox`.
 - [`hh/reflex.py`](hh/reflex.py) — Runs the mind-written `propose(state)` in its own jailed process.

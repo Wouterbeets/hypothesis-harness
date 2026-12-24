@@ -1,5 +1,5 @@
 """Regression tests for minds that leave children behind and for resumed runs."""
-import json
+import textwrap
 import time
 import unittest
 
@@ -28,6 +28,22 @@ class TestLifecycle(HarnessCase):
         self.run_mind(INC, max_steps=3)
         summary = self.run_mind(INC, max_steps=3)  # the world restarts at n=0
         self.assertEqual((summary["wakes"], summary["kept"], summary["missed"]), (0, 2, 0))
+
+    def test_replay_matches_the_live_loop_after_a_resume_and_a_promotion(self):
+        from hh.embody import Loop
+
+        for _ in range(3):
+            summary = self.run_mind(INC, max_steps=3)
+        loop = Loop()
+        with (self.run_dir / "state" / "events.jsonl").open() as log:
+            loop.replay(log)
+        self.assertEqual({k: list(v) for k, v in loop.score.items()}, summary["scores"])
+
+    def test_a_finished_mind_is_not_held_up_by_its_children(self):
+        t0 = time.monotonic()
+        summary = self.run_mind("import subprocess; subprocess.Popen(['sleep', '20'])" + "\n" + textwrap.dedent(INC), max_steps=1)
+        self.assertLess(time.monotonic() - t0, 10)
+        self.assertEqual(summary["promotions"], 1)
 
     def test_a_run_started_by_an_older_version_can_still_promote(self):
         self.run_mind("raise SystemExit(1)", max_steps=1)

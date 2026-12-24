@@ -26,7 +26,10 @@ def main() -> None:
         try:
             if propose is None:
                 propose = importlib.import_module("propose").propose
-                wants_me = "me" in inspect.signature(propose).parameters
+                try:
+                    wants_me = "me" in inspect.signature(propose).parameters
+                except (TypeError, ValueError):  # a compiled function may have no signature
+                    wants_me = False
             state, me = json.loads(line)
             reply = json.dumps({"ok": propose(state, me=me) if wants_me else propose(state)})
         except (Exception, SystemExit):

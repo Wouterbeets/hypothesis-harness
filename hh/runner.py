@@ -16,8 +16,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Any
 
-from .embody import Loop, holds
-from .reflex import Reflex, ReflexError
+from .embody import Loop
+from .reflex import NOTHING_YET, Reflex, ReflexError
 from .sandbox import bwrap_available, mind_sandbox, world_sandbox
 from .store import open_self
 
@@ -54,7 +54,7 @@ Return `None` when the job is complete and no action or wake is needed.
 
 Take a second argument named `me` to see your own past. Entries are None until there is one:
     me["last"]    {"id", "expect", "kept"} of the last bet settled
-    me["sent"]    the last action sent
+    me["sent"]    the action sent on the step before, or None if there was none
     me["open"]    the bet still open, if any; its "within" counts the steps left
     me["scores"]  {id: [kept, missed]}, each starting at 1
 Module globals last until the next promotion. Files in /tmp are not a safe memory.
@@ -132,17 +132,22 @@ def _find_special_file(root: Path) -> str | None:
     return None
 
 
-def _recorded_bets(events: list[dict], waking: dict) -> list[tuple[dict, dict, dict]]:
-    """(state, bet, next state) for each recorded one-step bet, oldest first."""
-    steps = [e["payload"] for e in events if e["name"] in ("embody.step", "embody.wake")]
-    subject = waking.get("subject", "")
-    steps = [s for s in steps if s["state"].get("subject", "") == subject]
-    after = [s["state"] for s in steps[1:]] + [waking]
-    return [
-        (s["state"], s["bet"], nxt)
-        for s, nxt in zip(steps, after)
-        if s["bet"] and s["bet"]["within"] == 1
-    ]
+def _recorded_steps(wake_packet: dict) -> list[tuple[dict, dict, bool]]:
+    """(state, me, whether the bet made there was kept) for each recorded step with a bet, oldest first."""
+    steps = [e["payload"] for e in wake_packet["recent"] if e["name"] in ("embody.step", "embody.wake")]
+    waking = {"state": wake_packet["state"], "result": wake_packet["result"], "bet": None}
+    past, out = {}, []
+    for i, step in enumerate(steps):
+        subject = step["state"].get("subject", "")
+        me = past.setdefault(subject, dict(NOTHING_YET))
+        me["last"] = step["result"] or me["last"]
+        if step["bet"]:
+            later = (s["result"] for s in [*steps[i + 1 :], waking] if s["state"].get("subject", "") == subject)
+            settled = next((r for r in later if r), None)
+            kept = bool(settled and settled["kept"] and settled["id"] == step["bet"]["id"])
+            out.append((step["state"], dict(me), kept))
+        me["sent"] = step["bet"]["act"] if step["bet"] else step["steer"]
+    return out
 
 
 def _gate(
@@ -181,14 +186,13 @@ def _gate(
     state, deadline = None, time.monotonic() + timeout_s
     try:
         with Reflex(try_dir, use_bwrap=use_bwrap, timeout_s=timeout_s) as candidate:
-            for old, bet, after in _recorded_bets(wake_packet["recent"], wake_packet["state"]):
+            for old, me, kept in _recorded_steps(wake_packet):
                 if time.monotonic() > deadline:
                     break
-                state = old
-                offered = candidate.propose(old)
-                if offered == {} and holds(after, bet["expect"]):
+                state, candidate.me = old, me
+                if candidate.propose(old) == {} and kept:
                     return False, f"REJECTED replay: no bet for {json.dumps(old)}, where the live body kept one"
-            state = wake_packet["state"]
+            state, candidate.me = wake_packet["state"], wake_packet["me"]
             proposals = candidate.propose(state)
     except ReflexError as exc:
         return False, f"REJECTED dry-run on {json.dumps(state)}: {exc}"
@@ -311,6 +315,10 @@ def _ask_mind(
     if wake_packet.get("rejected"):
         (paths["history"] / wake_rel).write_text(json.dumps(wake_packet, indent=2) + "\n", encoding="utf-8")
 
+    # Files, not pipes: a child the mind leaves behind can hold a pipe open for ever
+    mode = "ab" if wake_packet.get("rejected") else "wb"
+    out = (paths["history"] / f"wake_{wake_id:04d}.out").open(mode)
+    err = (paths["history"] / f"wake_{wake_id:04d}.err").open(mode)
     t0 = time.monotonic()
     if use_bwrap:
         m_cmd, m_fds = mind_sandbox(
@@ -322,7 +330,7 @@ def _ask_mind(
             wake_file_rel=wake_rel,
             world_dir=world_path.parent if cfg.expose_world else None,
         )
-        m_proc = _spawn_process(m_cmd, m_fds, new_session=True)
+        m_proc = _spawn_process(m_cmd, m_fds, stdout=out, stderr=err, new_session=True)
     else:
         m_env = dict(os.environ)
         m_env.update(
@@ -337,22 +345,27 @@ def _ask_mind(
             }
         )
         m_proc = _spawn_process(
-            _absolute_file_args(cfg.mind_cmd), [], cwd=paths["try"], env=m_env, new_session=True
+            _absolute_file_args(cfg.mind_cmd),
+            [],
+            cwd=paths["try"],
+            env=m_env,
+            stdout=out,
+            stderr=err,
+            new_session=True,
         )
 
     try:
-        m_out, m_err = m_proc.communicate(prompt.encode("utf-8"), timeout=cfg.mind_timeout_s)
+        m_proc.communicate(prompt.encode("utf-8"), timeout=cfg.mind_timeout_s)
         m_rc = m_proc.returncode
     except subprocess.TimeoutExpired:
         m_rc = 124
-        _kill_group(m_proc)
-        m_out, m_err = m_proc.communicate()
     finally:
         _kill_group(m_proc)  # a leftover child must not edit try/ behind the gate's back
+        m_proc.wait()
+        out.close()
+        err.close()
 
-    (paths["history"] / f"wake_{wake_id:04d}.out").write_bytes(m_out or b"")
-    (paths["history"] / f"wake_{wake_id:04d}.err").write_bytes(m_err or b"")
-    err_tail = (m_err or b"").decode("utf-8", errors="replace").strip().splitlines()[-1:]
+    err_tail = Path(err.name).read_text(encoding="utf-8", errors="replace").strip().splitlines()[-1:]
     return {"rc": m_rc, "dur_s": round(time.monotonic() - t0, 2), "err": " ".join(err_tail)}
 
 
@@ -392,6 +405,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
     loop = Loop()
     with hist.path.open("r", encoding="utf-8") as fh:
         loop.replay(fh)
+    me.hear({"name": "run.started", "payload": {}}, via="hh")
     loop.pending.clear()  # nobody saw how a bet left open by the last run ended: void, not missed
 
     reflex = Reflex(
@@ -514,6 +528,7 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                         "result": step["result"],
                         "error": step.get("error"),
                         "scores": {k: list(v) for k, v in loop.score.items()},
+                        "me": reflex.me,
                         "body_files": sorted(p.name for p in paths["body"].iterdir() if p.is_file()),
                         "recent": hist.tail(50),
                     }
@@ -547,18 +562,14 @@ def run_harness(cfg: RunConfig) -> dict[str, Any]:
                             via="gate",
                         )
                         log(f"promoted r{revision:03d} (mind rc={m_rc} in {dur_s}s)")
-                        # Replace any stale bet proposed by the old reflex on this waking tick
-                        subject = state.get("subject", "")
-                        if step["bet"] is not None:
-                            loop.pending.pop(subject, None)
-                            step["bet"] = None
-                        if subject not in loop.pending:
-                            new_props = propose(state)
-                            if new_props is not None:
-                                new_bet = loop.choose(state, new_props)
-                                if new_bet:
-                                    loop.pending[subject] = new_bet.copy()
-                                    step["bet"] = new_bet
+                        # Open bets belonged to the old body; ask the new one about this state
+                        loop.pending.clear()
+                        step.update(bet=None, steer=None, promoted=True)
+                        new_props = propose(state)
+                        if new_props is not None:
+                            step["bet"] = loop.choose(state, new_props)
+                            if step["bet"]:
+                                loop.pending[state.get("subject", "")] = step["bet"].copy()
                     else:
                         rejections += 1
                         me.hear(
