@@ -15,7 +15,7 @@ class TestEmbodyLoop(unittest.TestCase):
         self.assertEqual(step(0)["bet"]["id"], "fast")
         self.assertIsNone(step(0)["bet"])
         miss = step(0)
-        self.assertIsNone(miss["wake"])  # an untried bet is still on offer
+        self.assertEqual(miss["wake"], "miss")
         self.assertEqual(miss["bet"]["id"], "safe")
         self.assertEqual(loop.score["safe"], [1, 1])
         self.assertTrue(step(1)["result"]["kept"])

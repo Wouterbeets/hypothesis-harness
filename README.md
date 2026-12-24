@@ -94,9 +94,10 @@ def propose(state, me):  # `me` is optional: last result, last action, open bet,
 | `within` | How many steps the bet has (default 1). |
 | `steer` | Ask `propose` for a fresh `act` on every step while the bet is open. Without it the action is sent once. |
 | `hold` | `expect` must hold on every one of the `within` steps, and may already hold now. |
+| `odds` | How often the bet should be kept, such as `0.95`. For noisy worlds. |
 | `want`, `until`, `void` | Priority, early deadline, and withdrawal without a score. |
 
-A miss wakes the mind when it is out of character for that bet and no other bet takes over, when no bet on offer has kept close to half its recent trials, or when over a third of all recent bets missed. Other misses are only scored.
+Every miss wakes the mind. A bet that states its `odds` wakes it only once its misses are 100,000 to 1 evidence that it is right only half as often as it says. A bet that says `0.9` and stops working wakes the mind after 7 misses.
 
 ---
 
