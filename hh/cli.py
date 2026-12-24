@@ -174,10 +174,10 @@ def _cmd_status(argv: list[str]) -> int:
     print(f"Sandbox:  {'bwrap available' if bwrap_available() else 'no bwrap'}")
     print(f"Steps:    {steps}  |  Surprises: {wakes}  |  Promoted: r{promos:03d}  |  Rejected: {rejects}")
     if loop.score:
-        print("Hypotheses (kept / missed, Laplace prior [1, 1]):")
+        print("Hypotheses (recent kept / missed, Laplace prior [1, 1]):")
         for key, (k, m) in sorted(loop.score.items()):
             rate = k / (k + m)
-            print(f"  - {key}: kept={k - 1} missed={m - 1} (p={rate:.2f})")
+            print(f"  - {key}: kept={k - 1:.1f} missed={m - 1:.1f} (p={rate:.2f})")
     return 0
 
 
