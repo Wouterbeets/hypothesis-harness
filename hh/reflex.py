@@ -9,9 +9,11 @@ from __future__ import annotations
 import json
 import os
 import select
+import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -107,6 +109,15 @@ class Reflex:
         except (ProcessLookupError, PermissionError):
             pass
 
+    def retire(self, body_dir: Path) -> None:
+        """Close and delete the old body without making the caller wait."""
+
+        def work() -> None:
+            self.close()
+            shutil.rmtree(body_dir, ignore_errors=True)
+
+        threading.Thread(target=work, daemon=True).start()
+
     def close(self) -> int | None:
         proc, self._proc, self._buf = self._proc, None, b""
         if proc is None:
@@ -142,12 +153,20 @@ class Reflex:
         line, _, self._buf = self._buf.partition(b"\n")
         return line + b"\n"
 
+    def warm(self) -> "Reflex":
+        """Start the process and import the body now, so that the first propose() is not slow."""
+        self._call(None)
+        return self
+
     def propose(self, state: dict) -> dict | None:
+        return self._call([state, self.me])
+
+    def _call(self, request: list | None) -> dict | None:
         if self._proc is None:
             self._proc = self._start()
             os.set_blocking(self._proc.stdin.fileno(), False)
         proc = self._proc
-        line = self._ask((json.dumps([state, self.me]) + "\n").encode("utf-8"))
+        line = self._ask((json.dumps(request) + "\n").encode("utf-8"))
         if line is None:
             self.close()
             raise ReflexError(f"propose(state) took longer than {self.timeout_s:g}s")
