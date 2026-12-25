@@ -86,9 +86,10 @@ class SteerTest(unittest.TestCase):
 
     def test_the_prompt_explains_it(self):
         packet = {"reason": "miss", "state": {}, "result": {"id": "a", "kept": False, "dropped": True}}
-        self.assertIn("stopped offering this id", _build_wake_prompt(1, packet, "/work", "/w.json"))
+        head = lambda p: _build_wake_prompt(1, p, "/work", "/w.json").split("## Harness & kernel source")[0]
+        self.assertIn("stopped offering this id", head(packet))
         del packet["result"]["dropped"]
-        self.assertNotIn("stopped offering this id", _build_wake_prompt(1, packet, "/work", "/w.json"))
+        self.assertNotIn("stopped offering this id", head(packet))
 
 
 if __name__ == "__main__":

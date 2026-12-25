@@ -26,6 +26,7 @@ from .store import open_self
 HH_PKG_ROOT = Path(__file__).resolve().parent.parent
 EMBODY_SRC = Path(__file__).resolve().parent / "embody.py"
 SELF_SRC = Path(__file__).resolve().parent / "self.py"
+RUNNER_SRC = Path(__file__).resolve()
 
 RETRIES = 2  # extra tries a mind gets within one wake after the gate rejects its edit
 TRACE_CHARS = 8000  # of recent steps in a wake prompt: 12 steps of a 29-joint robot are 38 KB, and slow to read
@@ -244,6 +245,14 @@ def _trace(recent: list[dict], wake_path: str) -> tuple[str, str]:
     return "\n".join(fit), note
 
 
+def _substrate_source_block() -> str:
+    """Verbatim source of the three files governing this wake: self.py, embody.py, and runner.py."""
+    parts = []
+    for label, path in (("self.py", SELF_SRC), ("embody.py", EMBODY_SRC), ("hh/runner.py", RUNNER_SRC)):
+        parts.append(f"### `{label}`\n```python\n{path.read_text(encoding='utf-8').rstrip()}\n```")
+    return "\n\n".join(parts)
+
+
 def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_path: str) -> str:
     reason = wake_packet["reason"]
     state = json.dumps(wake_packet["state"])
@@ -260,6 +269,14 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
             f"## Your last edit was not promoted\n```text\n{wake_packet['rejected']}\n```\n"
             "It is still in the workspace. Fix it.\n\n"
         )
+    constraints = wake_packet.get("constraints")
+    constraints_block = (
+        f"## Constraints (inspectable — no hidden timer)\n```json\n{json.dumps(constraints, indent=2)}\n```\n"
+        "Check `HH_DEADLINE_AT - time.time()` against your remaining budget. If you cannot finish and verify a patch "
+        "before `deadline_at`, record what you learned in a view in the log so the next wake starts there.\n\n"
+        if constraints
+        else ""
+    )
     trace, note = _trace(wake_packet.get("recent", []), wake_path)
     return (
         f"# Hypothesis Harness Wake #{wake_id}\n\n"
@@ -268,13 +285,17 @@ def _build_wake_prompt(wake_id: int, wake_packet: dict, work_path: str, wake_pat
         f"- **Falsified bet result:** `{result}`{dropped}\n"
         f"- **Workspace (editable):** `{work_path}` (`propose.py` + any helper modules you add; `embody.py` and `self.py` are immutable)\n"
         f"- **Full wake packet:** `{wake_path}`\n\n"
+        f"{constraints_block}"
         f"{error_block}"
         f"## Recent trace\n{note}```jsonl\n{trace}\n```\n\n"
         "## Task\n"
         "Inspect the failure or missing coverage, then update `propose.py` in your workspace so `propose(state)` "
         "returns falsifiable hypotheses `{id: {act, expect, within?, want?, until?, void?}}` that handle this state "
         "(or returns `None` if the goal is already satisfied). Your edits are validated and promoted atomically when you exit.\n"
-        "Under bwrap the reflex runs in its own jail: no network, `/work` read-only, scratch space in `/tmp` only.\n"
+        "Under bwrap the reflex runs in its own jail: no network, `/work` read-only, scratch space in `/tmp` only.\n\n"
+        "## Harness & kernel source (verbatim)\n"
+        "Everything governing your wake, gate, bets, and event log is right here:\n\n"
+        f"{_substrate_source_block()}\n"
     )
 
 
@@ -344,9 +365,32 @@ def _ask_mind(
     wake_rel = f"wake_{wake_id:04d}.json"
     work_in_mind = "/work" if use_bwrap else str(paths["try"])
     wake_in_mind = f"/history/{wake_rel}" if use_bwrap else str(paths["history"] / wake_rel)
+    now_wall = time.time()
+    attempt = int(wake_packet.get("attempt", 1))
+    max_attempts = 1 + RETRIES
+    constraints = {
+        "started_at": round(now_wall, 1),
+        "deadline_at": round(now_wall + cfg.mind_timeout_s, 1),
+        "timeout_s": cfg.mind_timeout_s,
+        "attempt": attempt,
+        "max_attempts": max_attempts,
+        "reflex_timeout_s": cfg.reflex_timeout_s,
+        "max_wakes": cfg.max_wakes or None,
+        "max_steps": cfg.max_steps or None,
+        "live": cfg.live,
+        "sandboxed": use_bwrap,
+    }
+    wake_packet = {**wake_packet, "constraints": constraints}
+    (paths["history"] / wake_rel).write_text(json.dumps(wake_packet, indent=2) + "\n", encoding="utf-8")
     prompt = _build_wake_prompt(wake_id, wake_packet, work_in_mind, wake_in_mind)
-    if wake_packet.get("rejected"):
-        (paths["history"] / wake_rel).write_text(json.dumps(wake_packet, indent=2) + "\n", encoding="utf-8")
+
+    constraint_env = {
+        "HH_STARTED_AT": str(constraints["started_at"]),
+        "HH_DEADLINE_AT": str(constraints["deadline_at"]),
+        "HH_TIMEOUT_S": str(constraints["timeout_s"]),
+        "HH_ATTEMPT": str(attempt),
+        "HH_MAX_ATTEMPTS": str(max_attempts),
+    }
 
     # Files, not pipes: a child the mind leaves behind can hold a pipe open for ever
     mode = "ab" if wake_packet.get("rejected") else "wb"
@@ -362,6 +406,7 @@ def _ask_mind(
             hh_pkg_root=HH_PKG_ROOT,
             wake_file_rel=wake_rel,
             world_dir=world_path.parent if cfg.expose_world else None,
+            extra_env=constraint_env,
         )
         m_proc = _spawn_process(m_cmd, m_fds, stdout=out, stderr=err, new_session=True)
     else:
@@ -375,6 +420,7 @@ def _ask_mind(
                 "HH_WAKE_FILE": str(paths["history"] / wake_rel),
                 "PYTHONPATH": f"{HH_PKG_ROOT}:{paths['try']}"
                 + (f":{m_env['PYTHONPATH']}" if m_env.get("PYTHONPATH") else ""),
+                **constraint_env,
             }
         )
         m_proc = _spawn_process(
@@ -412,7 +458,9 @@ def _consult(
 
     rejected, spent = None, 0.0
     for attempt in range(1 + RETRIES):
-        done = _ask_mind(cfg, paths, world_path, {**wake_packet, "rejected": rejected}, use_bwrap=use_bwrap)
+        done = _ask_mind(
+            cfg, paths, world_path, {**wake_packet, "rejected": rejected, "attempt": attempt + 1}, use_bwrap=use_bwrap
+        )
         spent += done["dur_s"]
         ok, msg = _gate(
             paths["try"], paths["body"], wake_packet, use_bwrap=use_bwrap, timeout_s=cfg.reflex_timeout_s
