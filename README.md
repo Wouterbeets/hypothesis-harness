@@ -1,6 +1,8 @@
 # The Hypothesis Harness (`hh`)
 
-**`self.py` (98 lines) + `embody.py` (188 lines) + a `bwrap` world builder.**
+**What you can do with AI when you give it the psychotechnology of the scientific method — stake, reputation, responsibility, and a body.**
+
+`self.py` (98 lines) + `embody.py` (188 lines) + a `bwrap` world builder.
 
 > **CORE DESIGN PRINCIPLE — OPTIMIZE FOR PATCHABILITY**
 >
