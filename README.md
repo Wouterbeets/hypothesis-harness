@@ -108,6 +108,20 @@ def propose(state, me):  # `me` is optional: last result, last action, open bet,
 
 Every miss wakes the mind. A bet that states its `odds` wakes it only once its misses are 100,000 to 1 evidence that it is right only half as often as it says. A bet that says `0.9` and stops working wakes the mind after 7 misses. Leave `odds` out where a single miss is costly: the mind then hears of it later.
 
+### Writing Good Reflexes (Lessons from 500 Hz Live Runs)
+
+Field runs on live 500 Hz humanoid manipulation (Unitree G1 in RoboCasa) surfaced four sharp architectural rules for `propose.py` / `body.py`:
+
+1. **Never wrap `embody` in an open-loop `run_plan()` checklist.**
+   Indexing through a static step list (`if not last.get("kept"): return {}`) bypasses `embody` completely: every 5–10 cm stance offset, transient `blocked` flag, empty pinch, or single-arm joint limit stalls the plan and wakes the LLM for ~50 s as a 0.02 Hz teleop joystick, bloating `body.py` into a 1,700-line graveyard of one-off scripts. Write **pure state-conditioned policies** (~200–350 lines total) that inspect live `state` on every tick and pick the next corrective action directly (e.g. `walk_to` when far, proportional body-frame `move` nudge when within 30 cm or `blocked`; auto step-in on joint `limit:`; auto re-aim on `empty:`/`slip:`; asymmetric free-hand sweep when one arm hits a shoulder-roll limit during bimanual grasp).
+2. **Use `odds` + physical `expect` bounds for bounded self-healing (no manual retry counters).**
+   - Put `odds: 0.98` on transient physical sub-steps: 1–3 misses self-heal silently in ~1 s (`0%` LLM compute), and the **4th consecutive miss** automatically crosses `embody`'s SPRT threshold (`4 × log(0.51 / 0.02) ≈ 12.95 > log(1e5)`) and wakes the mind. Omit `odds` on hard safety bets (like fall recovery) so a single failure wakes immediately.
+   - **Stake physical consequences, not rubber-stamp completion tags.** A self-healing nudge that only checks `{"nav.status": "ok:nudge"}` will report `kept: true` forever even when wedged against a counter. Stake the actual pose box (`pose.x`/`pose.y`) or grasp band (`hands.gap_m`) so a genuine obstruction fails its bet and wakes the mind.
+3. **Keep physics in the fast spinal cord and decisions in the thin reflex body.**
+   Reusable continuous control belongs in the high-rate controller (stateful dual arms, zero-sag carry-while-walking, curl-aware FK, joint-limit guards, capped contact squeeze, <1.5 ms onboard visual blob servo). The `hh` reflex layer stays small, readable, and patchable on the fly.
+4. **Guard against tautologies and false-positive phase transitions.**
+   `embody.Loop.choose()` skips any bet whose `expect` already holds: never emit a bare `stand` right after `walk_to` (`nav.status == "standing"` already holds), avoid raw `[min, max]` yaw ranges across the `±180°` wrap seam, and verify physical invariants (e.g. `hands.gap_m` within object width, not just `phase == "carry"`) before transitioning from grasp to transport.
+
 ---
 
 ## Writing a World
