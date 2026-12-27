@@ -9,8 +9,9 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest.mock import Mock
 
-from hh.runner import RunConfig, run_harness
+from hh.runner import RunConfig, _init_run_dir, _promote, run_harness
 from hh.sandbox import bwrap_available
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -182,6 +183,72 @@ class TestGate(HarnessCase):
         )
         self.assertIn("loot is not a regular file", self.rejection())
         self.assertFalse((self.run_dir / "body" / "loot").exists())
+
+    def test_incomplete_turn_is_not_promoted(self):
+        summary = self.run_mind(
+            "(work / 'propose.py').write_text(\"def propose(s): return {'x': {'act': 1, 'expect': {'n': 5}}}\\n\")\n"
+            "raise SystemExit(1)",
+            max_wakes=1,
+        )
+        self.assertEqual(summary["promotions"], 0)
+        self.assertIn("incomplete", self.rejection())
+
+    def test_already_true_and_zero_priority_are_not_coverage(self):
+        summary = self.run_mind(
+            "(work / 'propose.py').write_text("
+            "\"def propose(s): return {'x': {'act': 1, 'expect': s}, 'y': {'act': 2, 'expect': {'n': 5}, 'want': 0}}\\n\")",
+            max_wakes=1,
+        )
+        self.assertEqual(summary["promotions"], 0)
+        self.assertIn("no bet selectable", self.rejection())
+
+    def test_cold_start_not_primed_by_replay(self):
+        self.run_mind(
+            "(work / 'propose.py').write_text("
+            "\"def propose(s): return {'go': {'act': 1, 'expect': {'n': s['n'] + 1}}} if s['n'] < 2 else {}\\n\")",
+            max_wakes=1,
+        )
+        summary = self.run_mind(
+            "(work / 'propose.py').write_text("
+            "\"ready = False\\ndef propose(s):\\n global ready\\n ready |= s['n'] < 2\\n "
+            "return {'go': {'act': 1, 'expect': {'n': s['n'] + 1}}} if ready else {}\\n\")",
+            max_wakes=1,
+        )
+        self.assertEqual(summary["promotions"], 0)
+        self.assertIn("cold start", self.rejection())
+
+    def test_replay_rejects_lost_coverage_and_retry_fixes_it(self):
+        good = "{'go': {'act': 'go', 'expect': {'n': s['n'] + 1}}}"
+        summary = self.run_mind(
+            f"""
+            def write(code): (work / "propose.py").write_text(code)
+            if wake["reason"] == "empty":
+                if wake["state"]["n"] == 0:
+                    write("def propose(s): return {{}} if s['n'] == 3 else {good}\\n")
+                else:
+                    fixed = "def propose(s): return {good}\\n"
+                    write(fixed if wake.get("rejected") else "def propose(s): return {good} if s['n'] == 3 else {{}}\\n")
+            """,
+        )
+        self.assertEqual((summary["wakes"], summary["promotions"], summary["rejections"]), (2, 2, 0))
+        self.assertIn("no bet for", (self.run_dir / "history" / "wake_0002.json").read_text())
+
+    def test_trusted_world_requires_isolated_agents(self):
+        if self.use_bwrap:
+            return
+        with self.assertRaisesRegex(RuntimeError, "requires bwrap"):
+            self.run_mind("pass", trusted_world=True)
+
+    def test_failed_warm_rolls_back(self):
+        paths = _init_run_dir(self.run_dir)
+        before = (paths["body"] / "propose.py").read_bytes()
+        (paths["try"] / "propose.py").write_text("broken")
+        worker = Mock()
+        worker.warm.side_effect = RuntimeError("bad import")
+        with self.assertRaises(RuntimeError):
+            _promote(paths, 1, lambda: worker)
+        self.assertEqual((paths["body"] / "propose.py").read_bytes(), before)
+        worker.close.assert_called_once()
 
 
 @unittest.skipUnless(bwrap_available(), "bwrap not installed on this host")

@@ -31,12 +31,13 @@ class TestLifecycle(HarnessCase):
 
     def test_replay_matches_the_live_loop_after_a_resume_and_a_promotion(self):
         from hh.embody import Loop
+        from hh.runner import replay_log
 
         for _ in range(3):
             summary = self.run_mind(INC, max_steps=3)
         loop = Loop()
         with (self.run_dir / "state" / "events.jsonl").open() as log:
-            loop.replay(log)
+            replay_log(loop, log)
         self.assertEqual({k: list(v) for k, v in loop.score.items()}, summary["scores"])
 
     def test_a_finished_mind_is_not_held_up_by_its_children(self):

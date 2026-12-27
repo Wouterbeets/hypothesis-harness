@@ -21,9 +21,6 @@ from .sandbox import reflex_sandbox
 PKG_DIR = Path(__file__).resolve().parent
 
 
-NOTHING_YET = {"last": None, "sent": None, "open": None, "scores": {}}
-
-
 class ReflexError(Exception):
     """`propose(state)` crashed, hung, or returned something that is not a set of bets."""
 
@@ -36,25 +33,17 @@ def validate_proposals(proposals: Any) -> None:
     for key, p in proposals.items():
         if not isinstance(p, dict):
             raise ValueError(f"{key}: proposal must be a dict")
-        if not isinstance(p.get("expect"), dict) or not p["expect"] or "act" not in p:
-            raise ValueError(f"{key}: need `act` and non-empty dict `expect`")
+        if not isinstance(p.get("expect"), dict) or not p["expect"] or p.get("act") is None:
+            raise ValueError(f"{key}: need an action and a nonempty dict `expect`")
         within = p.get("within", 1)
         want = p.get("want", 1)
         if type(within) is not int or within < 1:
             raise ValueError(f"{key}: invalid within={within!r}")
         if not isinstance(want, (int, float)) or not 0 <= want <= 1:
             raise ValueError(f"{key}: invalid want={want!r}")
-        odds = p.get("odds")
-        if odds is not None and not (isinstance(odds, float) and 0 < odds < 1):
-            raise ValueError(f"{key}: invalid odds={odds!r}")
         for cond in ("until", "void"):
             if p.get(cond) is not None and not isinstance(p[cond], dict):
                 raise ValueError(f"{key}: `{cond}` must be a dict")
-        for cond in ("expect", "until", "void"):
-            for k, v in (p.get(cond) or {}).items():
-                if isinstance(v, dict) and v and v.keys() <= {"min", "max"}:
-                    if not all(type(x) in (int, float) for x in v.values()):
-                        raise ValueError(f"{key}: `{cond}` range for {k!r} needs numbers, got {v!r}")
 
 
 class Reflex:
@@ -68,8 +57,6 @@ class Reflex:
         self.use_bwrap = use_bwrap
         self.timeout_s = timeout_s
         self.stderr_path = stderr_path
-        self.me = NOTHING_YET  # what `propose(state, me)` is told about its own past
-        self.wants_me = True  # until the body says it does not take `me`
         self._proc: subprocess.Popen | None = None
         self._buf = b""
 
@@ -95,7 +82,7 @@ class Reflex:
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=stderr or subprocess.DEVNULL,
-                start_new_session=True,  # so a kill also reaches anything the reflex spawned
+                start_new_session=True,
             )
         finally:
             if stderr:
@@ -122,7 +109,7 @@ class Reflex:
         return rc
 
     def _ask(self, data: bytes) -> bytes | None:
-        """Send one request and return the reply line, b"" if the process died, None if it took too long."""
+        """Send one request and return the reply line, b'' if the process died, None on timeout."""
         fin, fout = self._proc.stdin.fileno(), self._proc.stdout.fileno()
         deadline = time.monotonic() + self.timeout_s
         while b"\n" not in self._buf:
@@ -144,13 +131,12 @@ class Reflex:
         return line + b"\n"
 
     def warm(self) -> "Reflex":
-        """Start the process and import the body now, so that the first propose() is not slow."""
+        """Start the process and import the body now, so the first propose() is not slow."""
         self._call("null")
         return self
 
     def propose(self, state: dict, text: str | None = None) -> dict | None:
-        """`text` is the state as JSON, if the caller has it: that saves encoding it again."""
-        return self._call(f"[{text or json.dumps(state)}, {json.dumps(self.me) if self.wants_me else 'null'}]")
+        return self._call(text or json.dumps(state))
 
     def _call(self, request: str) -> dict | None:
         if self._proc is None:
@@ -162,7 +148,6 @@ class Reflex:
             self.close()
             raise ReflexError(f"propose(state) took longer than {self.timeout_s:g}s")
         if not line.endswith(b"\n"):
-            # EOF: reap it for a real exit status instead of our own SIGKILL
             try:
                 rc = proc.wait(timeout=1)
             except subprocess.TimeoutExpired:
@@ -173,7 +158,6 @@ class Reflex:
             reply = json.loads(line)
             if "error" in reply:
                 raise ReflexError(reply["error"].strip())
-            self.wants_me = reply["wants_me"]
             validate_proposals(reply["ok"])
         except (ValueError, KeyError, TypeError) as exc:
             raise ReflexError(f"invalid proposals: {exc}") from exc

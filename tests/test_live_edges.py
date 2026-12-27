@@ -2,6 +2,7 @@
 import json
 
 from hh.embody import Loop
+from hh.runner import replay_log
 from test_reflex import HarnessCase
 
 WORLD = """
@@ -46,16 +47,15 @@ class TestLiveEdges(HarnessCase):
         packets = [json.loads(p.read_text()) for p in sorted((self.run_dir / "history").glob("wake_*.json"))]
         self.assertEqual([p["reason"] for p in packets], ["empty", "miss"])
         self.assertEqual(packets[1]["result"]["expect"], {"t": 16})
-        self.assertEqual(packets[1]['origin']['state']['t'], 14)
-        self.assertEqual(packets[1]['state']['t'], 15)
-        self.assertGreater(packets[1]['current_state']['t'], 15)
-        self.assertEqual(packets[1]['recent'][-1]['payload']['state']['t'], 14)
+        self.assertEqual(packets[1]["state"]["t"], 15)
+        self.assertGreater(packets[1]["current_state"]["t"], 15)
+        self.assertEqual(packets[1]["recent"][-1]["payload"]["state"]["t"], 14)
 
     def test_replay_matches_a_live_run(self):
         summary = self.run_mind(MIND, WORLD, live=True)
         loop = Loop()
         with (self.run_dir / "state" / "events.jsonl").open() as fh:
-            loop.replay(fh)
+            replay_log(loop, fh)
         self.assertEqual({k: list(v) for k, v in loop.score.items()}, {k: list(v) for k, v in summary["scores"].items()})
 
     def test_an_edit_finished_after_the_world_ended_is_kept(self):

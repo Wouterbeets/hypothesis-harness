@@ -1,10 +1,9 @@
 """Child process that hosts the mind-written `propose.py`.
 
-Run by `hh.reflex.Reflex`, never imported by the harness: reads one JSON `[state, me]` per
+Run by `hh.reflex.Reflex`, never imported by the harness: reads one JSON state per
 line on stdin and answers each with `{"ok": proposals}` or `{"error": traceback}`.
 """
 import importlib
-import inspect
 import json
 import os
 import sys
@@ -26,17 +25,9 @@ def main() -> None:
         try:
             if propose is None:
                 propose = importlib.import_module("propose").propose
-                try:
-                    wants_me = "me" in inspect.signature(propose).parameters
-                except (TypeError, ValueError):  # a compiled function may have no signature
-                    wants_me = False
-            request = json.loads(line)
-            if request is None:  # just load the body
-                reply = json.dumps({"ok": None, "wants_me": wants_me})
-            else:
-                state, me = request
-                proposals = propose(state, me=me) if wants_me else propose(state)
-                reply = json.dumps({"ok": proposals, "wants_me": wants_me})
+            state = json.loads(line)
+            proposals = None if state is None else propose(state)
+            reply = json.dumps({"ok": proposals})
         except (Exception, SystemExit):
             reply = json.dumps({"error": traceback.format_exc()[-4000:]})
         replies.write(reply + "\n")

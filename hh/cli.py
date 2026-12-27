@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 from .embody import Loop
-from .runner import RunConfig, run_harness
+from .runner import RunConfig, replay_log, run_harness
 from .sandbox import bwrap_available
 from .store import FileHistory
 
@@ -99,6 +99,21 @@ def _cmd_run(argv: list[str]) -> int:
         action="store_true",
         help="For worlds that run in real time: the body keeps acting while the mind works, on the newest state only",
     )
+    p.add_argument(
+        "--herdr",
+        action="store_true",
+        help="Run waking minds interactively in live Herdr (`hc`) tabs so you can inspect tool calls and nudge them",
+    )
+    p.add_argument(
+        "--herdr-name",
+        default="",
+        help="Optional tab name prefix when using --herdr (default: run dir name)",
+    )
+    p.add_argument(
+        "--no-replay",
+        action="store_true",
+        help="Skip 50-step historical replay in _gate (useful when swapping one-shot interactive plans)",
+    )
     p.add_argument("--expose-world", action="store_true", help="Mount world directory read-only at /world inside mind sandbox")
     p.add_argument("-q", "--quiet", action="store_true", help="Suppress stderr progress logs")
     p.add_argument("--json", dest="as_json", action="store_true", help="Print final summary as JSON on stdout")
@@ -126,6 +141,9 @@ def _cmd_run(argv: list[str]) -> int:
             expose_world=args.expose_world,
             trusted_world=args.trusted_world,
             live=args.live,
+            herdr=args.herdr,
+            herdr_name=args.herdr_name,
+            replay=not args.no_replay,
             quiet=args.quiet,
         )
     )
@@ -169,13 +187,10 @@ def _cmd_status(argv: list[str]) -> int:
     p.add_argument("run_dir", nargs="?", help="Run directory (default: most recent in .hh/)")
     args = p.parse_args(argv)
     ev_path = _resolve_events_path(args.run_dir)
-    checkpoint = ev_path.parent.parent / 'history' / 'checkpoint.jsonl'
-    if ev_path.parent.name == 'state' and checkpoint.is_file():
-        ev_path = checkpoint
     hist = FileHistory(ev_path)
     loop = Loop()
     with ev_path.open("r", encoding="utf-8") as fh:
-        loop.replay(fh)
+        replay_log(loop, fh)
     events = list(hist)
     hist.close()
     wakes = sum(1 for e in events if e.get("name") == "embody.wake")

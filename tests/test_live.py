@@ -6,10 +6,10 @@ from test_reflex import HarnessCase
 CLOCK = """
     import json, os, select, sys, time
     os.set_blocking(1, False)
-    t0, gap, last, buf = time.monotonic(), 0, None, b""
+    t0, gap, last, hits = time.monotonic(), 0, None, 0
     for n in range(600):
         try:
-            os.write(1, (json.dumps({"n": n, "gap": gap}) + "\\n").encode())
+            os.write(1, (json.dumps({"n": n, "gap": gap, "hits": hits}) + "\\n").encode())
         except BlockingIOError:
             pass
         while (left := t0 + 0.005 * (n + 1) - time.monotonic()) > 0:
@@ -18,12 +18,14 @@ CLOCK = """
                     if last is not None and n > 200:
                         gap = max(gap, n - last)
                     last = n
+                    if not (250 < n < 260):
+                        hits += 1
 """
 MIND = """
     import time
     time.sleep(0.8 if wake["wake"] > 1 else 0)
     (work / "propose.py").write_text(
-        "def propose(s): return {'m': {'act': 1, 'expect': {'n': {'min': s['n'] + 1 if not 250 < s['n'] < 260 else 1e9}}}}#"
+        "def propose(s): return {'m': {'act': 1, 'expect': {'hits': s['hits'] + 1}, 'within': 8}}#"
         + "x" * wake["wake"]
     )
 """
@@ -40,9 +42,9 @@ class LiveTest(HarnessCase):
         gap, summary = self.gap(live=True)
         self.assertLess(gap, 60)
         self.assertGreaterEqual(summary["promotions"], 2)
-        swaps = [s for name in ('embody.step', 'embody.wake') for s in self.events(name) if s.get('promoted')]
+        swaps = [s for name in ("embody.step", "embody.wake") for s in self.events(name) if s.get("promoted")]
         self.assertGreaterEqual(len(swaps), 2)
-        self.assertTrue(all(s['bet'] and s['bet']['act'] == 1 for s in swaps))
+        self.assertTrue(all(s["bet"] and s["bet"]["act"] == 1 for s in swaps))
         self.assertGreater(summary["steps"], 500)
         self.assertLess(self.gap(live=False)[1]["steps"], 400)
 
