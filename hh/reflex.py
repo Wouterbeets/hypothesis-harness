@@ -9,11 +9,9 @@ from __future__ import annotations
 import json
 import os
 import select
-import shutil
 import signal
 import subprocess
 import sys
-import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -109,15 +107,6 @@ class Reflex:
             os.killpg(proc.pid, signal.SIGKILL)
         except (ProcessLookupError, PermissionError):
             pass
-
-    def retire(self, body_dir: Path) -> None:
-        """Close and delete the old body without making the caller wait."""
-
-        def work() -> None:
-            self.close()
-            shutil.rmtree(body_dir, ignore_errors=True)
-
-        threading.Thread(target=work, daemon=True).start()
 
     def close(self) -> int | None:
         proc, self._proc, self._buf = self._proc, None, b""

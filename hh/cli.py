@@ -88,6 +88,7 @@ def _cmd_run(argv: list[str]) -> int:
     p.add_argument("--reflex-timeout", type=float, default=10.0, help="Per-call propose(state) timeout in seconds")
     p.add_argument("--no-sandbox", action="store_true", help="Disable bwrap isolation (for macOS or nested containers)")
     p.add_argument("--world-python", default=sys.executable, help="Python interpreter for world.py (supports virtualenvs)")
+    p.add_argument("--trusted-world", action="store_true", help="Run only the trusted world on the host; require bwrap for the mind and reflex")
     p.add_argument("--world-net", action="store_true", help="Allow network inside the world bwrap sandbox")
     p.add_argument("--world-gpu", action="store_true", help="Bind GPU/EGL devices (/dev/nvidia*, /dev/dri, /sys) into world sandbox")
     p.add_argument("--world-ro", action="append", default=[], help="Extra read-only mount HOST[:GUEST] for world sandbox")
@@ -123,6 +124,7 @@ def _cmd_run(argv: list[str]) -> int:
             world_overlays=tuple(_parse_mount(m) for m in args.world_overlay),
             world_env=tuple(args.world_env),
             expose_world=args.expose_world,
+            trusted_world=args.trusted_world,
             live=args.live,
             quiet=args.quiet,
         )
@@ -167,11 +169,15 @@ def _cmd_status(argv: list[str]) -> int:
     p.add_argument("run_dir", nargs="?", help="Run directory (default: most recent in .hh/)")
     args = p.parse_args(argv)
     ev_path = _resolve_events_path(args.run_dir)
+    checkpoint = ev_path.parent.parent / 'history' / 'checkpoint.jsonl'
+    if ev_path.parent.name == 'state' and checkpoint.is_file():
+        ev_path = checkpoint
     hist = FileHistory(ev_path)
     loop = Loop()
     with ev_path.open("r", encoding="utf-8") as fh:
         loop.replay(fh)
     events = list(hist)
+    hist.close()
     wakes = sum(1 for e in events if e.get("name") == "embody.wake")
     steps = sum(1 for e in events if e.get("name") in ("embody.step", "embody.wake"))
     promos = sum(1 for e in events if e.get("name") == "body.promoted")

@@ -41,8 +41,53 @@ def holds(state, expect):
 MEMORY = 0.8  # weight an outcome keeps after each newer one: about the last 5 count
 
 
+def reach_target(act):
+    """World-frame Cartesian moves whose completion must be independently measured."""
+    if not isinstance(act, dict) or act.get('frame', 'world') != 'world':
+        return None
+    if act.get('op') != 'arm_to' and not (act.get('op') == 'arm' and act.get('cmd') == 'to'):
+        return None
+    return act.get('side', 'r'), act.get('pos')
+
+
+def reach_error(state, target):
+    side, pos = target
+    measured = look(state, f'hands.{side}.ee_world')
+    if not all(isinstance(v, list) and len(v) == 3 and
+               all(type(x) in (int, float) and math.isfinite(x) for x in v) for v in (pos, measured)):
+        return None
+    return math.dist(pos, measured)
+
+
+class Progress:
+    """An independent, monotone world objective. Body swaps do not restart the clock."""
+    def __init__(self, spec):
+        self.key, self.goal, self.within = spec['key'], spec['goal'], spec['within']
+        if type(self.within) is not int or self.within < 1:
+            raise ValueError('progress.within must be a positive step count')
+        self.best = None
+        self.age = 0
+
+    def observe(self, state):
+        value = look(state, self.key)
+        if type(value) not in (int, float) or not math.isfinite(value):
+            raise ValueError(f'world must report numeric progress: {self.key}')
+        if self.best is None or value > self.best:
+            self.best, self.age = value, 0
+        elif self.best < self.goal:
+            self.age += 1
+        if self.age >= self.within:
+            self.age = 0
+            return {'key': self.key, 'best': self.best, 'current': value,
+                    'goal': self.goal, 'steps_without_progress': self.within}
+        return None
+
+
 class Loop:
     def __init__(self):
+        self.contract = {}
+        self.origins = {}
+        self.failure = None
         self.pending = {}
         self.flight = []  # (subject, bet) of `async` bets: they hold no subject, every state is checked
         self.last = {}
@@ -66,30 +111,47 @@ class Loop:
         self.flight = [(subject, bet) for subject, bet, done, _ in settled if not done]
         return [result for *_, result in settled if result]
 
-    def stake(self, subject, bet):
+    def stake(self, subject, bet, state=None):
+        active = bet.copy()
+        self.origins[id(active)] = {'state': state, 'bet': bet}
         if bet.get('async'):
-            self.flight.append((subject, bet.copy()))
+            self.flight.append((subject, active))
         else:
-            self.pending[subject] = bet.copy()
+            self.pending[subject] = active
 
     def drop(self):
         """Withdraw every open bet unscored."""
         self.pending.clear()
         self.flight.clear()
+        self.origins.clear()
 
     def settle(self, subject, bet, state):
         """(done, result). A void bet is done without a result."""
         if bet.get('void') and holds(state, bet['void']):
+            self.origins.pop(id(bet), None)
             return True, None
         if bet.get('until') and holds(state, bet['until']):
             bet['within'] = 1
         bet['within'] -= 1
         kept = holds(state, bet['expect'])
+        tolerance = self.contract.get('reach_m')
+        target = reach_target(bet['act']) if tolerance is not None else None
+        if target is not None:
+            status = look(state, 'nav.status')
+            tag = bet['act'].get('tag')
+            terminal = tag and status in (f'ok:{tag}', f'unreached:{tag}')
+            error = reach_error(state, target)
+            reached = error is not None and error <= tolerance
+            if (terminal and (not reached or status == f'unreached:{tag}')) or (not bet['within'] and not reached):
+                result = self.mark(subject, bet, False, force=True)
+                result['reach'] = {'act': bet['act'], 'error_m': error, 'tolerance_m': tolerance}
+                return True, result
+            kept = kept and reached and (not tag or status == f'ok:{tag}')
         if bet['within'] and kept == bool(bet.get('hold')):  # `hold` needs every step, others any one
             return False, None
         return True, self.mark(subject, bet, kept)
 
-    def mark(self, subject, bet, kept):
+    def mark(self, subject, bet, kept, force=False):
         """Score a bet that just ended."""
         self.tried[subject].add(bet['id'])
         for key in self.tried[subject]:  # a bet not tried again drifts back to even odds
@@ -101,13 +163,17 @@ class Loop:
             doubt = max(0., self.doubt[bet['id']] + math.log(q / p if kept else (1 - q) / (1 - p)))
             alarm = doubt > math.log(1e5)  # true odds then raise a false alarm about once in 400,000 bets
             self.doubt[bet['id']] = 0. if alarm else doubt
-        self.alarm |= alarm
+        origin = self.origins.pop(id(bet), None)
         self.last[subject] = {'id': bet['id'], 'expect': bet['expect'], 'kept': kept}
+        if (alarm or force) and not self.alarm:
+            self.failure = origin
+            self.trigger = self.last[subject]
+        self.alarm |= alarm or force
         return self.last[subject]
 
     def forfeit(self, subject):
         """A steered bet that the body no longer proposes is missed at once: nothing steers it now."""
-        self.last[subject] = dict(self.mark(subject, self.pending.pop(subject), False), dropped=True)
+        self.mark(subject, self.pending.pop(subject), False)['dropped'] = True
         return self.last[subject]
 
     def choose(self, state, proposals):
@@ -128,6 +194,7 @@ class Loop:
     def tick(self, state, propose):
         subject = state.get('subject', '')
         self.alarm = False
+        self.failure = None
         results = self.land(state)
         result = self.observe(subject, state)
         results += [result] if result else []
@@ -139,6 +206,8 @@ class Loop:
                 results.append(self.forfeit(subject))
                 held = None
         result = next((r for r in results if not r['kept']), results[-1] if results else None)
+        if self.alarm:
+            result = self.trigger
         wake = 'miss' if self.alarm else None
         if held:
             if held.get('steer'):  # same bet, fresh action
@@ -146,7 +215,7 @@ class Loop:
         elif proposals is not None:  # null means the job is done
             bet = self.choose(state, proposals)
             if bet:
-                self.stake(subject, bet)
+                self.stake(subject, bet, state)
             elif not wake:
                 wake = 'empty'
         step = {'state': state, 'result': result, 'bet': bet, 'steer': steer, 'wake': wake}
@@ -157,6 +226,9 @@ class Loop:
             event = json.loads(line)
             if event['name'] == 'run.started':  # nobody saw how the open bets ended
                 self.drop()
+                self.contract = {}
+            if event['name'] == 'world.contract':
+                self.contract = event['payload']
             if event['name'] not in ('embody.step', 'embody.wake'):
                 continue
             step = event['payload']
@@ -168,7 +240,7 @@ class Loop:
             if step.get('promoted'):  # open bets belonged to the old body
                 self.drop()
             if step['bet']:
-                self.stake(subject, step['bet'])
+                self.stake(subject, step['bet'], step['state'])
 
 
 def propose(state):

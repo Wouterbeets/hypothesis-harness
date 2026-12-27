@@ -2,7 +2,7 @@
 
 **What you can do with AI when you give it the psychotechnology of the scientific method — stake, reputation, responsibility, and a body.**
 
-`self.py` (98 lines) + `embody.py` (188 lines) + a `bwrap` world builder.
+`self.py` + `embody.py` + a `bwrap` world builder.
 
 > **CORE DESIGN PRINCIPLE — OPTIMIZE FOR PATCHABILITY**
 >
@@ -60,7 +60,7 @@ hh run examples/pendulum.py -- claude -p --permission-mode acceptEdits
 ```text
                 observation (JSON line)
   ┌─────────────────────────┐          ┌───────────────────────────────┐
-  │  world.py (bwrap jail)  │─────────▶│  embody.py (173-line Loop)    │
+  │  world.py (bwrap jail)  │─────────▶│  embody.py (bet loop)         │
   │  --unshare-net default  │◀─────────│  propose(state) -> bet {act,  │
   └─────────────────────────┘  action  │    expect, within, want}      │
                                        └──────────┬──────────┬─────────┘
@@ -84,9 +84,22 @@ Every run creates a self-contained directory (`.hh/<world>/` by default):
 .hh/<world>/
 ├── body/                 # Live reflex package (immutable embody.py & self.py + editable propose.py)
 ├── try/                  # Writable staging copy mounted at /work inside the mind's bwrap jail
-├── state/events.jsonl    # Append-only `self` event log — the checkpoint & Bayesian score memory
-└── history/              # Wake packets (wake_0001.json, .out, .err) and reflex.err
+├── state/events.jsonl    # Event log visible to the mind, including external notes
+└── history/              # Runner checkpoint.jsonl, bodies before swaps, numbered wake packets and output
 ```
+
+### World-owned checks
+
+A world can put either or both checks in **its first observation**. A reflex cannot reset them by changing bet IDs or being replaced.
+
+```json
+{"score": 0, "hh_contract": {"progress": {"key": "score", "goal": 8, "within": 240}, "reach_m": 0.025}}
+```
+
+- `progress` watches a numeric state path on every observation, independently of local bets. After `within` observations without a new high it raises `stalled`, repeating each window until progress. Counts observations, not seconds. Emit the final goal observation before ending the world. Once reached, no more actions or wakes are requested.
+- `reach_m` checks world-frame `arm_to` actions (`pos` in metres, `side` defaults to `r`) against `hands.<side>.ee_world`. A tagged move needs `nav.status == "ok:<tag>"` and measured distance within tolerance. A false acknowledgement, `unreached:<tag>`, or missing/out-of-tolerance measurement at deadline forces a miss even with `odds`. This check does not infer task success or validate non-Cartesian actions.
+
+For a missed bet, inspect `origin` in the wake packet for the original observation and action, even beyond the recent trace. Delayed wakes preserve the triggering `state` and record `current_state` separately. Resume replays `history/checkpoint.jsonl` independently of compaction of `state/events.jsonl`. On first use with an older run the existing log seeds the checkpoint. Old bodies are retained under `history/bodies/`; archive these files with the run and budget disk accordingly.
 
 ### What a bet can say
 
@@ -178,7 +191,9 @@ By default in `hh run`:
 - **World jail:** `--unshare-all` (no network), read-only `/world`, zero access to `$HOME`, `/work`, or `/state`.
 - **Mind jail:** `--share-net` (for LLM API calls), writable `/work` (`try/` copy only), read-only `/state` & `/history`, `world.py` hidden by default (pass `--expose-world` to mount it read-only), and access-only Claude OAuth projection via `memfd` (refresh tokens stripped).
 - **Reflex jail:** the `propose.py` the mind writes runs in its own process with no network, no credentials, and `/work` (the live body) read-only. If it crashes, exceeds `--reflex-timeout`, or returns malformed bets, `hh` wakes the mind with the error (`wake: error`).
-- **Atomic promotion gate:** rejects any edit that touches `embody.py` or `self.py`, contains symlinks, changes nothing, has a syntax error, crashes in a jail on the waking state or on a recent state that had a bet, returns `{}` for a recent state where the live body kept its bet, or still offers no bet after an `empty` wake. The mind gets up to two more tries within the same wake, with the reason for the rejection.
+- **Promotion gate:** a timed-out or nonzero mind exit never publishes partial edits. The gate checks kernel integrity, file types, changes and syntax. It replays recent stakes and requires selectable coverage on recorded successes, then tests the trigger in a fresh worker using the same selection rule as live play. Unless the world goal is met, `None`, `{}`, zero priority and already-true non-hold bets cannot substitute for a repair. A successful exit can receive up to two retries on rejection. These checks establish coverage, not that an action will succeed in the world.
+
+`--trusted-world` runs a trusted simulator directly on the host while requiring `bwrap` for both mind and reflex. Only use this with world code you trust; `--expose-world` makes its directory visible to the mind.
 
 Without `bwrap` (macOS, or `--no-sandbox`) none of these jails exist: the world, the mind, and the code it writes all run with your user's permissions.
 
@@ -215,7 +230,7 @@ See [`examples/robocasa_g1.py`](examples/robocasa_g1.py) for a full 500 Hz RoboC
 
 ## Core Pieces
 
-- [`hh/embody.py`](hh/embody.py) — **188 lines.** The immutable bet/falsification `Loop` (`expect`, `within`, `want`, `until`, `void`, `hold`, `steer`, `odds`, `async`, scoring on recent outcomes, deterministic log replay). From [wouterbeets/embody](https://github.com/wouterbeets/embody).
+- [`hh/embody.py`](hh/embody.py) — The immutable bet/falsification `Loop` (`expect`, `within`, `want`, `until`, `void`, `hold`, `steer`, `odds`, `async`, scoring on recent outcomes, deterministic log replay). From [wouterbeets/embody](https://github.com/wouterbeets/embody).
 - [`hh/self.py`](hh/self.py) — **98 lines.** Append-only event-sourced `Self` (`project`, `evolve`, `hear`, `make`, `want`, `close`, `give`, `learn`). From [wouterbeets/self](https://github.com/wouterbeets/self).
 - [`hh/sandbox.py`](hh/sandbox.py) — Composable `BwrapBuilder`, `world_sandbox`, `mind_sandbox`, and `reflex_sandbox`.
 - [`hh/reflex.py`](hh/reflex.py) — Runs the mind-written `propose(state)` in its own jailed process.
