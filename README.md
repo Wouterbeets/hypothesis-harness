@@ -90,7 +90,7 @@ Every run creates a self-contained directory (`.hh/<world>/` by default):
 
 ### World-owned checks
 
-A world can put either or both checks in **its first observation**. A reflex cannot reset them by changing bet IDs or being replaced.
+A world can put any combination of checks in **its first observation**. A reflex cannot reset them by changing bet IDs or being replaced.
 
 ```json
 {"score": 0, "hh_contract": {"progress": {"key": "score", "goal": 8, "within": 240}, "reach_m": 0.025}}
@@ -100,6 +100,24 @@ A world can put either or both checks in **its first observation**. A reflex can
 - `reach_m` checks world-frame `arm_to` actions (`pos` in metres, `side` defaults to `r`) against `hands.<side>.ee_world`. A tagged move needs `nav.status == "ok:<tag>"` and measured distance within tolerance. A false acknowledgement, `unreached:<tag>`, or missing/out-of-tolerance measurement at deadline forces a miss even with `odds`. This check does not infer task success or validate non-Cartesian actions.
 
 For a missed bet, inspect `origin` in the wake packet for the original observation and action, even beyond the recent trace. Delayed wakes preserve the triggering `state` and record `current_state` separately. Resume replays `history/checkpoint.jsonl` independently of compaction of `state/events.jsonl`. On first use with an older run the existing log seeds the checkpoint. Old bodies are retained under `history/bodies/`; archive these files with the run and budget disk accordingly.
+
+### Preconditions: stop the action before it happens
+
+Add `preconditions` to `hh_contract` to separate an acknowledgement from permission to take the next step. For example, a world that reports measured fingertip depth can require this:
+
+```json
+{
+  "preconditions": [
+    {"when": {"act.tag": "fct_start"}, "after": ["fct_hover"], "needs": {"upright": true}},
+    {"when": {"state.task": "TurnOnSinkFaucet", "act.op": "arm_by", "act.delta.0": {"min": 0.09}},
+     "after": ["fct_in", "fct_slide"], "needs": {"upright": true, "right_tip_depth_m": {"min": 0.01}}}
+  ]
+}
+```
+
+`when` matches `id`, `act`, and `state` using the same predicates as `expect`. Prefer matching the actual command over a name the reflex can change. Every matching rule must pass. `needs` tests the current observation; missing measurements fail. `after` requires one of the listed bet IDs to have just succeeded synchronously for this subject, on **this observation**. An old `me.last`, an async receipt or a miss discounted by `odds` does not qualify. Use `needs` alone for continuous steering: each update is checked anew.
+
+A blocked proposal is never staked or scored. Offer a lower-priority recovery (retry, realign, withdraw) to keep acting. Otherwise the world receives `null` and the wake records `blocked` with the failed rule, retaining a simultaneous miss as the primary reason. An already-open steer that loses permission is forfeited. The same checks apply at promotion and in gate replay. These rules only cover the commands the world identifies; unlisted actions are unaffected.
 
 ### What a bet can say
 

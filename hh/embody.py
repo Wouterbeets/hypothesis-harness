@@ -84,8 +84,26 @@ class Progress:
 
 
 class Loop:
+    @property
+    def contract(self):
+        return self._contract
+
+    @contract.setter
+    def contract(self, value):
+        for rule in value.get('preconditions', []):
+            if (not isinstance(rule, dict) or not isinstance(rule.get('when'), dict)
+                    or rule.keys() - {'when', 'needs', 'after'}
+                    or not isinstance(rule.get('needs', {}), dict)
+                    or not (rule.get('needs') or rule.get('after'))):
+                raise ValueError(f'invalid world precondition: {rule!r}')
+            if 'after' in rule and not (isinstance(rule['after'], list) and rule['after']
+                                        and all(isinstance(k, str) for k in rule['after'])):
+                raise ValueError('after must be a nonempty list of bet IDs')
+        self._contract = value
+
     def __init__(self):
         self.contract = {}
+        self.blocked = {}
         self.origins = {}
         self.failure = None
         self.pending = {}
@@ -176,7 +194,18 @@ class Loop:
         self.mark(subject, self.pending.pop(subject), False)['dropped'] = True
         return self.last[subject]
 
-    def choose(self, state, proposals):
+    def permitted(self, state, key, act, settled):
+        """Check each matching world rule against this observation, never a cached success."""
+        for rule in self.contract.get('preconditions', []):
+            if not holds({'id': key, 'act': act, 'state': state}, rule['when']):
+                continue
+            if ('after' in rule and settled not in rule['after']) or not holds(state, rule.get('needs', {})):
+                self.blocked[key] = {'rule': rule, 'settled': settled}
+                return False
+        return True
+
+    def choose(self, state, proposals, settled=None):
+        self.blocked = {}
         best, winner = 0, None
         for key, p in proposals.items():
             if not isinstance(p['expect'], dict) or not p['expect'] or 'act' not in p:
@@ -187,6 +216,8 @@ class Loop:
             kept, missed = self.score.get(key, (1, 1))
             value = want * kept / (kept + missed)
             if value > best and (p.get('hold') or not holds(state, p['expect'])):
+                if not self.permitted(state, key, p['act'], settled):
+                    continue
                 best = value
                 winner = dict(p, id=key, within=within)
         return winner
@@ -195,16 +226,20 @@ class Loop:
         subject = state.get('subject', '')
         self.alarm = False
         self.failure = None
+        self.blocked = {}
         results = self.land(state)
         result = self.observe(subject, state)
+        settled = result['id'] if result and result['kept'] else None
         results += [result] if result else []
         bet = steer = None
         held = self.pending.get(subject)
         if not held or held.get('steer'):
             proposals = propose(state)
-            if held and proposals is not None and held['id'] not in proposals:
-                results.append(self.forfeit(subject))
-                held = None
+            if held and proposals is not None:
+                update = proposals.get(held['id'])
+                if not update or not self.permitted(state, held['id'], update['act'], settled):
+                    results.append(self.forfeit(subject))
+                    held = None
         result = next((r for r in results if not r['kept']), results[-1] if results else None)
         if self.alarm:
             result = self.trigger
@@ -213,12 +248,18 @@ class Loop:
             if held.get('steer'):  # same bet, fresh action
                 steer = ((proposals or {}).get(held['id']) or {}).get('act')
         elif proposals is not None:  # null means the job is done
-            bet = self.choose(state, proposals)
+            refused = self.blocked
+            bet = self.choose(state, proposals, settled)
+            self.blocked.update(refused)
             if bet:
                 self.stake(subject, bet, state)
             elif not wake:
-                wake = 'empty'
+                wake = 'blocked' if self.blocked else 'empty'
         step = {'state': state, 'result': result, 'bet': bet, 'steer': steer, 'wake': wake}
+        if self.contract.get('preconditions'):
+            step['settled'] = settled
+            if self.blocked:
+                step['blocked'] = self.blocked
         return dict(step, results=results) if len(results) > 1 else step
 
     def replay(self, events):

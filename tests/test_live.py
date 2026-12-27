@@ -40,6 +40,9 @@ class LiveTest(HarnessCase):
         gap, summary = self.gap(live=True)
         self.assertLess(gap, 60)
         self.assertGreaterEqual(summary["promotions"], 2)
+        swaps = [s for name in ('embody.step', 'embody.wake') for s in self.events(name) if s.get('promoted')]
+        self.assertGreaterEqual(len(swaps), 2)
+        self.assertTrue(all(s['bet'] and s['bet']['act'] == 1 for s in swaps))
         self.assertGreater(summary["steps"], 500)
         self.assertLess(self.gap(live=False)[1]["steps"], 400)
 
