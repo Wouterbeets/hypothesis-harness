@@ -1,0 +1,22 @@
+/// Baselines: one handwritten controller at 2 ms, with no bets, no trust and no levels.
+/// `Expert` is given the capture point formula and is meant to be hard to beat.
+namespace body
+
+@derive(Copy, Eq)
+pub enum Skill { Ankle, AnkleHip, Expert }
+
+pub layer World.Pacemaker(skill: Skill): World needs { World } {
+    fn beat(v: Hormone) {
+        let s = World.sense().s
+        let h = STILL
+        // Lean very slightly home, as the 1 s level is allowed to do.
+        h.goal[0] = 3.0 * (s[0] + 0.05 * s[4])
+        if skill != .Ankle {
+            h.goal[1] = if s[0].abs() > 0.06 { -12.0 * s[0] } else { -2.0 * s[2] - 5.0 * s[3] }
+        }
+        // Step once the fall is heading outside the foot; aim where it will be at landing.
+        if skill == .Expert && s[0].abs() > 0.09 { h.goal[2] = 1.9 * s[0] }
+        World.beat(h)
+    }
+    ..
+}

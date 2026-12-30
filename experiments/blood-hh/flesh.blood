@@ -1,0 +1,122 @@
+/// The flesh: a planar body on one foot, with an ankle, a heavy trunk on a hip, and a step.
+/// Linear inverted pendulum + flywheel + swing foot. 35 kg, 0.65 m, 2 ms per beat.
+namespace body
+
+pub const DT: f64 = 0.002
+const MASS: f64 = 35.0
+const HEIGHT: f64 = 0.65
+/// sqrt(9.81 / 0.65)
+pub const OMEGA: f64 = 3.8849
+const ANKLE_MAX: f64 = 0.085
+const HIP_TORQUE: f64 = 40.0
+const HIP_INERTIA: f64 = 1.5
+const HIP_STOP: f64 = 0.7
+const SWING_TIME: f64 = 0.2
+const STEP_MAX: f64 = 0.45
+
+@derive(Copy)
+pub struct Flesh {
+    x: f64, v: f64, foot: f64, hip: f64, hip_rate: f64,
+    swinging: bool, phase: f64, stride: f64, rest: f64,
+    push: f64, push_left: f64, fallen: bool,
+}
+
+pub fn Flesh.standing(lean: f64) -> Flesh {
+    Flesh {
+        x: lean, v: 0.0, foot: 0.0, hip: 0.0, hip_rate: 0.0,
+        swinging: false, phase: 0.0, stride: 0.0, rest: 0.0,
+        push: 0.0, push_left: 0.0, fallen: false,
+    }
+}
+
+pub fn Flesh.pulse(b: Flesh) -> Pulse {
+    let swung = if b.swinging { b.stride * b.phase } else { 0.0 }
+    Pulse {
+        s: [b.x + b.v / OMEGA - b.foot, b.v, b.hip, b.hip_rate * 0.1, b.x, swung],
+        fallen: b.fallen,
+    }
+}
+
+/// Two milliseconds of physics.
+pub fn Flesh.step(b: Flesh, ankle: f64, hip: f64, step: f64) -> Flesh {
+    if b.fallen { return b }
+    let n = b
+    let cop = ankle.clamp(-ANKLE_MAX, ANKLE_MAX)
+    let torque = hip.clamp(-1.0, 1.0) * HIP_TORQUE
+    let acc = OMEGA * OMEGA * (b.x - b.foot - cop) + torque / (MASS * HEIGHT)
+    if b.push_left > 0.0 {
+        acc += b.push / 0.1
+        n.push_left = b.push_left - DT
+    }
+    n.v = b.v + acc * DT
+    n.x = b.x + n.v * DT
+    n.hip_rate = b.hip_rate + torque / HIP_INERTIA * DT
+    n.hip = b.hip + n.hip_rate * DT
+    if n.hip.abs() > HIP_STOP {
+        // The trunk hits its stop and gives its momentum back to the body.
+        n.v -= HIP_INERTIA * n.hip_rate / (MASS * HEIGHT)
+        n.hip = n.hip.clamp(-HIP_STOP, HIP_STOP)
+        n.hip_rate = 0.0
+    }
+    let asked = step.clamp(-STEP_MAX, STEP_MAX)
+    if b.swinging {
+        if asked.abs() > 0.05 { n.stride = asked }
+        n.phase = b.phase + DT / SWING_TIME
+        if n.phase >= 1.0 {
+            n.foot = b.foot + n.stride
+            n.swinging = false
+            n.phase = 0.0
+            n.rest = 0.05
+            n.v = n.v * 0.95
+        }
+    } else if b.rest > 0.0 {
+        n.rest = b.rest - DT
+    } else if asked.abs() > 0.05 {
+        n.swinging = true
+        n.phase = 0.0
+        n.stride = asked
+    }
+    if (n.x - n.foot).abs() > 0.45 { n.fallen = true }
+    n
+}
+
+pub layer World.Flesh(): World {
+    let body: std.cell.Cell<Flesh> = std.cell.Cell.new<Flesh>(Flesh.standing(0.0))
+
+    fn sense() -> Pulse { body.get().pulse() }
+    fn beat(v: Hormone) { body.set(body.get().step(v.goal[0], v.goal[1], v.goal[2])) }
+    fn rebirth(seed: u64) {
+        let r = Dice.new(seed)
+        body.set(Flesh.standing(r.spread(0.02)))
+    }
+    fn shove(dv: f64) {
+        let b = body.get()
+        b.push = dv
+        b.push_left = 0.1
+        body.set(b)
+    }
+    fn grow(beats: u64) {}
+    fn report(mut out: str) {}
+}
+
+/// Small deterministic randomness, so that every run can be repeated exactly.
+@derive(Copy)
+pub struct Dice { state: u64 }
+
+pub fn Dice.new(seed: u64) -> Dice { Dice { state: seed.wrapping_mul(0x9E3779B97F4A7C15).wrapping_add(0x1234567) } }
+
+@overflow(wrap)
+pub fn Dice.next(mut d: Dice) -> u64 {
+    d.state = d.state + 0x9E3779B97F4A7C15
+    let z = d.state
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EB
+    z ^ (z >> 31)
+}
+
+/// Uniform in [-r, r].
+pub fn Dice.spread(mut d: Dice, r: f64) -> f64 {
+    let u = (d.next() >> 11).to_f64() / 9007199254740992.0
+    (u * 2.0 - 1.0) * r
+}
+pub fn Dice.below(mut d: Dice, n: u64) -> u64 { d.next() % n }

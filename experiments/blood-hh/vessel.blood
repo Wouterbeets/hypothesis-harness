@@ -1,0 +1,267 @@
+/// A vessel: one level of the creature. There is one definition, stacked as often as you like,
+/// and only its `Genes` differ. It `needs { World }` and nothing else, so the compiler
+/// guarantees that a level cannot peek at the flesh, a clock or a file: only the world below.
+namespace body
+
+/// Inputs of a world model: pulse, hormone goal, and one constant.
+const IN: u64 = 13
+
+/// How one reflex turns (pulse, V) into a hormone for the world below.
+///   goal = heed . V.goal + feel . pulse + tone      want = trust_parent * V.want + crave
+@derive(Copy)
+pub struct Gene {
+    heed: [f64; 36]
+    feel: [f64; 36]
+    tone: [f64; 6]
+    crave: [f64; 6]
+    keep: f64 = 1.0
+}
+
+pub struct Genes {
+    name: str
+    /// Ticks of the world below per beat of this one.
+    ratio: u64
+    /// How far a goal may go, per number.
+    reach: [f64; 6]
+    /// How many of its own beats a reflex imagines ahead when it promises V.
+    foresight: u64
+    /// Trust kept per beat; the rest comes from the latest bet.
+    memory: f64
+    /// A new reflex must promise this much more V to take over (fraction of |V|).
+    grip: f64
+    /// Listen to trust when choosing. Off only to measure what trust is worth.
+    trusting: bool = true
+    /// Keep learning after childhood.
+    live: bool
+    names: Vec<str>
+    reflexes: Vec<Gene>
+}
+
+/// Trust is a proportion. Anything else is a bug, and traps.
+pub type Trust = f64 where self >= 0.0 && self <= 1.0
+
+struct Reflex {
+    gene: Gene
+    /// World model: IN weights for each of the six pulse changes.
+    model: Vec<f64>
+    /// Recursive least squares memory, IN x IN.
+    cov: Vec<f64>
+    trust: Trust
+    wins: u64
+    lessons: u64
+}
+
+/// All bets of one beat. `linear`: once placed it must be graded exactly once on every path.
+/// Forgetting to settle a bet does not compile.
+linear struct Wager { before: [f64; 6], goal: [f64; 6], promised: f64, bettor: u64 }
+
+struct Organ {
+    genes: Genes
+    reflexes: Vec<Reflex>
+    dice: Dice
+    chosen: u64
+    beats: u64
+    /// Typical size of a bet's miss, per pulse number.
+    scale: [f64; 6]
+    kept: u64
+    /// Blame: the world below could not raise V.
+    blame_below: u64
+    /// Blame: V rose, but this level's own bet still missed.
+    blame_self: u64
+}
+
+/// `life` seeds this body's childhood: another life, another upbringing.
+pub fn Organ.new(move genes: Genes, life: u64) -> Organ {
+    let rs: Vec<Reflex> = []
+    for g in genes.reflexes {
+        let cov = Vec.filled<f64>(IN * IN, 0.0)
+        for i in 0..IN { cov[i * IN + i] = 100.0 }
+        rs.push(Reflex {
+            gene: g, model: Vec.filled<f64>(N * IN, 0.0), cov: move cov,
+            trust: Trust(0.5), wins: 0, lessons: 0,
+        })
+    }
+    Organ {
+        genes: move genes, reflexes: move rs, dice: Dice.new(life), chosen: 0, beats: 0,
+        scale: [0.001, 0.001, 0.001, 0.001, 0.001, 0.001],
+        kept: 0, blame_below: 0, blame_self: 0,
+    }
+}
+
+/// The hormone a reflex would release.
+fn Gene.release(g: Gene, s: [f64; 6], v: Hormone, reach: [f64; 6]) -> Hormone {
+    let out = v
+    for j in 0..N {
+        let y = g.tone[j]
+        for m in 0..N { y += g.feel[j * N + m] * s[m] + g.heed[j * N + m] * v.goal[m] }
+        out.goal[j] = y.max(-reach[j]).min(reach[j])
+        out.want[j] = g.keep * v.want[j] + g.crave[j]
+    }
+    out
+}
+
+/// Where a model thinks the pulse goes in one beat.
+@inline
+fn foretell(model: [f64], s: [f64; 6], goal: [f64; 6]) -> [f64; 6] {
+    let out = s
+    for j in 0..N {
+        let row = j * IN
+        let d = model[row + 12]
+        for m in 0..N { d += model[row + m] * s[m] + model[row + N + m] * goal[m] }
+        // A dream may not run off to infinity.
+        out[j] = (s[j] + d).max(-5.0).min(5.0)
+    }
+    out
+}
+
+/// Each reflex imagines being in charge; promised V times trust decides who gets the blood.
+fn Organ.choose(o: Organ, s: [f64; 6], v: Hormone) -> (u64, f64) {
+    let now = v.value(s)
+    let best: u64 = 0
+    let best_score = std.f64.NEG_INFINITY
+    let best_gain: f64 = 0.0
+    for i in 0..o.reflexes.len() {
+        let dream = s
+        for step in 0..o.genes.foresight {
+            let h = o.reflexes[i].gene.release(dream, v, o.genes.reach)
+            dream = foretell(o.reflexes[i].model, dream, h.goal)
+        }
+        let gain = v.value(dream) - now
+        // Trust discounts promises; it must not turn a threat into good news.
+        let t: f64 = if o.genes.trusting { o.reflexes[i].trust } else { 1.0 }
+        let score = if gain > 0.0 { gain * t } else { gain * (2.0 - t) }
+        if i == o.chosen { score += o.genes.grip * now.abs() }
+        if score > best_score { best = i; best_score = score; best_gain = gain }
+    }
+    (best, best_gain)
+}
+
+/// Settle the bets: every reflex is judged on what was really done, not on what it wanted.
+fn Organ.grade(mut o: Organ, move w: Wager, v: Hormone, after: Pulse, learn: bool) {
+    let Wager { before, goal, promised, bettor } = move w
+    let own_miss: f64 = 0.0
+    let least = std.f64.INFINITY
+    let closest = before
+    for i in 0..o.reflexes.len() {
+        let guess = foretell(o.reflexes[i].model, before, goal)
+        let miss: f64 = 0.0
+        for j in 0..N {
+            let e = (guess[j] - after.s[j]) / o.scale[j]
+            miss += e * e
+        }
+        miss = miss / 6.0
+        if i == bettor { own_miss = miss }
+        if miss < least { least = miss; closest = guess }
+        let m = o.genes.memory
+        let t: f64 = o.reflexes[i].trust
+        o.reflexes[i].trust = Trust((m * t + (1.0 - m) / (1.0 + miss)).max(0.0).min(1.0))
+    }
+    // The yardstick follows the best bettor slowly: trust compares, it does not measure.
+    for j in 0..N {
+        let e = (closest[j] - after.s[j]).abs()
+        o.scale[j] = (0.999 * o.scale[j] + 0.001 * e * 2.0).max(1.0e-6)
+    }
+    let gained = v.value(after.s) - v.value(before)
+    if own_miss < 4.0 {
+        o.kept += 1
+    } else if promised > 0.0 && gained <= 0.0 {
+        o.blame_below += 1
+    } else {
+        o.blame_self += 1
+    }
+    if learn { o.reflexes[bettor].study(before, goal, after.s) }
+}
+
+/// Recursive least squares: only the reflex in charge learns, so each becomes an expert on the
+/// kind of moment in which it is chosen.
+fn Reflex.study(mut r: Reflex, s: [f64; 6], goal: [f64; 6], after: [f64; 6]) {
+    let f: [f64; 13] = [
+        s[0], s[1], s[2], s[3], s[4], s[5],
+        goal[0], goal[1], goal[2], goal[3], goal[4], goal[5], 1.0,
+    ]
+    let pf: [f64; 13] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let den: f64 = 1.0
+    for a in 0..IN {
+        let y: f64 = 0.0
+        for b in 0..IN { y += r.cov[a * IN + b] * f[b] }
+        pf[a] = y
+        den += y * f[a]
+    }
+    for j in 0..N {
+        let e = after[j] - s[j]
+        for a in 0..IN { e -= r.model[j * IN + a] * f[a] }
+        for a in 0..IN { r.model[j * IN + a] += pf[a] / den * e }
+    }
+    for a in 0..IN {
+        for b in 0..IN { r.cov[a * IN + b] -= pf[a] * pf[b] / den }
+    }
+    r.lessons += 1
+}
+
+/// One beat of this vessel: feel, bet, let the world below run, settle.
+fn Organ.beat(mut o: Organ, v: Hormone, babble: bool) needs { World } {
+    let s = World.sense().s
+    let (pick, gain) = o.choose(s, v)
+    if babble {
+        // A child holds an idea for a few beats, chosen by curiosity instead of trust.
+        if o.beats % 6 == 0 { o.chosen = o.dice.below(o.reflexes.len()) }
+    } else {
+        o.chosen = pick
+    }
+    let h = o.reflexes[o.chosen].gene.release(s, v, o.genes.reach)
+    if babble {
+        for j in 0..N {
+            let r = o.genes.reach[j]
+            h.goal[j] = (h.goal[j] + o.dice.spread(0.5 * r)).max(-r).min(r)
+        }
+    }
+    let w = Wager { before: s, goal: h.goal, promised: gain, bettor: o.chosen }
+    for i in 0..o.genes.ratio { World.beat(h) }
+    let after = World.sense()
+    o.beats += 1
+    o.reflexes[o.chosen].wins += 1
+    let learn = (babble || o.genes.live) && !after.fallen
+    o.grade(move w, v, after, learn)
+}
+
+pub layer World.Vessel(move organ: std.sync.Mutex<Organ>): World needs { World } {
+    fn sense() -> Pulse { World.sense() }
+    fn beat(v: Hormone) { organ.with { mut o => o.beat(v, false) } }
+    fn rebirth(seed: u64) {
+        World.rebirth(seed)
+        organ.with { mut o => {
+            o.chosen = 0
+            for r in mut o.reflexes { r.trust = Trust(0.5) }
+        } }
+    }
+    fn grow(beats: u64) {
+        World.grow(beats)
+        organ.with { mut o => {
+            let life: u64 = 0
+            for i in 0..beats {
+                if i % 200 == 0 || World.sense().fallen { life += 1; World.rebirth(life) }
+                if i % 40 == 20 { World.shove(o.dice.spread(0.5)) }
+                let v = STILL
+                v.goal[0] = o.dice.spread(0.03)
+                o.beat(v, true)
+            }
+            for r in mut o.reflexes { r.wins = 0 }
+            o.beats = 0
+            o.kept = 0
+            o.blame_below = 0
+            o.blame_self = 0
+        } }
+    }
+    fn report(mut out: str) {
+        World.report(mut out)
+        organ.with { mut o => {
+            out.push("${o.genes.name}: beats ${o.beats} kept ${o.kept} blame-below ${o.blame_below} blame-self ${o.blame_self} |")
+            for i in 0..o.reflexes.len() {
+                let t: f64 = o.reflexes[i].trust
+                out.push(" ${o.genes.names[i]} ${o.reflexes[i].wins} (t ${(t * 100.0).to_i64()})")
+            }
+            out.push("\n")
+        } }
+    }
+    fn shove(dv: f64) { World.shove(dv) }
+}

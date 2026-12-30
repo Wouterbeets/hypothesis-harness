@@ -1,0 +1,106 @@
+/// The push test. Same trials for every body: stand, get shoved, survive eight seconds.
+/// Usage: body DEPTH LIFE SURGERY
+///   DEPTH    0 = single controllers, 1..4 = stacked vessels
+///   LIFE     seed of the childhood
+///   SURGERY  0 none, 1 no trust, 2 no foresight, 3 keep learning as an adult
+namespace body
+
+const TRIALS: u64 = 60
+const CHILDHOOD: u64 = 6000
+
+pub struct Tally { stood: u64, away: f64 }
+
+/// Shoves whatever world is provided. `per` is that world's beat in flesh ticks, so every body
+/// lives the same 8 seconds and gets the same shoves.
+fn trial(dv: f64, per: u64) -> Tally needs { World } {
+    let t = Tally { stood: 0, away: 0.0 }
+    let dice = Dice.new(99)
+    for k in 0..TRIALS {
+        World.rebirth(1000 + k)
+        let sign = if k % 2 == 0 { 1.0 } else { -1.0 }
+        let at = (512 + dice.below(512)) / per
+        let size = sign * dv * (1.0 + dice.spread(0.1))
+        for i in 0..4096 / per {
+            if i == at { World.shove(size) }
+            World.beat(STILL)
+        }
+        let p = World.sense()
+        if !p.fallen {
+            t.stood += 1
+            t.away += p.s[4].abs()
+        }
+    }
+    t
+}
+
+fn sweep(name: str, per: u64) needs { World, std.sys.Stdio } fails { std.sys.IoError } {
+    World.grow(CHILDHOOD)
+    let line = "$name |"
+    let began = std.perf.now_ns()
+    for i in 1..=9u64 {
+        let t = trial(i.to_f64() * 0.1, per)
+        let cm = if t.stood > 0 { (t.away / t.stood.to_f64() * 100.0).round().to_i64() } else { -1 }
+        line.push(" ${t.stood * 100 / TRIALS}%/${cm}cm")
+    }
+    let ticks = 9 * TRIALS * 4096
+    line.push(" | ${(std.perf.now_ns() - began) / ticks} ns per 2 ms tick\n")
+    World.report(mut line)
+    std.sys.Stdio.write_out(line)?
+}
+
+/// Switches one mechanism off (or on) in every level at once, to see what it is worth.
+@derive(Copy, Eq)
+enum Surgery { Whole, NoTrust, NoForesight, Live }
+
+fn operate(move g: Genes, s: Surgery) -> Genes {
+    match s {
+        .Whole => {}
+        .NoTrust => g.trusting = false
+        .NoForesight => g.foresight = 1
+        .Live => g.live = true
+    }
+    g
+}
+
+fn vessel(move g: Genes, life: u64) -> std.sync.Mutex<Organ> { std.sync.Mutex.new(Organ.new(move g, life)) }
+
+fn number(i: u64, fallback: u64) -> u64 needs { std.sys.Env } {
+    let args = std.os.args()
+    if i < args.len() { std.num.parse_u64(args[i]) ?? fallback } else { fallback }
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let depth = number(0, 3)
+    let life = number(1, 1)
+    let surgery: Surgery = match number(2, 0) {
+        1 => .NoTrust
+        2 => .NoForesight
+        3 => .Live
+        _ => .Whole
+    }
+    if depth == 0 {
+        provide { World.Flesh(), World.Pacemaker(.Ankle) } { sweep("ankle only          ", 1)? }
+        provide { World.Flesh(), World.Pacemaker(.AnkleHip) } { sweep("ankle+hip           ", 1)? }
+        provide { World.Flesh(), World.Pacemaker(.Expert) } { sweep("ankle+hip+step expert", 1)? }
+    }
+    if depth == 1 {
+        provide { World.Flesh(), World.Vessel(vessel(operate(capillary(), surgery), life)) } { sweep("1 level", 1)? }
+    }
+    if depth == 2 {
+        provide { World.Flesh(), World.Vessel(vessel(operate(capillary(), surgery), life)), World.Vessel(vessel(operate(arteriole(), surgery), life)) } {
+            sweep("2 levels", 8)?
+        }
+    }
+    if depth == 3 {
+        provide {
+            World.Flesh(), World.Vessel(vessel(operate(capillary(), surgery), life)), World.Vessel(vessel(operate(arteriole(), surgery), life)),
+            World.Vessel(vessel(operate(artery(), surgery), life)),
+        } { sweep("3 levels", 64)? }
+    }
+    if depth == 4 {
+        provide {
+            World.Flesh(), World.Vessel(vessel(operate(capillary(), surgery), life)), World.Vessel(vessel(operate(arteriole(), surgery), life)),
+            World.Vessel(vessel(operate(artery(), surgery), life)), World.Vessel(vessel(operate(aorta(), surgery), life)),
+        } { sweep("4 levels", 512)? }
+    }
+}

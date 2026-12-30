@@ -1,0 +1,51 @@
+/// The one interface every level of the creature speaks. The flesh answers it at the bottom;
+/// every vessel above answers it too, by asking the world below.
+namespace body
+
+/// How many numbers travel in the blood. Fixed, so any level can read any other.
+pub const N: u64 = 6
+
+/// What rises: how the world below feels right now.
+///   0 capture offset  where the fall is heading, relative to the foot (m)
+///   1 drift           speed of the centre of mass (m/s)
+///   2 hip             trunk swing angle (rad)
+///   3 hip rate        trunk swing rate (rad/s, divided by 10)
+///   4 place           distance from home (m)
+///   5 stride          how far the swing foot has travelled (m)
+@derive(Copy)
+pub struct Pulse { s: [f64; 6], fallen: bool }
+
+/// What descends. For a vessel it is V: `goal` is where the pulse should be, `want` how much each
+/// number matters. For the flesh the first three goals are the muscles: ankle, hip, step.
+@derive(Copy)
+pub struct Hormone { goal: [f64; 6], want: [f64; 6] }
+
+pub const STILL: Hormone = Hormone {
+    goal: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    want: [1.0, 0.02, 0.01, 0.01, 0.03, 0.0],
+}
+
+/// V, always read the same way: zero is bliss, and it only goes down from there.
+pub fn Hormone.value(v: Hormone, s: [f64; 6]) -> f64 {
+    let sum: f64 = 0.0
+    for i in 0..N {
+        let d = s[i] - v.goal[i]
+        sum -= v.want[i] * d * d
+    }
+    sum
+}
+
+pub service World {
+    /// Feel the pulse.
+    fn sense() -> Pulse
+    /// Send a hormone down and let one of your own ticks pass.
+    fn beat(v: Hormone)
+    /// Be reborn standing at home. What was learned stays learned.
+    fn rebirth(seed: u64)
+    /// Someone pushes: change of speed in m/s, spread over 100 ms.
+    fn shove(dv: f64)
+    /// Childhood: everything below grows up first, then this level babbles for `beats` ticks.
+    fn grow(beats: u64)
+    /// Append one line per level, bottom first.
+    fn report(mut out: str)
+}

@@ -1,0 +1,117 @@
+/// The settings. This file is the only place where one level differs from another.
+namespace body
+
+const NONE: [f64; 6] = [0.0; 6]
+const DEAF: [f64; 36] = [0.0; 36]
+
+/// Which pulse number (or, for the flesh, which muscle) a wire touches.
+const CAPTURE: u64 = 0
+const DRIFT: u64 = 1
+const HIP: u64 = 2
+const HIP_RATE: u64 = 3
+const PLACE: u64 = 4
+const STRIDE: u64 = 5
+const ANKLE: u64 = 0
+const TRUNK: u64 = 1
+const STEP: u64 = 2
+
+/// Releases nothing at all.
+fn silence() -> Gene { Gene { heed: DEAF, feel: DEAF, tone: NONE, crave: NONE } }
+
+/// Passes V through untouched. A level that adds nothing shows up as this one always winning.
+fn open_valve() -> Gene {
+    let g = silence()
+    for i in 0..N { g.heed[i * N + i] = 1.0 }
+    g
+}
+
+/// Adds a wire from a pulse number to a goal.
+fn Gene.feels(g: Gene, out: u64, pulse: u64, gain: f64) -> Gene {
+    let n = g
+    n.feel[out * N + pulse] = gain
+    n
+}
+
+/// Adds a wire from the parent's goal to a goal.
+fn Gene.heeds(g: Gene, out: u64, goal: u64, gain: f64) -> Gene {
+    let n = g
+    n.heed[out * N + goal] = gain
+    n
+}
+
+fn Gene.craves(g: Gene, pulse: u64, much: f64) -> Gene {
+    let n = g
+    n.crave[pulse] = much
+    n
+}
+
+/// 2 ms. The world below is the flesh, so its hormones are muscle commands.
+pub fn capillary() -> Genes {
+    let ankle = silence().feels(ANKLE, CAPTURE, 3.0).heeds(ANKLE, CAPTURE, -2.0)
+    Genes {
+        name: "capillary   2ms", ratio: 1, reach: [0.085, 1.0, 0.45, 0.0, 0.0, 0.0], foresight: 8,
+        memory: 0.98, grip: 0.0, live: false,
+        names: ["silence", "ankle", "trunk", "unwind", "step"],
+        reflexes: [
+            silence(),
+            ankle,
+            // Throw the trunk into the fall while the ankle holds.
+            ankle.feels(TRUNK, CAPTURE, -12.0),
+            // Bring the trunk back upright.
+            ankle.feels(TRUNK, HIP, -2.0).feels(TRUNK, HIP_RATE, -5.0),
+            // Lift the foot to where V wants the stride.
+            ankle.heeds(STEP, STRIDE, 1.0),
+        ],
+    }
+}
+
+const REACH_V: [f64; 6] = [0.2, 1.0, 0.5, 0.5, 1.0, 0.45]
+
+/// 16 ms. From here up, a hormone is a V for the level below.
+pub fn arteriole() -> Genes {
+    let v = open_valve()
+    Genes {
+        name: "arteriole  16ms", ratio: 8, reach: REACH_V, foresight: 6,
+        memory: 0.95, grip: 0.0, live: false,
+        names: ["open", "firm", "loose"],
+        reflexes: [
+            v,
+            // Aim a little past the target, so the ankle works harder.
+            v.feels(CAPTURE, CAPTURE, -0.5),
+            // Care more about an upright trunk.
+            v.craves(HIP, 0.3).craves(HIP_RATE, 0.3),
+        ],
+    }
+}
+
+/// 128 ms. Knows about steps: a stride goal below makes the foot fly.
+pub fn artery() -> Genes {
+    let v = open_valve()
+    Genes {
+        name: "artery    128ms", ratio: 8, reach: REACH_V, foresight: 4,
+        memory: 0.8, grip: 0.02, live: false,
+        names: ["open", "stride-1.2", "stride-1.8", "stride-2.4"],
+        reflexes: [
+            v,
+            v.feels(STRIDE, CAPTURE, 1.2).craves(STRIDE, 1.0),
+            v.feels(STRIDE, CAPTURE, 1.8).craves(STRIDE, 1.0),
+            v.feels(STRIDE, CAPTURE, 2.4).craves(STRIDE, 1.0),
+        ],
+    }
+}
+
+/// 1 s. Knows where home is.
+pub fn aorta() -> Genes {
+    let v = open_valve()
+    Genes {
+        name: "aorta        1s", ratio: 8, reach: REACH_V, foresight: 3,
+        memory: 0.7, grip: 0.02, live: false,
+        names: ["open", "drift-home", "drift-home-fast", "walk-home"],
+        reflexes: [
+            v,
+            v.feels(CAPTURE, PLACE, -0.05),
+            v.feels(CAPTURE, PLACE, -0.15),
+            v.feels(CAPTURE, PLACE, -0.05).feels(STRIDE, PLACE, -0.5).craves(STRIDE, 1.0),
+        ],
+    }
+}
