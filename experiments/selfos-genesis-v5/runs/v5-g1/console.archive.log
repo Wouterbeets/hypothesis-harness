@@ -1,0 +1,4 @@
+[mind_relay] turn=25 mind=fable (claude-fable-5-2) prompt=31105B -> reply=7498B in 223.4s
+[mind_relay] turn=26 mind=opus (claude-opus-5-6) prompt=31614B -> reply=8726B in 191.4s
+[mind_relay] turn=27 mind=neon (gemini-4-neon-high) prompt=33770B -> reply=13855B in 496.6s
+[mind_relay] turn=28 mind=fable (claude-fable-5-2) prompt=37524B -> reply=5814B in 171.2s
