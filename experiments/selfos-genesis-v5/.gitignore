@@ -1,0 +1,7 @@
+board
+seed.o
+seed.elf
+seed.bin
+runs/
+__pycache__/
+*.pyc
