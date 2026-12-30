@@ -1,0 +1,124 @@
+"""Turn what a level saw into reflexes. The same call for every level and every body.
+
+  train.py data.bin [more.bin ...] -o DIR [-k 5] [--hp 64] [--hm 64] [--steps 4000] [--init DIR]
+
+Each of the K reflexes gets a world model and a policy. Models compete for data, so they
+specialise by themselves. Each policy then learns to pick the action whose predicted next
+state its V likes best, looking exactly one tick of its own level ahead."""
+import argparse, glob, os, sys, time
+import numpy as np, torch
+import torch.nn.functional as F
+
+p = argparse.ArgumentParser()
+p.add_argument('data', nargs='+'); p.add_argument('--max', type=int, default=400000); p.add_argument('-o', required=True); p.add_argument('-k', type=int, default=5)
+p.add_argument('--hp', type=int, default=64); p.add_argument('--hm', type=int, default=64)
+p.add_argument('--steps', type=int, default=4000); p.add_argument('--psteps', type=int, default=0)
+p.add_argument('--batch', type=int, default=2048); p.add_argument('--seg', type=int, default=8)
+p.add_argument('--effort', type=float, default=0.02); p.add_argument('--smooth', type=float, default=0.0)
+p.add_argument('--doubt', type=float, default=0.5)
+p.add_argument('--gscale', type=float, default=1.0); p.add_argument('--wscale', type=float, default=1.0)
+p.add_argument('--init'); p.add_argument('--prefix', default='r'); p.add_argument('--seed', type=int, default=0)
+p.add_argument('--threads', type=int, default=4); p.add_argument('--lr', type=float, default=2e-3)
+A = p.parse_args(); torch.set_num_threads(A.threads); torch.manual_seed(A.seed); np.random.seed(A.seed)
+t0 = time.time()
+
+def load(fn):
+    with open(fn, 'rb') as f:
+        h = f.readline().split(); nx, nv, na, isv = map(int, h[1:5])
+        d = np.fromfile(f, dtype=np.float32).reshape(-1, nx + 2 * nv + na + nv + 2)
+        if len(d) > A.max: s = np.random.permutation(len(d) // A.seg)[:A.max // A.seg]; d = d[(np.sort(s)[:, None] * A.seg + np.arange(A.seg)).ravel()]
+    return (nx, nv, na, isv), d
+sets = [load(f) for f in A.data]; (nx, nv, na, isv) = sets[0][0]; assert all(s[0] == sets[0][0] for s in sets)
+D = np.concatenate([s[1] for s in sets]); D = D[np.isfinite(D).all(1)]
+seg = A.seg; n = len(D) // seg * seg; D = torch.from_numpy(D[:n])
+X, V, U, Y = D[:, :nx], D[:, nx:nx + 2 * nv], D[:, nx + 2 * nv:nx + 2 * nv + na], D[:, nx + 2 * nv + na:nx + 3 * nv + na]
+ep = D[:, -2].reshape(-1, seg)
+dx = Y - X[:, :nv]
+sdx = torch.quantile(dx[torch.randint(0, n, (min(n, 200000),))].abs(), 0.9, dim=0) / 1.645
+sdx = torch.maximum(sdx, 0.02 * dx.std(0)).clamp(min=1e-4)
+def encv(V, x): g, w = V[..., :nv], V[..., nv:]; return torch.cat([w * (g - x[..., :nv]), w], -1)
+def enca(a, x): return encv(a, x) if isv else a
+E = torch.cat([enca(U[i:i + 65536], X[i:i + 65536]) for i in range(0, n, 65536)]); amu, asd = E.mean(0), E.std(0) + 1e-3
+ascale = torch.cat([torch.full((nv,), A.gscale), torch.full((nv,), A.wscale)]) if isv else torch.ones(na)
+
+class Net(torch.nn.Module):
+    """K small nets side by side."""
+    def __init__(s, k, i, h, o, out0=0.1):
+        super().__init__(); P = torch.nn.Parameter
+        s.W1 = P(torch.randn(k, i, h) / i ** .5); s.b1 = P(torch.randn(k, 1, h) * .5); s.W2 = P(torch.randn(k, h, h) / h ** .5); s.b2 = P(torch.randn(k, 1, h) * .5)
+        s.W3 = P(torch.randn(k, h, o) / h ** .5 * out0); s.b3 = P(torch.zeros(k, 1, o)); s.S = P(torch.zeros(k, i, o))
+    def forward(s, x):                       # x: (k, b, i)
+        h = F.hardswish(torch.baddbmm(s.b1, x, s.W1)); h = F.hardswish(torch.baddbmm(s.b2, h, s.W2))
+        return torch.baddbmm(s.b3, h, s.W3) + torch.bmm(x, s.S)
+    def dump(s, k, f):
+        for t in (s.W1, s.b1, s.W2, s.b2, s.W3, s.b3, s.S): f.write(t[k].detach().numpy().astype('<f4').tobytes())
+    def fill(s, k, f):
+        for t in (s.W1, s.b1, s.W2, s.b2, s.W3, s.b3, s.S): t.data[k] = torch.from_numpy(np.frombuffer(f.read(4 * t[k].numel()), dtype='<f4').copy()).reshape(t[k].shape)
+
+K = A.k; mdl = Net(K, nx + (2 * nv if isv else na), A.hm, nv); pol = Net(K, nx + 2 * nv, A.hp, na, 0.01)
+if A.init:
+    for k, fn in enumerate(sorted(glob.glob(A.init + '/*.rfx'))[:K]):
+        with open(fn, 'rb') as f:
+            assert f.readline().split()[1:] == [str(v).encode() for v in (nx, nv, na, isv, A.hp, A.hm)], fn
+            old = np.frombuffer(f.read(4 * nv), dtype='<f4').copy(); f.read(4 * (na + 2 * na)); pol.fill(k, f); mdl.fill(k, f)
+            r = torch.from_numpy(old) / sdx; mdl.W3.data[k] *= r; mdl.b3.data[k] *= r; mdl.S.data[k] *= r
+
+nseg = n // seg; hold = nseg // 20; perm = torch.randperm(nseg); val, tr = perm[:hold], perm[hold:]
+def rows(s): return (s[:, None] * seg + torch.arange(seg)).reshape(-1)
+def sched(o, lr, i, N): 
+    for g in o.param_groups: g['lr'] = lr * min(1, i / 100 + .01) * (0.5 * (1 + np.cos(np.pi * i / N)) + 0.01)
+if not A.init:                               # the straight-line part is solved, not learned
+    r = rows(tr[torch.randint(0, len(tr), (min(len(tr), 400000 // seg),))]); Z = torch.cat([X[r], E[r], torch.ones(len(r), 1)], -1).double(); T = (dx[r] / sdx).clamp(-6, 6).double()
+    B = torch.linalg.solve(Z.T @ Z + 1e-5 * len(r) * torch.eye(Z.shape[1]).double(), Z.T @ T).float(); mdl.S.data[:] = B[:-1]; mdl.b3.data[:, 0] = B[-1]
+opt = torch.optim.Adam(mdl.parameters(), lr=A.lr); nb = A.batch // seg
+def err(s):                                  # per model, per segment, mean error
+    r = rows(s); x = X[r]; i = torch.cat([x, E[r]], -1).expand(K, -1, -1); q = mdl(i) - (dx[r] / sdx)
+    return F.huber_loss(q, torch.zeros_like(q), reduction='none', delta=2.0).mean(-1).reshape(K, -1, seg).mean(-1), q
+for i in range(A.steps):
+    sched(opt, A.lr, i, A.steps); e, _ = err(tr[torch.randint(0, len(tr), (nb,))])
+    if K > 1:
+        with torch.no_grad():                # shared at first, then each segment goes mostly to whoever explains it
+            sharp = 6 * max(0, i / A.steps - 0.4) / 0.6; r = torch.softmax(-sharp * e / e.mean(0, keepdim=True).clamp(min=1e-6), 0); r = 0.5 / K + 0.5 * r if sharp > 0 else r
+        L = (r * e).sum(0).mean()
+    else: L = e.mean()
+    opt.zero_grad(); L.backward(); torch.nn.utils.clip_grad_norm_(mdl.parameters(), 1.0); opt.step()
+with torch.no_grad():
+    r = rows(val); e, q = err(val); y = dx[r] / sdx; c = y.clamp(-3, 3).pow(2).mean(0)
+    r2 = 1 - q.clamp(-3, 3).pow(2).mean(1) / c; best = q.pow(2).mean(-1).reshape(K, -1, seg).mean(-1).argmin(0)
+    # can it tell actions apart? shuffle the action, see how much worse it gets
+    x = X[r]; sh = enca(U[r][torch.randperm(len(r))], x); w = mdl(torch.cat([x, sh], -1).expand(K, -1, -1)) - y
+    print(f'{time.time()-t0:.0f}s rows {n}  model R2 by channel:', ' '.join(f'{v:.2f}' for v in r2.max(0).values), '| mean', ' '.join(f'{v:.3f}' for v in r2.mean(1)),
+          '| share', ' '.join(f'{(best == k).float().mean():.2f}' for k in range(K)), '| err real/shuffled action', ' '.join(f'{a:.3f}/{b:.3f}' for a, b in zip(q.clamp(-3,3).pow(2).mean((1, 2)), w.clamp(-3,3).pow(2).mean((1, 2)))))
+for q_ in mdl.parameters(): q_.requires_grad_(False)
+
+opt = torch.optim.Adam(pol.parameters(), lr=A.lr); N = A.psteps or A.steps; b = A.batch // 2; log = []
+def act(x, V, pol=pol):
+    o = torch.tanh(pol(torch.cat([x, encv(V, x)], -1))); d = o * ascale
+    if not isv: return d, o
+    a = V + d; return torch.cat([a[..., :nv].clamp(-8, 8), a[..., nv:].clamp(0, 1)], -1), o
+def cost(V, y): return (V[..., nv:] * (y - V[..., :nv]) ** 2).sum(-1)
+with torch.no_grad():                        # how far this level's actions can move each channel in one tick
+    r = torch.randint(0, n, (K, 4096)); x = X[r]; v = V[r]; rest = v if isv else torch.zeros(K, 4096, na)
+    a = rest + ascale * 0.5 * torch.randn(rest.shape); a = torch.cat([a[..., :nv].clamp(-8, 8), a[..., nv:].clamp(0, 1)], -1) if isv else a.clamp(-1, 1)
+    f = lambda a: mdl(torch.cat([x, enca(a, x)], -1)); reach = (sdx * (f(a) - f(rest))).pow(2).mean((0, 1)).sqrt() + 1e-7
+    print('reach', ' '.join(f'{v:.1e}' for v in reach))
+for i in range(N):
+    sched(opt, A.lr, i, N); r = torch.randint(0, n, (K, b)); x = X[r]; v = V[r]
+    a, o = act(x, v); e = enca(a, x)
+    own = x[..., :nv] + sdx * mdl(torch.cat([x, e], -1))
+    j = np.random.randint(1, K) if K > 1 else 0             # a colleague checks the promise too
+    other = x[..., :nv] + sdx * torch.roll(mdl(torch.roll(torch.cat([x, e], -1), j, 0)), -j, 0)
+    rest = x[..., :nv] + sdx * mdl(torch.cat([x, enca(v if isv else torch.zeros_like(a), x)], -1))
+    c0 = cost(v, rest); w = v[..., nv:]; s2 = (w * reach ** 2).sum(-1); norm = s2 + (s2 * c0).sqrt() + 1e-12
+    gap = ((w * (own - other) ** 2).sum(-1))
+    odd = F.relu(((e - amu) / asd).abs() - 2).mean(-1)
+    L = ((0.5 * cost(v, own) + 0.5 * cost(v, other) - c0 + A.doubt * gap) / norm + A.effort * (o ** 2).sum(-1) + 0.1 * odd).mean(1).sum()
+    opt.zero_grad(); L.backward(); torch.nn.utils.clip_grad_norm_(pol.parameters(), 1.0); opt.step(); log.append(L.item() / K)
+print(f'{time.time()-t0:.0f}s policy loss {np.mean(log[:50]):.4f} -> {np.mean(log[-50:]):.4f}  |out| {o.abs().mean():.3f}')
+os.makedirs(A.o, exist_ok=True)
+for k in range(K):
+    with open(f'{A.o}/{A.prefix}{k}.rfx.tmp', 'wb') as f:
+        f.write(f'HHR2 {nx} {nv} {na} {isv} {A.hp} {A.hm}\n'.encode())
+        for t in (sdx, ascale, amu, asd): f.write(t.numpy().astype('<f4').tobytes())
+        pol.dump(k, f); mdl.dump(k, f)
+    os.rename(f'{A.o}/{A.prefix}{k}.rfx.tmp', f'{A.o}/{A.prefix}{k}.rfx')

@@ -1,0 +1,125 @@
+/* Recursive HH: one loop, run once per timescale.
+ *
+ * A World has a state and takes an action. A Level bets on its World, acts on it,
+ * grades every bet, and is itself a World for the level above. The action a Level
+ * takes from above is a V: "what good looks like", g and w over the first nv channels,
+ *     V(x) = - sum_i w_i (x_i - g_i)^2 .
+ * The bottom world is a body and takes motor commands. Nothing else differs by level.
+ */
+#ifndef HH_H
+#define HH_H
+#include <stdint.h>
+#include <stdio.h>
+
+#define HH_MAXX 128              /* state channels, meta included */
+#define HH_MAXA 160              /* action size */
+#define HH_META 4                /* what a level adds to the state it passes up */
+#define HH_MAXR 256              /* reflexes per level */
+#define HH_NAME 24
+
+typedef struct World World;
+struct World {
+    int nx, nv, na;              /* state, channels a V can speak about, action */
+    int is_v;                    /* the action is a V (g[nv], w[nv]) */
+    const char (*xname)[HH_NAME];
+    const char (*aname)[HH_NAME];
+    void *self;
+    const float *(*obs)(World *);
+    void (*step)(World *, const float *a);
+    int (*dead)(World *);
+};
+
+/* ---- small deterministic rng ---- */
+typedef struct { uint64_t s; } Rng;
+static inline uint64_t rng_u64(Rng *r) {
+    uint64_t z = (r->s += 0x9E3779B97F4A7C15ull);
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull; z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+    return z ^ (z >> 31);
+}
+static inline float rng_f(Rng *r) { return (rng_u64(r) >> 40) * (1.0f / 16777216.0f); }
+float rng_n(Rng *r);
+
+/* ---- bodies ---- */
+typedef struct Body {
+    World w;
+    float tick;                                   /* seconds */
+    void (*reset)(struct Body *, uint64_t seed, float noise);
+    void (*push)(struct Body *, float jx, float jy, float secs); /* impulse, N s */
+    void (*trace)(struct Body *, FILE *);         /* optional pose dump */
+    float mass;
+    float time;
+    float sense;                                  /* sensor noise, in channel units */
+} Body;
+Body *body_open(const char *name);
+
+/* ---- reflexes: data, not code ---- */
+typedef struct { int in, h, out; float *W1, *b1, *W2, *b2, *W3, *b3, *S; } Net;
+typedef struct { int out, in, gate; float c, c0, t, sign; } Rule;   /* out += c*in + c0  if sign*(gate-t)>0 */
+typedef struct Reflex {
+    char name[64];
+    int nx, nv, na, is_v, nea, nev;               /* nea/nev: encoded action / V sizes */
+    Net pi, f;
+    float *sdx, *ascale, *amu, *asd;
+    int nrule; Rule rule[64];
+    int has_model;
+} Reflex;
+Reflex *reflex_load(const char *path, const World *w);
+int reflex_rules(Reflex *r, const char *path, const World *w);
+void reflex_act(const Reflex *r, const float *x, const float *Vin, float *a);
+/* predicted next state channels for n actions from one state; the state is encoded once */
+void reflex_predict(const Reflex *r, const float *x, int n, const float *const *a, float *out /* n*nv */);
+float reflex_odd(const Reflex *r, const float *x, const float *a); /* how far from anything it trained on */
+
+static inline float V_of(const float *V, const float *x, int nv) {
+    float s = 0;
+    for (int i = 0; i < nv; i++) { float d = x[i] - V[i]; s -= V[nv + i] * d * d; }
+    return s;
+}
+
+/* ---- a level ---- */
+typedef struct {
+    int ratio;                   /* ticks of the world below per tick of mine */
+    int judges, hold;            /* how many score, how long a driver keeps the wheel */
+    float margin;                /* how much better a challenger must score */
+    float fade;                  /* trust memory: weight of the newest grade */
+    float doubt, local;          /* score penalties: judges disagree / action is unfamiliar */
+    float misstol, wakeat;       /* error that breaks a bet, miss rate that wakes the mind */
+    float contrast;              /* how much telling actions apart counts in trust */
+    int cooldown;                /* ticks between wakes */
+    int solo;                    /* >=0: always run this reflex, no arbiter (ablation) */
+    int nojudge;                 /* own model judges own proposal (ablation) */
+} Cfg;
+
+typedef struct { float *x, *V, *a, *y; int n, cap, at; } Ring;
+
+typedef struct Level {
+    World up;                    /* me, as seen from above */
+    World *below;
+    Cfg c;
+    char name[32], dir[256];
+    int depth;
+    int nr; Reflex *r[HH_MAXR];  /* r[0] is always "rest": do nothing / pass V straight on */
+    float x[HH_MAXX], Vin[HH_MAXA], act[HH_MAXA];
+    float ein[HH_MAXR], ealt[HH_MAXR], e0; /* faded errors: my bet, my bet on the road not taken, "nothing changes" */
+    float trust[HH_MAXR];
+    float sdx[HH_MAXX];
+    int driver, held;
+    float missrate, gain;
+    long ticks, misses, wakes, switches; int sincewake;
+    long drove[HH_MAXR];
+    Ring ring;
+    struct Level *child;         /* same as below when below is a level */
+    double ns_think; double ns_max;
+    /* exploration, used only while collecting */
+    int explore; Rng rng; float xsig, xhold, xoff[HH_MAXA]; int xleft; float xmask;
+    struct { float *buf; int n, cap, left; float keep; float tag; } tap;  /* rows kept for learning, in runs of 8 */
+    int wake_flag;               /* set when this level's mind is asked for */
+    char wake_why[96];
+} Level;
+
+void level_init(Level *l, World *below, Level *child, const char *name, Cfg c);
+int level_load(Level *l, const char *dir);        /* all *.rfx in dir, plus NAME.rule patches */
+void level_reset(Level *l);
+void level_tick(Level *l);
+int level_row(const Level *l);
+#endif
