@@ -1,0 +1,28 @@
+/// The same arithmetic as race.c: five reflexes, eight beats of foresight, then grading.
+namespace body
+
+pub fn race(rounds: u64) -> (u64, f64) {
+    let genes = capillary()
+    genes.foresight = 8
+    let o = Organ.new(move genes, 1)
+    let dice = Dice.new(5)
+    for r in 0..o.reflexes.len() {
+        for w in 0..N * IN { o.reflexes[r].model[w] = dice.spread(0.02) }
+    }
+    let v = STILL
+    let sum: f64 = 0.0
+    let began = std.perf.now_ns()
+    for t in 0..rounds {
+        let s: [f64; 6] = [0.0; 6]
+        for j in 0..N { s[j] = dice.spread(0.1) }
+        let (pick, gain) = o.choose(s, v)
+        o.chosen = pick
+        let h = o.reflexes[pick].gene.release(s, v, o.genes.reach)
+        let after = s
+        for j in 0..N { after[j] += dice.spread(0.001) }
+        let w = Wager { before: s, goal: h.goal, promised: gain, bettor: pick }
+        o.grade(move w, v, Pulse { s: after, fallen: false }, true)
+        sum += gain
+    }
+    ((std.perf.now_ns() - began) / rounds, sum)
+}

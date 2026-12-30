@@ -27,12 +27,16 @@ pub struct Genes {
     foresight: u64
     /// Trust kept per beat; the rest comes from the latest bet.
     memory: f64
+    /// How fast old lessons soften, so that a changed body can be learned again.
+    plastic: f64 = 0.0
     /// A new reflex must promise this much more V to take over (fraction of |V|).
     grip: f64
     /// Listen to trust when choosing. Off only to measure what trust is worth.
     trusting: bool = true
     /// Keep learning after childhood.
     live: bool
+    /// The V it grows up with, before a parent speaks.
+    heart: Hormone = STILL
     names: Vec<str>
     reflexes: Vec<Gene>
 }
@@ -169,12 +173,12 @@ fn Organ.grade(mut o: Organ, move w: Wager, v: Hormone, after: Pulse, learn: boo
     } else {
         o.blame_self += 1
     }
-    if learn { o.reflexes[bettor].study(before, goal, after.s) }
+    if learn { o.reflexes[bettor].study(before, goal, after.s, o.genes.plastic) }
 }
 
 /// Recursive least squares: only the reflex in charge learns, so each becomes an expert on the
 /// kind of moment in which it is chosen.
-fn Reflex.study(mut r: Reflex, s: [f64; 6], goal: [f64; 6], after: [f64; 6]) {
+fn Reflex.study(mut r: Reflex, s: [f64; 6], goal: [f64; 6], after: [f64; 6], plastic: f64) {
     let f: [f64; 13] = [
         s[0], s[1], s[2], s[3], s[4], s[5],
         goal[0], goal[1], goal[2], goal[3], goal[4], goal[5], 1.0,
@@ -194,6 +198,7 @@ fn Reflex.study(mut r: Reflex, s: [f64; 6], goal: [f64; 6], after: [f64; 6]) {
     }
     for a in 0..IN {
         for b in 0..IN { r.cov[a * IN + b] -= pf[a] * pf[b] / den }
+        if r.cov[a * IN + a] < 100.0 { r.cov[a * IN + a] += plastic }
     }
     r.lessons += 1
 }
@@ -240,9 +245,9 @@ pub layer World.Vessel(move organ: std.sync.Mutex<Organ>): World needs { World }
             let life: u64 = 0
             for i in 0..beats {
                 if i % 200 == 0 || World.sense().fallen { life += 1; World.rebirth(life) }
-                if i % 40 == 20 { World.shove(o.dice.spread(0.5)) }
-                let v = STILL
-                v.goal[0] = o.dice.spread(0.03)
+                if i % 40 == 20 { World.shove(o.dice.spread(0.5), o.dice.spread(0.5)) }
+                let v = o.genes.heart
+                v.goal[0] += o.dice.spread(0.03)
                 o.beat(v, true)
             }
             for r in mut o.reflexes { r.wins = 0 }
@@ -263,5 +268,6 @@ pub layer World.Vessel(move organ: std.sync.Mutex<Organ>): World needs { World }
             out.push("\n")
         } }
     }
-    fn shove(dv: f64) { World.shove(dv) }
+    // Everything else flows straight through to the world below.
+    ..
 }

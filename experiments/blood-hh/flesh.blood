@@ -18,14 +18,14 @@ const STEP_MAX: f64 = 0.45
 pub struct Flesh {
     x: f64, v: f64, foot: f64, hip: f64, hip_rate: f64,
     swinging: bool, phase: f64, stride: f64, rest: f64,
-    push: f64, push_left: f64, fallen: bool,
+    push: f64, push_left: f64, fallen: bool, wound: Wound,
 }
 
 pub fn Flesh.standing(lean: f64) -> Flesh {
     Flesh {
         x: lean, v: 0.0, foot: 0.0, hip: 0.0, hip_rate: 0.0,
         swinging: false, phase: 0.0, stride: 0.0, rest: 0.0,
-        push: 0.0, push_left: 0.0, fallen: false,
+        push: 0.0, push_left: 0.0, fallen: false, wound: .Healed,
     }
 }
 
@@ -43,7 +43,17 @@ pub fn Flesh.step(b: Flesh, ankle: f64, hip: f64, step: f64) -> Flesh {
     let n = b
     let cop = ankle.clamp(-ANKLE_MAX, ANKLE_MAX)
     let torque = hip.clamp(-1.0, 1.0) * HIP_TORQUE
-    let acc = OMEGA * OMEGA * (b.x - b.foot - cop) + torque / (MASS * HEIGHT)
+    let lean = b.x - b.foot
+    match b.wound {
+        .Healed => {}
+        // The ankle gives a third of what it is asked for.
+        .WeakAnkle => cop = cop * 0.35
+        // A backpack: the centre of mass sits 3 cm further forward than the body feels.
+        .HeavyLoad => lean += 0.03
+        // The hip nerve is wired backwards.
+        .CrossedHip => torque = -torque
+    }
+    let acc = OMEGA * OMEGA * (lean - cop) + torque / (MASS * HEIGHT)
     if b.push_left > 0.0 {
         acc += b.push / 0.1
         n.push_left = b.push_left - DT
@@ -87,11 +97,12 @@ pub layer World.Flesh(): World {
     fn beat(v: Hormone) { body.set(body.get().step(v.goal[0], v.goal[1], v.goal[2])) }
     fn rebirth(seed: u64) {
         let r = Dice.new(seed)
-        body.set(Flesh.standing(r.spread(0.02)))
+        body.set(Flesh { wound: body.get().wound, ..Flesh.standing(r.spread(0.02)) })
     }
-    fn shove(dv: f64) {
+    fn wound(w: Wound) { body.set(Flesh { wound: w, ..body.get() }) }
+    fn shove(dx: f64, dy: f64) {
         let b = body.get()
-        b.push = dv
+        b.push = dx
         b.push_left = 0.1
         body.set(b)
     }
@@ -118,5 +129,10 @@ pub fn Dice.next(mut d: Dice) -> u64 {
 pub fn Dice.spread(mut d: Dice, r: f64) -> f64 {
     let u = (d.next() >> 11).to_f64() / 9007199254740992.0
     (u * 2.0 - 1.0) * r
+}
+/// Bell curve, spread 1.
+pub fn Dice.bell(mut d: Dice) -> f64 {
+    let u = (d.spread(0.5) + 0.5).max(1.0e-9)
+    (-2.0 * u.ln()).sqrt() * d.spread(std.f64.PI).cos()
 }
 pub fn Dice.below(mut d: Dice, n: u64) -> u64 { d.next() % n }

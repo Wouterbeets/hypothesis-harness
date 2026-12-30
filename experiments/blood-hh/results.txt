@@ -1,0 +1,18 @@
+raw output of sweep.sh; the last two lines replace the earlier "depth 12" line, which used softer lessons (1e-4) on the puppet
+depth 1   surgery 0 lives 8 | mean  99 100 100  28   0   0   0   0   0 | worst  95 100 100  12   0   0   0   0   0
+depth 2   surgery 0 lives 8 | mean  99 100 100  62   1   0   0   0   0 | worst  97 100 100  17   0   0   0   0   0
+depth 3   surgery 0 lives 8 | mean 100 100  98  98  88  78  65  62  46 | worst 100 100  92  95  77  67  42  50  25
+depth 4   surgery 0 lives 8 | mean 100  99 100  99  57  56  61  63  51 | worst 100  97 100  97   0   0   0   2  20
+depth 3   surgery 1 lives 8 | mean  99  98  98  96  75  75  74  74  62 | worst  97  92  87  87   0   0   0   2   0
+depth 3   surgery 2 lives 8 | mean 100  98  97  92  78  62  48  49  46 | worst 100  87  85  75  62  50  25  27  32
+depth 3   surgery 3 lives 8 | mean  87  79  71  57  47  34  42  34  23 | worst  60  40  52  20   7   5   0   5   2
+depth 11  surgery 0 lives 8 | mean   0   0   0   0   0   0   0 | worst   0   0   0   0   0   0   0
+depth 12  surgery 0 lives 8 | mean  70  50   2   0   0   0   0 | worst  50  32   0   0   0   0   0
+depth 23  surgery 0 lives 8 weak ankle  | mean  91  77  69  71  67  72  72 | worst  72  62  62  65  50  52  67
+depth 23  surgery 0 lives 8 heavy load  | mean  85  87  88  86  90  94  94 | worst  67  70  80  65  75  80  82
+depth 23  surgery 0 lives 8 crossed hip | mean  99  90  88  92  92  86  90 | worst  97  67  65  80  77  70  57
+depth 23  surgery 3 lives 8 weak ankle  | mean  59  25  23  24  23  25  23 | worst  22   5   2   2   2   2   2
+depth 23  surgery 3 lives 8 heavy load  | mean  59  44  42  39  42  40  41 | worst  30  20  15  15  15  15  15
+depth 23  surgery 3 lives 8 crossed hip | mean  62  40  44  44  44  44  44 | worst  32  15  17  15  20  15  20
+depth 12  surgery 0 lives 8 | mean  79  77  17   0   0   0   0 | worst  52  62   5   0   0   0   0
+depth 12  surgery 3 lives 8 | mean   7   2   0   0   0   0   0 | worst   0   0   0   0   0   0   0

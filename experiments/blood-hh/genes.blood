@@ -50,7 +50,7 @@ pub fn capillary() -> Genes {
     let ankle = silence().feels(ANKLE, CAPTURE, 3.0).heeds(ANKLE, CAPTURE, -2.0)
     Genes {
         name: "capillary   2ms", ratio: 1, reach: [0.085, 1.0, 0.45, 0.0, 0.0, 0.0], foresight: 8,
-        memory: 0.98, grip: 0.0, live: false,
+        memory: 0.98, grip: 0.0, live: true, plastic: 0.0001,
         names: ["silence", "ankle", "trunk", "unwind", "step"],
         reflexes: [
             silence(),
@@ -72,7 +72,7 @@ pub fn arteriole() -> Genes {
     let v = open_valve()
     Genes {
         name: "arteriole  16ms", ratio: 8, reach: REACH_V, foresight: 6,
-        memory: 0.95, grip: 0.0, live: false,
+        memory: 0.95, grip: 0.0, live: true, plastic: 0.0001,
         names: ["open", "firm", "loose"],
         reflexes: [
             v,
@@ -89,7 +89,7 @@ pub fn artery() -> Genes {
     let v = open_valve()
     Genes {
         name: "artery    128ms", ratio: 8, reach: REACH_V, foresight: 4,
-        memory: 0.8, grip: 0.02, live: false,
+        memory: 0.8, grip: 0.02, live: true, plastic: 0.0001,
         names: ["open", "stride-1.2", "stride-1.8", "stride-2.4"],
         reflexes: [
             v,
@@ -105,7 +105,7 @@ pub fn aorta() -> Genes {
     let v = open_valve()
     Genes {
         name: "aorta        1s", ratio: 8, reach: REACH_V, foresight: 3,
-        memory: 0.7, grip: 0.02, live: false,
+        memory: 0.7, grip: 0.02, live: true, plastic: 0.0001,
         names: ["open", "drift-home", "drift-home-fast", "walk-home"],
         reflexes: [
             v,

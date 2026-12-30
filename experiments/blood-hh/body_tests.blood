@@ -1,0 +1,49 @@
+namespace body
+
+test "V is never positive, and zero only at its goal" (seed: u64) {
+    let d = Dice.new(seed)
+    for i in 0..200u64 {
+        let v = STILL
+        let s: [f64; 6] = [0.0; 6]
+        for j in 0..N { s[j] = d.spread(2.0); v.goal[j] = d.spread(1.0) }
+        assert v.value(s) <= 0.0
+        assert v.value(v.goal) == 0.0
+    }
+}
+
+test "a study makes the next bet on the same moment better" {
+    let g = capillary()
+    let o = Organ.new(move g, 1)
+    let s: [f64; 6] = [0.1, 0.2, 0.0, 0.0, 0.3, 0.0]
+    let goal: [f64; 6] = [0.05, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let after: [f64; 6] = [0.12, 0.25, 0.0, 0.0, 0.31, 0.0]
+    o.reflexes[1].study(s, goal, after, 0.0)
+    let guess = foretell(o.reflexes[1].model, s, goal)
+    assert (guess[1] - 0.25).abs() < 0.005
+}
+
+test "beating three stacked vessels touches the heap zero times" {
+    provide {
+        World.Flesh(), World.Vessel(vessel(capillary(), 1)), World.Vessel(vessel(arteriole(), 1)),
+        World.Vessel(vessel(artery(), 1)),
+    } {
+        World.rebirth(1)
+        World.beat(STILL)
+        let before = std.perf.heap_allocs()
+        for i in 0..20u64 { World.beat(STILL) }
+        assert std.perf.heap_allocs() == before
+    }
+}
+
+test "the same life twice ends in exactly the same place" {
+    let ends: Vec<f64> = []
+    for i in 0..2u64 {
+        provide { World.Flesh(), World.Vessel(vessel(capillary(), 3)), World.Vessel(vessel(arteriole(), 3)) } {
+            World.grow(1500)
+            World.rebirth(5)
+            for k in 0..100u64 { World.beat(STILL) }
+            ends.push(World.sense().s[0])
+        }
+    }
+    assert ends[0] == ends[1]
+}

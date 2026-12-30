@@ -1,0 +1,97 @@
+/// The balance model of the C version (experiments/recursive-hh, body `lip`), so both languages
+/// can take the same exam: two directions, ankle only, 10 ms muscle delay, 33.3 kg.
+/// Its pulse is also six numbers: com x y (/0.1 m), velocity x y (/0.3 m/s), foot x y (/0.05 m).
+namespace body
+
+@derive(Copy)
+struct Puppet { c: [f64; 2], v: [f64; 2], p: [f64; 2], j: [f64; 2], left: u64, down: bool }
+
+pub const PUPPET_STILL: Hormone = Hormone {
+    goal: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    want: [1.0, 1.0, 0.0, 0.0, 0.0, 0.0],
+}
+
+fn Puppet.new() -> Puppet {
+    Puppet { c: [0.0, 0.0], v: [0.0, 0.0], p: [0.0, 0.0], j: [0.0, 0.0], left: 0, down: false }
+}
+
+fn Puppet.step(b: Puppet, a: [f64; 6]) -> Puppet {
+    if b.down { return b }
+    let n = b
+    let foot: [f64; 2] = [0.10, 0.05]
+    for i in 0..2u64 {
+        n.p[i] += 0.2 * (a[i].max(-1.0).min(1.0) * foot[i] - n.p[i])
+        n.v[i] += DT * 12.0 * (n.c[i] - n.p[i])
+        if b.left > 0 { n.v[i] += b.j[i] }
+        n.c[i] += DT * n.v[i]
+        if n.c[i].abs() > 0.35 { n.down = true }
+    }
+    if b.left > 0 { n.left = b.left - 1 }
+    n
+}
+
+pub layer World.Puppet(): World {
+    let body: std.cell.Cell<Puppet> = std.cell.Cell.new<Puppet>(Puppet.new())
+
+    fn sense() -> Pulse {
+        let b = body.get()
+        Pulse {
+            s: [b.c[0] / 0.1, b.c[1] / 0.1, b.v[0] / 0.3, b.v[1] / 0.3, b.p[0] / 0.05, b.p[1] / 0.05],
+            fallen: b.down,
+        }
+    }
+    fn beat(v: Hormone) { body.set(body.get().step(v.goal)) }
+    fn rebirth(seed: u64) {
+        let r = Dice.new(seed)
+        let b = Puppet.new()
+        for i in 0..2u64 {
+            b.c[i] = 0.015 * r.bell()
+            b.v[i] = 0.04 * r.bell()
+        }
+        body.set(b)
+    }
+    fn shove(dx: f64, dy: f64) {
+        let b = body.get()
+        b.left = 50
+        b.j = [dx / 50.0, dy / 50.0]
+        body.set(b)
+    }
+    fn wound(w: Wound) {}
+    fn grow(beats: u64) {}
+    fn report(mut out: str) {}
+}
+
+/// 2 ms on the puppet: nine muscle tones and not one feedback formula. Everything it knows about
+/// balance has to come from its own graded bets.
+pub fn twitches() -> Genes {
+    let names: Vec<str> = []
+    let cells: Vec<Gene> = []
+    for i in 0..9u64 {
+        let g = silence()
+        g.tone[0] = (i % 3).to_f64() - 1.0
+        g.tone[1] = (i / 3).to_f64() - 1.0
+        names.push("${i % 3}${i / 3}")
+        cells.push(g)
+    }
+    Genes {
+        name: "twitches    2ms", ratio: 1, reach: [1.0, 1.0, 0.0, 0.0, 0.0, 0.0], foresight: 8,
+        memory: 0.98, grip: 0.0, live: true, heart: PUPPET_STILL, names: move names, reflexes: move cells,
+    }
+}
+
+/// 16 ms on the puppet: which short-sighted V should the twitches follow? It is only told that
+/// one may care about speed as well, more or less.
+pub fn urges() -> Genes {
+    let v = open_valve()
+    let names: Vec<str> = ["open"]
+    let cells: Vec<Gene> = [v]
+    let much: [f64; 5] = [0.1, 0.3, 1.0, 3.0, 10.0]
+    for m in much {
+        names.push("speed-$m")
+        cells.push(v.craves(2, m).craves(3, m))
+    }
+    Genes {
+        name: "urges      16ms", ratio: 8, reach: [3.0, 3.0, 3.0, 3.0, 2.0, 2.0], foresight: 16,
+        memory: 0.95, grip: 0.02, live: true, heart: PUPPET_STILL, names: move names, reflexes: move cells,
+    }
+}

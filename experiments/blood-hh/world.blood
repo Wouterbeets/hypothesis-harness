@@ -35,6 +35,9 @@ pub fn Hormone.value(v: Hormone, s: [f64; 6]) -> f64 {
     sum
 }
 
+@derive(Copy, Eq)
+pub enum Wound { Healed, WeakAnkle, HeavyLoad, CrossedHip }
+
 pub service World {
     /// Feel the pulse.
     fn sense() -> Pulse
@@ -42,8 +45,10 @@ pub service World {
     fn beat(v: Hormone)
     /// Be reborn standing at home. What was learned stays learned.
     fn rebirth(seed: u64)
-    /// Someone pushes: change of speed in m/s, spread over 100 ms.
-    fn shove(dv: f64)
+    /// Someone pushes: change of speed in m/s, forward and sideways, spread over 100 ms.
+    fn shove(dx: f64, dy: f64)
+    /// The body itself changes, and nobody above is told.
+    fn wound(w: Wound)
     /// Childhood: everything below grows up first, then this level babbles for `beats` ticks.
     fn grow(beats: u64)
     /// Append one line per level, bottom first.

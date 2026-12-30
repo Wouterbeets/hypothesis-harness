@@ -1,11 +1,15 @@
 /// The push test. Same trials for every body: stand, get shoved, survive eight seconds.
-/// Usage: body DEPTH LIFE SURGERY
-///   DEPTH    0 = single controllers, 1..4 = stacked vessels
+/// Usage: body DEPTH LIFE SURGERY PLASTIC
+///   DEPTH    0 = single controllers, 1..4 = stacked vessels,
+///            10 = oracle, 11, 12 = one or two vessels on the C version's balance model,
+///            20, 23 = expert, three vessels: wounded after childhood
+///            99 = speed race against race.c
 ///   LIFE     seed of the childhood
-///   SURGERY  0 none, 1 no trust, 2 no foresight, 3 keep learning as an adult
+///   SURGERY  0 none, 1 no trust, 2 no foresight, 3 stop learning after childhood
+///   PLASTIC  overrides how fast lessons soften, as 1/PLASTIC per beat
 namespace body
 
-const TRIALS: u64 = 60
+const TRIALS: u64 = 40
 const CHILDHOOD: u64 = 6000
 
 pub struct Tally { stood: u64, away: f64 }
@@ -21,7 +25,7 @@ fn trial(dv: f64, per: u64) -> Tally needs { World } {
         let at = (512 + dice.below(512)) / per
         let size = sign * dv * (1.0 + dice.spread(0.1))
         for i in 0..4096 / per {
-            if i == at { World.shove(size) }
+            if i == at { World.shove(size, 0.0) }
             World.beat(STILL)
         }
         let p = World.sense()
@@ -50,19 +54,75 @@ fn sweep(name: str, per: u64) needs { World, std.sys.Stdio } fails { std.sys.IoE
 
 /// Switches one mechanism off (or on) in every level at once, to see what it is worth.
 @derive(Copy, Eq)
-enum Surgery { Whole, NoTrust, NoForesight, Live }
+enum Surgery { Whole, NoTrust, NoForesight, Frozen }
 
-fn operate(move g: Genes, s: Surgery) -> Genes {
+fn operate(move g: Genes, s: Surgery, plastic: u64) -> Genes {
+    if plastic > 0 { g.plastic = 1.0 / plastic.to_f64() }
     match s {
         .Whole => {}
         .NoTrust => g.trusting = false
         .NoForesight => g.foresight = 1
-        .Live => g.live = true
+        .Frozen => g.live = false
     }
     g
 }
 
 fn vessel(move g: Genes, life: u64) -> std.sync.Mutex<Organ> { std.sync.Mutex.new(Organ.new(move g, life)) }
+
+/// The body is wounded after childhood and nobody is told. Thirty shoves of 0.4 m/s before the
+/// wound, then five rounds of thirty with it.
+fn hospital(name: str, per: u64) needs { World, std.sys.Stdio } fails { std.sys.IoError } {
+    World.grow(CHILDHOOD)
+    let line = ""
+    for w in [Wound.WeakAnkle, Wound.HeavyLoad, Wound.CrossedHip] {
+        World.wound(.Healed)
+        let warm = trial(0.4, per)
+        line.push("$name ${wound_name(w)} | before ${warm.stood * 100 / TRIALS}% | after")
+        World.wound(w)
+        for round in 0..6u64 {
+            let t = trial(0.4, per)
+            line.push(" ${t.stood * 100 / TRIALS}%")
+        }
+        line.push("\n")
+    }
+    std.sys.Stdio.write_out(line)?
+}
+
+fn wound_name(w: Wound) -> str {
+    match w {
+        .Healed => "healed"
+        .WeakAnkle => "weak ankle "
+        .HeavyLoad => "heavy load "
+        .CrossedHip => "crossed hip"
+    }
+}
+
+/// The exam of the C version: 40 pushes all around, 0 to 30 N s, seven seconds.
+fn exam(name: str, per: u64) needs { World, std.sys.Stdio } fails { std.sys.IoError } {
+    World.grow(CHILDHOOD)
+    let line = "$name |"
+    let began = std.perf.now_ns()
+    let ticks: u64 = 0
+    for k in 0..7u64 {
+        let up: u64 = 0
+        for i in 0..40u64 {
+            World.rebirth(9001 + i)
+            let turn = std.f64.TAU * (i.to_f64() + 0.5) / 40.0
+            let dv = k.to_f64() * 5.0 / 33.3
+            for t in 0..3500 / per {
+                if t == 500 / per { World.shove(dv * turn.cos(), dv * turn.sin()) }
+                if World.sense().fallen { break }
+                World.beat(PUPPET_STILL)
+                ticks += per
+            }
+            if !World.sense().fallen { up += 1 }
+        }
+        line.push(" ${up * 100 / 40}%")
+    }
+    line.push(" | ${(std.perf.now_ns() - began) / ticks} ns per 2 ms tick\n")
+    World.report(mut line)
+    std.sys.Stdio.write_out(line)?
+}
 
 fn number(i: u64, fallback: u64) -> u64 needs { std.sys.Env } {
     let args = std.os.args()
@@ -72,10 +132,11 @@ fn number(i: u64, fallback: u64) -> u64 needs { std.sys.Env } {
 pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
     let depth = number(0, 3)
     let life = number(1, 1)
+    let plastic = number(3, 0)
     let surgery: Surgery = match number(2, 0) {
         1 => .NoTrust
         2 => .NoForesight
-        3 => .Live
+        3 => .Frozen
         _ => .Whole
     }
     if depth == 0 {
@@ -84,23 +145,49 @@ pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
         provide { World.Flesh(), World.Pacemaker(.Expert) } { sweep("ankle+hip+step expert", 1)? }
     }
     if depth == 1 {
-        provide { World.Flesh(), World.Vessel(vessel(operate(capillary(), surgery), life)) } { sweep("1 level", 1)? }
+        provide { World.Flesh(), World.Vessel(vessel(operate(capillary(), surgery, plastic), life)) } { sweep("1 level", 1)? }
     }
     if depth == 2 {
-        provide { World.Flesh(), World.Vessel(vessel(operate(capillary(), surgery), life)), World.Vessel(vessel(operate(arteriole(), surgery), life)) } {
+        provide { World.Flesh(), World.Vessel(vessel(operate(capillary(), surgery, plastic), life)), World.Vessel(vessel(operate(arteriole(), surgery, plastic), life)) } {
             sweep("2 levels", 8)?
         }
     }
     if depth == 3 {
         provide {
-            World.Flesh(), World.Vessel(vessel(operate(capillary(), surgery), life)), World.Vessel(vessel(operate(arteriole(), surgery), life)),
-            World.Vessel(vessel(operate(artery(), surgery), life)),
+            World.Flesh(), World.Vessel(vessel(operate(capillary(), surgery, plastic), life)), World.Vessel(vessel(operate(arteriole(), surgery, plastic), life)),
+            World.Vessel(vessel(operate(artery(), surgery, plastic), life)),
         } { sweep("3 levels", 64)? }
     }
     if depth == 4 {
         provide {
-            World.Flesh(), World.Vessel(vessel(operate(capillary(), surgery), life)), World.Vessel(vessel(operate(arteriole(), surgery), life)),
-            World.Vessel(vessel(operate(artery(), surgery), life)), World.Vessel(vessel(operate(aorta(), surgery), life)),
+            World.Flesh(), World.Vessel(vessel(operate(capillary(), surgery, plastic), life)), World.Vessel(vessel(operate(arteriole(), surgery, plastic), life)),
+            World.Vessel(vessel(operate(artery(), surgery, plastic), life)), World.Vessel(vessel(operate(aorta(), surgery, plastic), life)),
         } { sweep("4 levels", 512)? }
+    }
+    if depth == 11 {
+        provide { World.Puppet(), World.Vessel(vessel(operate(twitches(), surgery, plastic), life)) } { exam("1 level ", 1)? }
+    }
+    if depth == 12 {
+        provide {
+            World.Puppet(), World.Vessel(vessel(operate(twitches(), surgery, plastic), life)),
+            World.Vessel(vessel(operate(urges(), surgery, plastic), life)),
+        } { exam("2 levels", 8)? }
+    }
+    if depth == 20 {
+        provide { World.Flesh(), World.Pacemaker(.Expert) } { hospital("expert  ", 1)? }
+    }
+    if depth == 23 {
+        provide {
+            World.Flesh(), World.Vessel(vessel(operate(capillary(), surgery, plastic), life)),
+            World.Vessel(vessel(operate(arteriole(), surgery, plastic), life)),
+            World.Vessel(vessel(operate(artery(), surgery, plastic), life)),
+        } { hospital("3 levels", 64)? }
+    }
+    if depth == 10 {
+        provide { World.Puppet(), World.Pacemaker(.Oracle) } { exam("oracle  ", 1)? }
+    }
+    if depth == 99 {
+        let (ns, sum) = race(300000)
+        std.sys.Stdio.write_out("blood $ns ns per choose+grade, checksum $sum\n")?
     }
 }

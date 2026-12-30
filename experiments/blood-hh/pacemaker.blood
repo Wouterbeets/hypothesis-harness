@@ -3,11 +3,21 @@
 namespace body
 
 @derive(Copy, Eq)
-pub enum Skill { Ankle, AnkleHip, Expert }
+pub enum Skill { Ankle, AnkleHip, Expert, Oracle }
 
 pub layer World.Pacemaker(skill: Skill): World needs { World } {
     fn beat(v: Hormone) {
         let s = World.sense().s
+        if skill == .Oracle {
+            // On the puppet: where will the fall go (known formula), then all the ankle there is.
+            let o = PUPPET_STILL
+            for i in 0..2u64 {
+                let fall = s[i] * 0.1 + s[i + 2] * 0.3 / 3.4641
+                o.goal[i] = fall * (if i == 0 { 30.0 } else { 60.0 })
+            }
+            World.beat(o)
+            return
+        }
         let h = STILL
         // Lean very slightly home, as the 1 s level is allowed to do.
         h.goal[0] = 3.0 * (s[0] + 0.05 * s[4])
