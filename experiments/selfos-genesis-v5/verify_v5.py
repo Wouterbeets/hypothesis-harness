@@ -87,33 +87,81 @@ def verify_slf2(path: Path) -> dict:
     }
 
 
-def verify_cold_kexec_boot(journal: Path, board: Path, seed: Path) -> tuple[bool, str]:
-    """Boot a scratch copy of `journal` with NO LLM (`--infer-cmd ""` omitted) and verify
-    the organism's KEXEC kernel boots cleanly with zero rollbacks."""
+def verify_cold_kexec_boot(
+    journal: Path,
+    board: Path,
+    seed: Path,
+    expected_kernel_seq: int,
+    require_infer: bool = False,
+) -> tuple[bool, str]:
+    """Boot a scratch copy of `journal` with NO LLM (a deterministic 0-AI probe script)
+    and verify:
+      1. The exact latest live KEXEC kernel `#expected_kernel_seq` boots cleanly with 0 rollbacks.
+      2. Hardware `PORT_HEARTBEAT` fires for `#expected_kernel_seq` (kills 4-byte power-off kernels).
+      3. The kernel performs observable work: either renders a non-empty prompt to `PORT_INFER`
+         (required when `require_infer=True`) or emits non-empty console output (kills hollow
+         heartbeat-then-poweroff kernels).
+    """
     with tempfile.TemporaryDirectory(prefix="verify-v5-") as d:
-        scratch = Path(d) / "life.slf2"
+        td = Path(d)
+        scratch = td / "life.slf2"
         shutil.copy2(journal, scratch)
+        probe_out = td / "prompt_len.txt"
+        probe = td / "probe.py"
+        probe.write_text(
+            "#!/usr/bin/env python3\n"
+            "import sys\n"
+            "from pathlib import Path\n"
+            "data = sys.stdin.read()\n"
+            f"Path({str(probe_out)!r}).write_text(str(len(data)))\n"
+            "print('quit')\n",
+            encoding="utf-8",
+        )
+        probe.chmod(0o755)
         try:
             proc = subprocess.run(
-                [str(board), "--watchdog-ms", "1500", "--max-wakes", "1", str(seed), str(scratch)],
+                [
+                    str(board),
+                    "--watchdog-ms", "1500",
+                    "--max-wakes", "1",
+                    "--infer-cmd", str(probe),
+                    str(seed),
+                    str(scratch),
+                ],
                 input="",
                 text=True,
                 capture_output=True,
-                timeout=5,
+                timeout=6,
             )
-            out = proc.stdout + "\n" + proc.stderr
+            stdout, stderr = proc.stdout, proc.stderr
         except subprocess.TimeoutExpired as exc:
-            out = (exc.stdout or "") + "\n" + (exc.stderr or "")
-            # A kernel that stays alive past watchdog without rolling back still passed heartbeat
+            stdout = exc.stdout or ""
+            stderr = exc.stderr or ""
+            out = stdout + "\n" + stderr
             if "ROLLBACK" in out:
                 return False, f"kernel rolled back before timeout: {out.strip()[:200]}"
-            return True, "kernel booted, passed PORT_HEARTBEAT, and ran cleanly without LLM"
+            if f"[board] HEARTBEAT kernel=#{expected_kernel_seq}" not in stderr:
+                return False, f"timed out without PORT_HEARTBEAT for kernel=#{expected_kernel_seq}"
+            return True, f"kernel=#{expected_kernel_seq} hit PORT_HEARTBEAT and stayed alive cleanly"
 
+        out = stdout + "\n" + stderr
         if "ROLLBACK" in out or "fatal:" in out:
             return False, f"cold KEXEC boot failed: {out.strip()[:240]}"
         if "Genesis V5 (Hardened Domain-Blind Self-OS) | kernel=#0" in out:
             return False, "booted Gen 0 seed (#0) instead of a native KEXEC kernel"
-        return True, f"cold KEXEC boot exited rc={proc.returncode} with 0 rollbacks"
+        if f"[board] HEARTBEAT kernel=#{expected_kernel_seq}" not in stderr:
+            return False, f"missing hardware PORT_HEARTBEAT for kernel=#{expected_kernel_seq}"
+
+        prompt_len = int(probe_out.read_text().strip()) if probe_out.is_file() else 0
+        if require_infer and prompt_len < 16:
+            return False, f"kernel did not render a live PORT_INFER brief (prompt_len={prompt_len})"
+        if not stdout.strip() and prompt_len == 0:
+            return False, "hollow kernel: hit PORT_HEARTBEAT then powered off with zero output and zero PORT_INFER brief"
+
+        return True, (
+            f"cold KEXEC boot exited rc={proc.returncode}, 0 rollbacks, "
+            f"PORT_HEARTBEAT=#{expected_kernel_seq}, infer_prompt={prompt_len}B"
+        )
 
 
 def main() -> int:
@@ -122,6 +170,7 @@ def main() -> int:
     ap.add_argument("--console", type=Path, default=None, help="Optional console.log for relay wake count")
     ap.add_argument("--max-wakes", type=int, default=0, help="Fail if observed real wakes exceed this budget")
     ap.add_argument("--require-kexec", action="store_true", help="Require a verified cold KEXEC kernel boot with no LLM")
+    ap.add_argument("--require-infer", action="store_true", help="With --require-kexec, also require non-empty PORT_INFER brief")
     ap.add_argument("--board", type=Path, default=ROOT / "board")
     ap.add_argument("--seed", type=Path, default=ROOT / "seed.bin")
     args = ap.parse_args()
@@ -157,11 +206,14 @@ def main() -> int:
         if not info["live_kernels"]:
             print("FAIL [kexec]: no live SLF2_KERNEL_BIN in journal", file=sys.stderr)
             return 1
-        ok, msg = verify_cold_kexec_boot(args.journal, args.board, args.seed)
+        latest_kseq, latest_kname, _ = info["live_kernels"][-1]
+        ok, msg = verify_cold_kexec_boot(
+            args.journal, args.board, args.seed, latest_kseq, require_infer=args.require_infer
+        )
         if not ok:
             print(f"FAIL [kexec]: {msg}", file=sys.stderr)
             return 1
-        print(f"PASS [kexec]: {msg} (latest kernel=#{info['live_kernels'][-1][0]} {info['live_kernels'][-1][1]})")
+        print(f"PASS [kexec]: {msg} (latest kernel=#{latest_kseq} {latest_kname})")
 
     return 0
 

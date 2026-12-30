@@ -625,6 +625,13 @@ int main(int argc, char **argv) {
                         do_reboot = true;
                         break;
                     }
+                    if (kseq > 0 && !heartbeated) {
+                        if (n_failed_k < 256) failed_kernels[n_failed_k++] = kseq;
+                        record_fault(&fi, cpu, ram, 1, kseq, 0xDEAD0006u, val, "kernel");
+                        fprintf(stderr, "[board] ROLLBACK kernel=#%u: PORT_POWER halt before PORT_HEARTBEAT\n", kseq);
+                        do_reboot = true;
+                        break;
+                    }
                     exit_code = (int)(val & 255u);
                     do_reboot = false;
                     break;
@@ -632,6 +639,8 @@ int main(int argc, char **argv) {
                     heartbeated = true;
                     prev_good_seq = kseq;
                     disarm_watchdog();
+                    if (kseq > 0)
+                        fprintf(stderr, "[board] HEARTBEAT kernel=#%u\n", kseq);
                 } else if (port == PORT_WATCHDOG) {
                     if (val == 0) {
                         armed_slot_seq = 0;

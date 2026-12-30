@@ -227,6 +227,35 @@ class GenesisV5Tests(unittest.TestCase):
             vr = subprocess.run(["python3", "-B", str(VERIFY), str(h)], text=True, capture_output=True, timeout=10)
             self.assertEqual(vr.returncode, 0, vr.stderr + vr.stdout)
 
+    def test_10_poweroff_and_hollow_kernels_rejected_by_verifier(self):
+        """Regression for Grumpy Opus #4: a 4-byte kernel that only powers off (no heartbeat)
+        AND a hollow kernel that heartbeats then immediately powers off with zero output/brief
+        MUST both be rejected by verify_v5.py --require-kexec!"""
+        # Case A: 4-byte power-off kernel (xor eax,eax; out 0xf4, eax) — no PORT_HEARTBEAT
+        with tempfile.TemporaryDirectory() as d:
+            h = Path(d) / "poweroff.slf2"
+            r = run_vm(h, "chisel kernel fake4\n31 c0 e7 f4\nEND_HEX\nquit\n")
+            self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+            vr = subprocess.run(
+                ["python3", "-B", str(VERIFY), str(h), "--require-kexec"],
+                text=True, capture_output=True, timeout=10,
+            )
+            self.assertNotEqual(vr.returncode, 0, "4-byte power-off kernel must NOT pass verifier!")
+            self.assertIn("FAIL [kexec]", vr.stderr)
+
+        # Case B: hollow kernel (heartbeats, then immediately powers off with zero output and zero PORT_INFER)
+        hollow = "8b 04 25 08 00 08 00\ne7 e6\n31 c0 e7 f4\n"
+        with tempfile.TemporaryDirectory() as d:
+            h = Path(d) / "hollow.slf2"
+            r = run_vm(h, f"chisel kernel hollow\n{hollow}END_HEX\nquit\n")
+            self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+            vr = subprocess.run(
+                ["python3", "-B", str(VERIFY), str(h), "--require-kexec"],
+                text=True, capture_output=True, timeout=10,
+            )
+            self.assertNotEqual(vr.returncode, 0, "hollow heartbeat+poweroff kernel must NOT pass verifier!")
+            self.assertIn("FAIL [kexec]", vr.stderr)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

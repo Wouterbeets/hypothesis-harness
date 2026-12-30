@@ -99,7 +99,23 @@ def main() -> int:
         f"Fable -> Opus -> Neon relay sharing this bare-metal Self-OS. "
         f"Next wake goes to {nxt_label.upper()} — leave clean metis/intents for handoff.]\n\n"
     )
-    full_prompt = header + prompt
+    inbox_block = ""
+    inbox_file = state_file.parent / f"inbox_{label}.txt"
+    if inbox_file.is_file():
+        try:
+            inbox_text = inbox_file.read_text(encoding="utf-8", errors="replace").strip()
+            delivered = state_file.parent / f"inbox_{label}.delivered.turn{turn + 1}.txt"
+            inbox_file.rename(delivered)
+            if inbox_text:
+                inbox_block = inbox_text + "\n\n"
+                sys.stderr.write(
+                    f"[mind_relay] turn={turn + 1} delivered {inbox_file.name} "
+                    f"({len(inbox_text)}B) to {label} -> {delivered.name}\n"
+                )
+                sys.stderr.flush()
+        except OSError as exc:
+            sys.stderr.write(f"[mind_relay] inbox read error: {exc}\n")
+    full_prompt = header + inbox_block + prompt
 
     env = os.environ.copy()
     env.pop("SELF_HOME", None)

@@ -16,12 +16,13 @@ This design is anchored directly in verified artifacts already built across `hyp
 - **Host testbench bug caught from inside KVM:** In Turn 50, Opus ran a 6,000-tick Nominal vs Gauntlet A/B test, proved every output dword bit-identical, refused to falsely claim Stage 2, and flagged an operator question. Forensic inspection confirmed `world.py:_apply_settle_band()` zeroed `xfrc_applied[pelvis]` before `mj_step()`. Fixed via post-hook in `bridge_rc365.py` and verified on real MuJoCo physics (`160 N` 25-tick pulse → `Δvx = +0.5400 m/s`).
 - **Minted minimal reflex cartridge (`standup-v1.slf2`):**
   - Compacted from `752 KB` evolution history to **`22,912 bytes`** (`22` SLF2 frames: 1 manifest + 20 L1 slots `17,931 B` + `557 B` kernel — **32.8× smaller**).
-  - **Cold-boot verified live on 500 Hz RoboCasa G1 with ZERO LLM (`board rc=0`, `43.5 s`, `0` faults):** auto-restored its 512 B motor table from Slot 10 (`g1.hh2`), kept its `embody` bet (`o=0 → o=1`), and passed all 5 variants:
-    - Nominal: `fit 2912.83 | up 0.9322 | z 0.7096 m | 506 t`
-    - V1: `fit 2959.21 | up 0.9851 | z 0.7504 m | 508 t`
-    - V2: `fit 2937.46 | up 0.9733 | z 0.7189 m | 498 t`
-    - V3: `fit 2974.64 | up 0.9299 | z 0.6961 m | 504 t`
-    - V4: `fit 2991.00 | up 0.9850 | z 0.7383 m | 503 t`
+  - **Hardened verifier proof (`verify_v5.py --require-kexec --require-infer`):** `PASS` (`PORT_HEARTBEAT=#22`, `infer_prompt=2311 B`, `0` rollbacks; 4-byte power-off and hollow heartbeat-then-poweroff kernels are both rejected by `test_10`).
+  - **Cold-boot verified live on 500 Hz RoboCasa G1 with ZERO LLM (`board rc=0`, `0` faults):**
+    - Via `call 10 0x1000000` (`g1.hh2` → `g1.s2`, `43.5 s`): **5/5 PASS on seen Stage 1** (`Nominal` `2912.83`, `V1` `2959.21`, `V2` `2937.46`, `V3` `2974.64`, `V4` `2991.00`), transparently noting that `g1.s2` branches to a V1-specific parameter override when `reset == 11`.
+    - **Independent single-table + held-out unseen `V5..V9` exam (`eval_heldout.py`, `call 19 <reset>`, `85.0 s`, `0` LLM wakes, confirmed `0` prior occurrences of `V5..V9` in `runs/v5-g1/bridge.log`):**
+      - Seen single-table (`Nominal + V1..V4`): **4/5 PASS** (`Nominal`, `V2`, `V3`, `V4` pass; `V1` fails at `1454.68` without `g1.s2`'s V1 branch).
+      - Held-out unseen (`V5..V9`): **2/5 PASS** (`V6` `2997.54`, `up=0.9939`, `z=0.7389 m`, `504 t` PASS; `V8` `2984.81`, `up=0.9988`, `z=0.7314 m`, `502 t` PASS; `V5/V7/V9` rise to `1.01–1.10 m` and hold `290–394` upright ticks before toppling on lower-friction / positive-pitch landings).
+      - Full machine-readable receipt saved at `experiments/selfos-genesis-v5/cartridges/standup-v1.heldout.json`. This 40% unseen generalization from one open-loop+PD table directly motivates the multi-specialist predictive reflex swarm below.
 - **Measured hardware headroom (`24 CPUs`, `30 GiB RAM`, `RTX 4090 24 GiB`):**
   - Running KVM `board` RSS: **`8 MB`** (`0.0%` RAM) vs 1 Python CPU RoboCasa sim: **`4,337 MB`** (`540×` larger).
   - **200 hot reflexes = `200 × 23 KB = 4.6 MB`** (fits entirely inside CPU L3 cache).
@@ -102,11 +103,12 @@ Conditioning `C_i` on **`cmd_actual`** (not `action_i`) solves the **Shadow Pred
 
 The parent layer (Level 3 or LLM) hands down an **on-the-fly scalar progress potential `V_goal(obs, tracks)`** (e.g., `V = +z + 0.5·upright` for standup, `V = -dist_astar(xy, fridge) + 2·upright` for navigation, `V = +door_angle - dist(r_hand, handle)` for opening a door) plus a soft paging/selection bias `b_i`.
 
-The 500 Hz arbiter computes:
+The 500 Hz arbiter enforces a **hard trust gate** ($C_i(t) \ge \theta_{\text{trust}}$, e.g. $\theta_{\text{trust}} = 0.5$; if no reflex passes, trigger `0/200` collapse escalation) and scores eligible survivors with a **sign-invariant pessimistic lower confidence bound (LCB)**:
 
-$$\text{Score}_i(t) = \underbrace{C_i(t)}_{\text{truthfulness (2 ms bets)}} \times \Big(\underbrace{V_{\text{goal}}(\hat{o}_i^{\text{own}}) - V_{\text{goal}}(o_t)}_{\text{predicted progress on parent's goal}} + \underbrace{b_i}_{\text{parent bias + pick\_me}}\Big)$$
+$$\text{Score}_i(t) = \underbrace{V_{\text{goal}}(\hat{o}_i^{\text{own}}) - V_{\text{goal}}(o_t)}_{\text{predicted progress on parent's goal}} + \underbrace{b_i}_{\text{parent bias + pick\_me}} - \underbrace{\lambda \cdot \big(1 - C_i(t)\big)}_{\text{untruthfulness penalty } (\lambda > 0)}$$
 
-- **Hallucination rejection:** When the robot's shoulder slams a kitchen cabinet, the 190 open-space reflexes see sudden deceleration/torque spikes their free-space `P_i` did not predict → **`C_i → 0` within 2–10 ms**. Regardless of how much fridge progress they promise, `0 × ΔV = 0` silences them immediately.
+- **Why LCB + trust gate instead of multiplicative $C_i \cdot \Delta V_i$:** In a multiplicative rule, when every reflex predicts losing ground ($\Delta V_i < 0$, e.g. mid-fall), multiplying by a tiny $C_i$ makes $-0.1 \times 1.0 = -0.1$ beat $-0.9 \times 1.0 = -0.9$, causing the arbiter to pick the **least trusted** reflex! With the hard gate $C_i \ge \theta_{\text{trust}}$ plus additive penalty $-\lambda(1 - C_i)$, lower truthfulness **strictly penalizes** a reflex regardless of whether $\Delta V_i$ is positive (climbing) or negative (minimizing damage during a fall).
+- **Hallucination rejection:** When the robot's shoulder slams a kitchen cabinet, the 190 open-space reflexes see sudden deceleration/torque spikes their free-space $P_i$ did not predict → **$C_i < \theta_{\text{trust}}$ within 2–10 ms**, immediately gating them out of eligibility regardless of how much fridge progress they promise.
 - **Zero-retraining goal transfer:** The 10 surviving contact-regime reflexes never knew what a "fridge" or "dinner" is. Because #173 ("torso-spin clearance") predicts a 250 ms state that stays upright and nudges around the corner, `V_goal(ô_173^own)` automatically outscores backing away or freezing.
 - **Anti-thrash stability:** Winning reflexes receive a short **commitment dwell** (`~250–500 ms`, respecting MimicDuo's `0.48 s` minimum contact-recovery window) and recently-collapsed reflexes receive short-term inhibition so control does not ping-pong back into the cabinet at 500 Hz.
 

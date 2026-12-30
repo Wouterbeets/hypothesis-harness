@@ -1,0 +1,124 @@
+{
+  "cartridge": "standup-v1",
+  "role": "Unitree G1 500Hz supine-to-stand reflex (Stage 1 Nom+V1..V4, 0-LLM hh+embody)",
+  "minted_at": 1798663061,
+  "source_bytes": 752352,
+  "source_events": 1223,
+  "source_sha256": "70c38b2108f5d368676e87500b8b54e24f3efe22454f4fd9ffa785609500eccb",
+  "kernel": {
+    "name": "selfos",
+    "orig_seq": 229,
+    "bytes": 557
+  },
+  "slots": {
+    "0": {
+      "name": "self.count",
+      "orig_seq": 13,
+      "bytes": 177
+    },
+    "1": {
+      "name": "g1.s2",
+      "orig_seq": 1016,
+      "bytes": 1776
+    },
+    "2": {
+      "name": "self.append",
+      "orig_seq": 38,
+      "bytes": 421
+    },
+    "3": {
+      "name": "forge.hex2",
+      "orig_seq": 40,
+      "bytes": 226
+    },
+    "4": {
+      "name": "g1.cfg",
+      "orig_seq": 1154,
+      "bytes": 192
+    },
+    "5": {
+      "name": "embody.observe",
+      "orig_seq": 66,
+      "bytes": 862
+    },
+    "6": {
+      "name": "embody.choose",
+      "orig_seq": 69,
+      "bytes": 700
+    },
+    "7": {
+      "name": "embody.tick",
+      "orig_seq": 79,
+      "bytes": 832
+    },
+    "8": {
+      "name": "embody.replay",
+      "orig_seq": 81,
+      "bytes": 638
+    },
+    "9": {
+      "name": "self.brief",
+      "orig_seq": 103,
+      "bytes": 667
+    },
+    "10": {
+      "name": "g1.hh2",
+      "orig_seq": 1081,
+      "bytes": 1152
+    },
+    "11": {
+      "name": "hh.stage",
+      "orig_seq": 123,
+      "bytes": 1527
+    },
+    "12": {
+      "name": "hh.run",
+      "orig_seq": 125,
+      "bytes": 1258
+    },
+    "13": {
+      "name": "kern.slots",
+      "orig_seq": 149,
+      "bytes": 290
+    },
+    "14": {
+      "name": "self.append-r",
+      "orig_seq": 165,
+      "bytes": 473
+    },
+    "15": {
+      "name": "kern.note",
+      "orig_seq": 221,
+      "bytes": 610
+    },
+    "16": {
+      "name": "kern.cmd",
+      "orig_seq": 197,
+      "bytes": 2362
+    },
+    "17": {
+      "name": "kern.loop",
+      "orig_seq": 224,
+      "bytes": 307
+    },
+    "18": {
+      "name": "kern.boot",
+      "orig_seq": 228,
+      "bytes": 557
+    },
+    "19": {
+      "name": "g1.up2",
+      "orig_seq": 547,
+      "bytes": 2904
+    }
+  },
+  "abi": {
+    "restore_table": "call 10 1",
+    "run_stage1_all5_zero_wake": "call 10 0x1000000",
+    "status": "call 10 0",
+    "direct_s2_nominal_1500t": "call 1 0x5dc002"
+  },
+  "cartridge_bytes": 22912,
+  "cartridge_events": 22,
+  "cartridge_sha256": "d401503dfc11b1dc3d0982e9920b3452cd7500d966b18f51b487c8315b7a6c5f"
+}

@@ -246,16 +246,25 @@ def serve_isolated_robocasa(listen_sock: str, layout: int, style: int, seed: int
     g_force = (0.0, 0.0, 0.0)
     g_saw_fall_after_ko = False
     g_recovered = False
-    pelvis_bid = None
-    try:
-        m = w.env.sim.model._model
-        for bi in range(m.nbody):
-            nm = m.body(bi).name.lower()
-            if "pelvis" in nm:
-                pelvis_bid = bi
-                break
-    except Exception:
-        pelvis_bid = None
+    active_force = [(0.0, 0.0, 0.0)]
+
+    def _install_shove_hook() -> int:
+        pelvis = int(w.mmap["pelvis_body_id"])
+        orig_settle = w.ctrl._apply_settle_band
+
+        def _apply_settle_and_shove():
+            orig_settle()
+            if not w.ctrl.settling:
+                fx, fy, fz = active_force[0]
+                d = w.env.sim.data._data
+                d.xfrc_applied[pelvis, 0] = fx
+                d.xfrc_applied[pelvis, 1] = fy
+                d.xfrc_applied[pelvis, 2] = fz
+
+        w.ctrl._apply_settle_band = _apply_settle_and_shove
+        return pelvis
+
+    pelvis_bid = _install_shove_hook()
 
     cmd_size = struct.calcsize(CMD_FMT)
     try:
@@ -268,16 +277,12 @@ def serve_isolated_robocasa(listen_sock: str, layout: int, style: int, seed: int
                         break
                     if tag == b"O":
                         shove_hit = False
-                        if gauntlet and pelvis_bid is not None:
-                            d = w.env.sim.data._data
-                            if g_pulse_left > 0:
-                                d.xfrc_applied[pelvis_bid, 0] = g_force[0]
-                                d.xfrc_applied[pelvis_bid, 1] = g_force[1]
-                                d.xfrc_applied[pelvis_bid, 2] = g_force[2]
-                                g_pulse_left -= 1
-                                shove_hit = True
-                            else:
-                                d.xfrc_applied[pelvis_bid, :3] = 0.0
+                        if gauntlet and g_pulse_left > 0:
+                            active_force[0] = g_force
+                            g_pulse_left -= 1
+                            shove_hit = True
+                        else:
+                            active_force[0] = (0.0, 0.0, 0.0)
 
                         st = w.step()
                         st["layout_id"] = layout
@@ -301,19 +306,23 @@ def serve_isolated_robocasa(listen_sock: str, layout: int, style: int, seed: int
                                     g_force = (160.0, 0.0, 0.0)
                                     g_pulse_left = 25
                                     g_cooldown = 250
+                                    print(f"[bridge] gauntlet stage=1 shove={g_force} ticks=25 at ep_t={st.get('ep_t')}", flush=True)
                                 elif g_stage == 1 and g_stand_streak >= 100:
                                     g_stage = 2
                                     g_force = (0.0, 180.0, 0.0)
                                     g_pulse_left = 25
                                     g_cooldown = 250
+                                    print(f"[bridge] gauntlet stage=2 shove={g_force} ticks=25 at ep_t={st.get('ep_t')}", flush=True)
                                 elif g_stage == 2 and g_stand_streak >= 100:
                                     g_stage = 3
                                     g_force = (-420.0, 0.0, 0.0)
                                     g_pulse_left = 40
                                     g_cooldown = 50
+                                    print(f"[bridge] gauntlet stage=3 knockout={g_force} ticks=40 at ep_t={st.get('ep_t')}", flush=True)
                                 elif g_stage == 3 and g_saw_fall_after_ko and g_stand_streak >= 100:
                                     g_stage = 4
                                     g_recovered = True
+                                    print(f"[bridge] gauntlet stage=4 RECOVERED at ep_t={st.get('ep_t')}", flush=True)
                             st["_gauntlet"] = True
                             st["_shove_hit"] = shove_hit
                             st["_recovered"] = g_recovered
@@ -331,6 +340,7 @@ def serve_isolated_robocasa(listen_sock: str, layout: int, style: int, seed: int
                                 break
                             vid = vb[0]
                         w._load_task(w.task_idx)
+                        pelvis_bid = _install_shove_hook()
                         if tag == b"V" and vid > 0:
                             _apply_start_variant(w, seed, vid)
                         gauntlet = (tag == b"G")
@@ -339,10 +349,10 @@ def serve_isolated_robocasa(listen_sock: str, layout: int, style: int, seed: int
                         g_cooldown = 0
                         g_pulse_left = 0
                         g_force = (0.0, 0.0, 0.0)
+                        active_force[0] = (0.0, 0.0, 0.0)
                         g_saw_fall_after_ko = False
                         g_recovered = False
-                        if pelvis_bid is not None:
-                            w.env.sim.data._data.xfrc_applied[pelvis_bid, :6] = 0.0
+                        w.env.sim.data._data.xfrc_applied[pelvis_bid, :6] = 0.0
                         conn.sendall(b"K")
             finally:
                 conn.close()
