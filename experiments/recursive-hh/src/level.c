@@ -108,6 +108,7 @@ void level_reset(Level *l) {
     if (l->child) level_reset(l->child);
     l->e0 = 1; l->driver = l->first; l->held = 1 << 20; l->missrate = 0; l->gain = 0; l->xleft = 0; l->sincewake = 1 << 20; l->ring.n = l->ring.at = 0;
     for (int i = 0; i < l->nr; i++) { l->ein[i] = 0.5f; l->ealt[i] = 1; l->trust[i] = l->r[i]->has_model ? 0.5f : 0; if (!l->c.remember) reflex_forget(l->r[i]); if (l->r[i]->mem) memset(l->r[i]->mem, 0, l->r[i]->memsize); }
+    if (l->wire && !l->c.remember) { free(l->wire); l->wire = NULL; }
     see(l);
 }
 
@@ -140,6 +141,44 @@ static float worth(Level *l, const float *y) {
     for (Level *p = l->parent; p && p->oracle && p->trust[p->oracle] > 0.05f; p = p->parent) { reflex_predict(p->r[p->oracle], x, 1, &a, z); memcpy(x, z, 4 * np); float t = p->trust[p->oracle]; t *= t; s += t * V_of(l->Vin, x, nv); n += t; }
     return s / n;
 }
+
+/* ---- same intent, different body ----
+ * My models say what an action should do. If something between me and the world has changed, the outcomes look as if a
+ * different action had been sent: h * a + o instead of a. Find that h and o by least squares, using my own model's
+ * sensitivity to each action, and where the evidence is strong send the action that arrives as the one I meant. */
+#define ADN 32
+typedef struct { double A[2 * ADN][2 * ADN], b[2 * ADN], s2; float h[ADN], o[ADN], J[ADN][HH_MAXX]; long n; } Wire;
+static void adapt_action(Level *l, float *a) {
+    Wire *w = l->wire; if (!w) return;
+    for (int j = 0; j < l->below->na; j++) if (w->h[j] != 1 || w->o[j]) a[j] = fminf(1, fmaxf(-1, (a[j] - w->o[j]) * w->h[j] / (w->h[j] * w->h[j] + 0.05f)));
+}
+static void adapt_learn(Level *l, const Reflex *m, const Reflex *m2, const float *x, const float *a, const float *y) {
+    int na = l->below->na, np = NP(l->below->nx), D = 2 * na; if (na > ADN) return;
+    Wire *w = l->wire; if (!w) { w = l->wire = calloc(1, sizeof *w); for (int j = 0; j < ADN; j++) w->h[j] = 1; }
+    /* what I believe arrived, and how sensitive the outcome is around it */
+    static __thread float Ab[ADN + 1][HH_MAXA], Y[(ADN + 1) * HH_MAXX], Y2[(ADN + 1) * HH_MAXX], K[ADN][HH_MAXX]; const float *ap[ADN + 1]; const float d = 0.1f; float got[HH_MAXA];
+    for (int j = 0; j < na; j++) got[j] = w->h[j] * a[j] + w->o[j];
+    for (int j = 0; j <= na; j++) { memcpy(Ab[j], got, 4 * na); if (j < na) Ab[j][j] += d; ap[j] = Ab[j]; }
+    reflex_predict(m, x, na + 1, ap, Y); reflex_predict(m2, x, na + 1, ap, Y2);     /* two models, so that one's mistakes about sensitivity do not pass for certainty (instrumental variables) */
+    double F = l->c.amem, u[2 * ADN], ss = 0; float r[HH_MAXX];
+    for (int i = 0; i < np; i++) { r[i] = fminf(20, fmaxf(-20, (y[i] - 0.5f * (Y[na * np + i] + Y2[na * np + i])) / l->sdx[i])); ss += r[i] * r[i]; }
+    for (int j = 0; j < na; j++) for (int i = 0; i < np; i++) w->J[j][i] = (Y[j * np + i] - Y[na * np + i]) / d / l->sdx[i], K[j][i] = (Y2[j * np + i] - Y2[na * np + i]) / d / l->sdx[i];
+    w->s2 += 0.01 * (ss / np - w->s2); w->n++;
+    for (int j = 0; j < na; j++) { double q = 0; for (int i = 0; i < np; i++) q += w->J[j][i] * (r[i]); for (int k = 0; k < na; k++) { double g = 0; for (int i = 0; i < np; i++) g += w->J[j][i] * K[k][i]; u[k] = g; q += g * (got[k] - a[k]); }
+        w->b[j] = F * w->b[j] + q * a[j]; w->b[na + j] = F * w->b[na + j] + q * 0.3;      /* regress on (arrived - a) = (h-1) a + o */
+        for (int k = 0; k < na; k++) { double g = u[k]; w->A[j][k] = F * w->A[j][k] + g * a[j] * a[k]; w->A[j][na + k] = F * w->A[j][na + k] + g * a[j] * 0.3; w->A[na + j][k] = F * w->A[na + j][k] + g * 0.3 * a[k]; w->A[na + j][na + k] = F * w->A[na + j][na + k] + g * 0.09; } }
+    if (w->n % 5 || w->n < 20) return;
+    static __thread double H[2 * ADN][2 * ADN + 1]; double z[2 * ADN];
+    for (int j = 0; j < D; j++) { for (int k = 0; k < D; k++) H[j][k] = w->A[j][k]; H[j][j] += l->c.adapt; H[j][D] = w->b[j]; }
+    for (int j = 0; j < D; j++) for (int k = j + 1; k < D; k++) { double f = H[k][j] / H[j][j]; if (f) for (int i = j; i <= D; i++) H[k][i] -= f * H[j][i]; }
+    for (int j = D - 1; j >= 0; j--) { double v = H[j][D]; for (int k = j + 1; k < D; k++) v -= H[j][k] * z[k]; z[j] = v / H[j][j]; }
+    for (int j = 0; j < na; j++) {
+        double t = z[j] * z[j] * w->A[j][j] / (w->s2 + 1e-6), q = z[na + j] * z[na + j] * w->A[na + j][na + j] / (w->s2 + 1e-6);
+        int on = isfinite(t) && t > l->c.agate * (w->h[j] != 1 ? 0.5 : 1), oo = isfinite(q) && q > l->c.agate * (w->o[j] != 0 ? 0.5 : 1);
+        w->h[j] = on ? fmaxf(-2, fminf(2, 1 + z[j])) : 1; w->o[j] = oo ? fmaxf(-0.5f, fminf(0.5f, 0.3f * z[na + j])) : 0;
+    }
+}
+float level_wire(const Level *l, int j, float *o) { const Wire *w = l->wire; *o = w ? w->o[j] : 0; return w ? w->h[j] : 1; }
 
 /* ---- the loop ---- */
 void level_tick(Level *l) {
@@ -200,6 +239,7 @@ void level_tick(Level *l) {
     if (win != l->driver) { l->switches++; l->held = 0; l->driver = win; }
     l->held++; l->drove[win]++;
     float a[HH_MAXA]; memcpy(a, A[win], 4 * na);
+    if (l->c.adapt > 0 && !b->is_v && J) adapt_action(l, a);
     if (l->explore) wander(l, a);
     memcpy(l->act, a, 4 * na);
 
@@ -229,6 +269,7 @@ void level_tick(Level *l) {
     }
     if (cut && !b->dead(b)) { l->ticks++; l->sincewake++; l->surprised = 1; l->ns_think += el; return; }
     ring_put(&l->ring, x0, b->nx, l->Vin, a, na, y, nv);
+    if (l->c.adapt > 0 && !b->is_v && J) adapt_learn(l, l->r[jud[0]], l->r[jud[J > 1]], x0, a, y);
     /* everyone is graded, against "nothing changes" */
     float k = l->c.fade, e0 = 0, ee = 0, adiff = 0;
     for (int i = 0; i < np; i++) {

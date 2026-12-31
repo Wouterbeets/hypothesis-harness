@@ -122,6 +122,7 @@ typedef struct {
     int audit;                   /* >0 while learning: now and then a random reflex drives for this many ticks */
     int cooldown;                /* ticks between wakes */
     int solo;                    /* >=0: always run this reflex, no arbiter (ablation) */
+    float adapt, amem, agate;    /* adapt: how strongly I believe my actions arrive as sent (0 = do not even check); amem: forgetting; agate: evidence needed to act on a change */
     int quick;                   /* when the driver is fixed, only two judges bet and nobody else thinks */
     int nojudge;                 /* own model judges own proposal (ablation) */
 } Cfg;
@@ -155,6 +156,7 @@ typedef struct Level {
     /* exploration, used only while collecting */
     int explore; Rng rng; float xsig, xhold, xoff[HH_MAXA]; int xleft, xwho; float xmask;
     struct { float *buf; int n, cap, left; float keep; float tag; int mute; } tap;  /* rows kept for learning, in runs of 8 */
+    void *wire;                  /* what I have learned about how my actions really arrive (see level.c) */
     int wake_flag;               /* set when this level's mind is asked for */
     char wake_why[96];
 } Level;
@@ -165,6 +167,7 @@ void level_reset(Level *l);
 void level_look(Level *l);
 void level_tick(Level *l);
 int level_row(const Level *l);
+float level_wire(const Level *l, int j, float *o);
 void level_letter(const Level *l, double tick, FILE *f);          /* what this level's mind is told when it wakes */
 int level_admit(Level *l, const char *path, char *why, int n);    /* load a mind's reflex, test it on the saved window, let it in or not */
 #endif

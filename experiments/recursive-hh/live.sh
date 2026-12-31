@@ -4,7 +4,7 @@ set -e; cd "$(dirname "$0")"; L=$1 O=$2 N=$3; PY=${PY:-/home/user/venv/bin/pytho
 for r in $(seq $4 $5); do
   mkdir -p $D/r$r; ./hh $L live -depth $N -o $D/r$r -seed $((1000+r)) $6 with quick 1 | head -1
   for d in $(seq 0 $((N-1))); do up=; for u in $(seq $((d+1)) $((N-1))); do up="$up $O/l$u"; done; [ -n "$up" ] && up="--up$up"; [ -n "$NOFAR" ] && up=
-    f="$D/l$d.bin"; for q in $(seq $((r-KEEP+1)) $r); do [ -f $D/r$q/l$d.bin ] && f="$f $D/r$q/l$d.bin"; done
+    f=; [ -f $D/l$d.bin ] && f=$D/l$d.bin; for q in $(seq $((r-KEEP+1)) $r); do [ -f $D/r$q/l$d.bin ] && f="$f $D/r$q/l$d.bin"; done
     ( OMP_NUM_THREADS=1 $PY -W ignore train.py $f -o $O.new/l$d --init $O/l$d $up --threads 1 --seed $r $7 > $D/r$r/train$d.log 2>&1 || echo "level $d training failed" ) &
   done; wait
   for d in $(seq 0 $((N-1))); do mkdir -p $O.old/l$d; cp $O/l$d/* $O.old/l$d/; mv $O.new/l$d/*.rfx $O.new/l$d/skill.txt $O/l$d/; done

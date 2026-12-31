@@ -12,12 +12,12 @@
 
 typedef struct { Body *b; int n; Level lv[12]; float root[HH_MAXA]; double tick[12]; } Stack;
 static const Cfg dflt = { .ratio = 8, .far = 1, .judges = 5, .hold = 4, .margin = 0.05f, .fade = 0.1f, .doubt = 0.5f, .local = 0.2f,
-    .misstol = 2.0f, .wakeat = 0.5f, .contrast = 0.5f, .honest = 1, .proof = 1, .alarm = 4, .cooldown = 500, .solo = -1, .nojudge = 0 };
+    .misstol = 2.0f, .wakeat = 0.5f, .contrast = 0.5f, .honest = 1, .proof = 1, .alarm = 4, .adapt = 0, .amem = 0.998f, .agate = 50, .cooldown = 500, .solo = -1, .nojudge = 0 };
 
 static int setkey(Cfg *c, const char *k, float v) {
 #define I(n) if (!strcmp(k, #n)) { c->n = (int)v; return 1; }
 #define F(n) if (!strcmp(k, #n)) { c->n = v; return 1; }
-    I(ratio) I(far) I(judges) I(hold) F(margin) F(fade) F(doubt) F(local) F(misstol) F(wakeat) F(contrast) F(honest) F(proof) I(audit) I(alarm) F(learn) F(plearn) I(remember) I(cooldown) I(solo) I(quick) I(nojudge)
+    I(ratio) I(far) I(judges) I(hold) F(margin) F(fade) F(doubt) F(local) F(misstol) F(wakeat) F(contrast) F(honest) F(proof) I(audit) I(alarm) F(adapt) F(amem) F(agate) F(learn) F(plearn) I(remember) I(cooldown) I(solo) I(quick) I(nojudge)
     return 0;
 }
 
@@ -324,6 +324,7 @@ static void tune(Stack *all, int nt, int c, char **v) {
 }
 
 static void report(Stack *all, int nt) {
+    if (all[0].lv[0].wire) for (int t = 0; t < nt; t++) { Level *q = &all[t].lv[0]; printf("thread %d believes its actions arrive as:", t); for (int j = 0; j < q->below->na; j++) { float o, h = level_wire(q, j, &o); if (h != 1 || o) printf(" %s*%.2f%+.2f", q->below->aname[j], h, o); } printf("\n"); }
     for (int l = all[0].n - 1; l >= 0; l--) {
         long tk = 0, ms = 0, wk = 0, sw = 0, ct = 0; double ns = 0, mx = 0, said = 0, did = 0; int R = all[0].lv[l].nr; long dr[HH_MAXR] = {0};
         for (int t = 0; t < nt; t++) { Level *q = &all[t].lv[l]; tk += q->ticks; ms += q->misses; wk += q->wakes; sw += q->switches; ct += q->cuts; ns += q->ns_think; said += q->said; did += q->did; if (q->ns_max > mx) mx = q->ns_max; for (int i = 0; i < R; i++) dr[i] += q->drove[i]; }
