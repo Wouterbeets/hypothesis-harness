@@ -1,0 +1,36 @@
+onto rest
+#! SLOPE: block lost (-4.9), waiting only for LOST balls lost (-1.9). l4 saw resting balls stay at rest: perhaps only our touch starts them, and then they never stop. Test of the floor: touch NOTHING, walk to the pad and stand. If this is near 0 a minute, every touch costs us on average, and we should only play the pushes that go downhill to the hole.
+g.vel_x += -1 * my.g.vel_x
+g.vel_y += -1 * my.g.vel_y
+g.vel_x += 0.8 * pad_x if pad_d > 0.3
+g.vel_y += 0.7 * pad_y if pad_d > 0.3
+w.vel_x += 0 * height + 1
+w.vel_y += 0 * height + 1
+w.vel_x += 0 * height + -5 if vel_x > 2.5
+w.vel_y += 0 * height + -5 if vel_x > 2.5
+w.vel_x += 0 * height + -5 if vel_x < -2.2
+w.vel_y += 0 * height + -5 if vel_x < -2.2
+w.vel_x += 0 * height + -5 if vel_y > 1.9
+w.vel_y += 0 * height + -5 if vel_y > 1.9
+w.vel_x += 0 * height + -5 if vel_y < -1.9
+w.vel_y += 0 * height + -5 if vel_y < -1.9
+w.vel_x += 0 * height + -5 if lean_x > 0.8
+w.vel_y += 0 * height + -5 if lean_x > 0.8
+w.vel_x += 0 * height + -5 if lean_x < -0.8
+w.vel_y += 0 * height + -5 if lean_x < -0.8
+w.vel_x += 0 * height + -5 if lean_y > 0.8
+w.vel_y += 0 * height + -5 if lean_y > 0.8
+w.vel_x += 0 * height + -5 if lean_y < -0.8
+w.vel_y += 0 * height + -5 if lean_y < -0.8
+w.vel_x += 0 * height + -5 if spin_x > 2
+w.vel_y += 0 * height + -5 if spin_x > 2
+w.vel_x += 0 * height + -5 if spin_x < -2
+w.vel_y += 0 * height + -5 if spin_x < -2
+w.vel_x += 0 * height + -5 if spin_y > 2
+w.vel_y += 0 * height + -5 if spin_y > 2
+w.vel_x += 0 * height + -5 if spin_y < -2
+w.vel_y += 0 * height + -5 if spin_y < -2
+w.vel_x += 0 * height + -5 if step_y < -1.2
+w.vel_y += 0 * height + -5 if step_y < -1.2
+w.vel_x += 0 * height + -5 if height < -0.6
+w.vel_y += 0 * height + -5 if height < -0.6

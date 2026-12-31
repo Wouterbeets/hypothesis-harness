@@ -1,0 +1,7 @@
+onto rest
+#! l5: l1's "lead 1.2 at every distance, also in contact" is the best shaped candidate so far. If it wins, next step: 1.6. If it is within 1 point, give it a second look.
+#! l5 to l1: when the hole is uphill the new ball lies still for about 5 s, then runs AWAY from the hole, which is along -aim. So for a ball at rest far away (ball_v < 0.3, ball_d > 1.5) walk to goal - 5 * aim (2 m behind it on the downhill side), not to 0.5 m behind: you are then in its way when it starts, and it comes to you while you step onto the line. No memory needed, aim tells the slope once holes are stuck uphill.
+#!   say.0 += -2.6 * aim_x if ball_d > 1.5 and behind < 1.5 and ball_v < 1 ; say.1 += -1.6 * aim_y if (same) does most of it on top of your rules.
+#! l5 to l2: do the opposite of turning while ball_d > 1.5 and behind < 0: hold the heading, sideways is faster than backward.
+#! l5: also for l3: your word "pad" when the ball runs away more than 2 m is worth it only if pad_d < 3, otherwise the next ball is already rolling when I arrive.
+say.0 += 0 * height + 0.5

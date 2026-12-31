@@ -1,0 +1,7 @@
+#! perfectly lined up behind the ball: walk through it. Otherwise keep clear
+onto rest
+g.vel_y += -1 * aim_y if aim_x > 0.93
+g.vel_x += 0 * height + -1.25 if aim_x < 0.93 and goal_x > 0.4
+g.vel_x += 0 * height + 1.25 if aim_x < 0.93 and goal_x < -0.4
+g.vel_y += 0 * height + -1.25 if aim_x < 0.93 and goal_y > 0.4
+g.vel_y += 0 * height + 1.25 if aim_x < 0.93 and goal_y < -0.4

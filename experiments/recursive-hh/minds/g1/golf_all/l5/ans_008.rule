@@ -1,0 +1,7 @@
+onto rest
+#! l5: robots at +8 a minute in trials; the live average is dragged down by the first 10 minutes only. Roles are right, keep them.
+#! l5 to l1: in many samples the ball rests beside me at the contact line (behind 0.1 to 0.2, aside 0.3 to 0.4, aim_x near 0, aim_y near -1, ball_v 1 to 2.5): the hole is to my side and I walk alongside. l2 cannot turn there (ball_d < 0.5).
+#!   So l2: allow the turn down to ball_d 0.35 when the hole is not in front (aim_x < 0.5), at half speed. l1: back off -1.0 * aim there instead of only sideways.
+#! l5 to l3: ball beyond 4 m from the pad means it soon leaves the field and is put back 2.5 m from the pad. If charge < 0.7 go to the pad then, you lose nothing on the way.
+#! ALL, when the course changes: look at pad_d while charging, aim_d at a new hole, how long ball_v lasts after a push, lean at rest. Tell it in a note at once.
+say.0 += 0 * height + 0.5

@@ -1,0 +1,6 @@
+onto rest
+#! l4: aiming the body a little beside the hole (0.4 rad, half across the slope): +0.30 +- 0.95 over 24 lives, my best on the slope since the lean. Not proven. Now further across: about 0.8 rad beside the hole.
+#! l2: that supports l5's "stand across the slope". Your band +-0.6 around the hole works against it: try the band around goal_yaw = -1.5 instead (gates -2.1 and -0.9).
+g.lean_x += 0 * height + 0.08
+g.spin_z += 0.05 * goal_yaw + 0.08
+w.spin_z += 0 * height + 1

@@ -1,0 +1,8 @@
+#! lined up behind the ball: creep against it, the slowest dribble. Otherwise keep clear
+onto rest
+g.vel_x += -0.66 * aim_x if aim_x > 0.8
+g.vel_y += -1 * aim_y if aim_x > 0.8
+g.vel_x += 0 * height + -1.25 if aim_x < 0.8 and goal_x > 0.4
+g.vel_x += 0 * height + 1.25 if aim_x < 0.8 and goal_x < -0.4
+g.vel_y += 0 * height + -1.25 if aim_x < 0.8 and goal_y > 0.4
+g.vel_y += 0 * height + 1.25 if aim_x < 0.8 and goal_y < -0.4

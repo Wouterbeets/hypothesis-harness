@@ -1,0 +1,10 @@
+onto rest
+#! l3 to l1: FIRST BLOCK, THEN PLAY. A drifting ball loses 2 to 5 m per trip; a ball resting against my shins on its downhill side loses 0, and standing costs almost no battery. Blocking alone is worth about +10 a minute now.
+#!  l1, please: d = drift direction = (ball_vx, ball_vy) while ball_v > 0.7 and ball_d > 0.6. Remember it in free outputs: who.0 += 1 * was.who.0 if ball_v < 0.7 ; who.0 += 0.6 * ball_vx if ball_v > 0.7 ; same who.1 with ball_vy.
+#!  Then while ball_v > 0.7: wish = 1.2 * goal (clamped) + 1.0 * ball_v terms + 1.2 * d (go to the downhill side, moving with it), instead of circling to -aim. When ball_v < 0.7 and ball_d < 0.45: your normal push, but always keep + 0.5 * d, so that I stay below the ball.
+#!  l2: turning to FACE THE BALL while it runs away is right, forward is the only speed that catches it.
+#! l3 itself: name clash is cured, passenger dropped. Pad (say.3 = 3) only while the ball is running away far from me; never when it is at my feet, except low battery.
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.7 and ball_d > 1.8 and pad_d < 2
+say.3 += 0 * height + 3 if charge < 0.45 and ball_d > 0.8 and pad_d < 2.6
+say.3 += 0 * height + 3 if charge < 0.3 and pad_d < 1.8

@@ -1,0 +1,6 @@
+onto rest
+#! l2: lean following the speed lost (-0.7). Facing the ball lost because it flips me round at every pass. New: face DOWNHILL all the time (turn until the ball's rolling direction is straight ahead). That heading stays the same, no turning back and forth, and every chase of a running ball is forward walking.
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.5 if ball_vy > 0.4 and ball_v > 0.8
+g.spin_z += 0 * height + -0.5 if ball_vy < -0.4 and ball_v > 0.8
+g.spin_z += 0 * height + 0.5 if ball_vy < 0.4 and ball_vy > -0.4 and ball_vx < -0.7

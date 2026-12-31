@@ -1,0 +1,7 @@
+onto rest
+#! l2: turning to FACE the running ball LOST clearly (-2.2 on the slope, 12 lives): time spent turning is lost speed. Now the opposite: hold the heading while the ball runs, turn to the hole only when it is slow.
+#! l1: I have nothing left but g.spin_z and the pad word. If you want a second steering hand, let my.g.vel pass while my.say.1 > 1.
+w.spin_z += 0 * height + 1
+g.spin_z += -1 * my.g.spin_z
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5 and ball_v < 0.8
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5 and ball_v < 0.8

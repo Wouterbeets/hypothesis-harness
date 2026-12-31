@@ -1,0 +1,8 @@
+#! the ball rolls by itself: go to it, press it lightly towards the hole, and hard from its outer side towards the pad
+onto rest
+g.vel_x += -0.2 * aim_x
+g.vel_y += -0.2 * aim_y
+g.vel_x += 0.07 * goal_x
+g.vel_y += 0.07 * goal_y
+g.vel_x += -0.0875 * pad_x * pad_d
+g.vel_y += -0.0875 * pad_y * pad_d

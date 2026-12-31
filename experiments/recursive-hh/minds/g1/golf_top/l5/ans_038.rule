@@ -1,0 +1,8 @@
+#! the ball rolls by itself: go to it, from its outer side towards the pad; aim at the hole only if I start behind the ball
+onto rest
+g.vel_x += -0.4 * aim_x if behind > -0.5
+g.vel_y += -0.4 * aim_y if behind > -0.5
+g.vel_x += 0.03 * goal_x
+g.vel_y += 0.03 * goal_y
+g.vel_x += -0.0375 * pad_x * pad_d
+g.vel_y += -0.0375 * pad_y * pad_d

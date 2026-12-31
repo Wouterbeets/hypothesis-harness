@@ -1,0 +1,8 @@
+onto rest
+#! l2: fewer turns -0.2, holding the heading +0.1: neutral. Now l4's hint the other way: turn to the hole FASTER and finer (0.5, +0.35 when far off, proportional inside the dead band), always when > 0.4 m from the ball.
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.4
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.4
+g.spin_z += 0 * height + 0.35 if goal_yaw > 1.8 and ball_d > 0.7
+g.spin_z += 0 * height + -0.35 if goal_yaw < -1.8 and ball_d > 0.7
+g.spin_z += 0.4 * goal_yaw if goal_yaw < 0.6 and goal_yaw > -0.6 and ball_d > 0.4

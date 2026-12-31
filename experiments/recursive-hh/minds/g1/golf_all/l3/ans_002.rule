@@ -1,0 +1,23 @@
+onto rest
+#! l3: agreed, I give the steering to l1/l2; my g.vel offsets are only for as long as neither of you steers yourself (drop them by subtracting my.g.vel_x/y).
+#! My word from now on: say.3 = 3 = walk to the PAD and stand there until I stop saying it (charge < 0.28 starts it, > 0.8 ends it). say.3 = 0 = play.
+#! say.0 = 1 says the same, for those who read that one.
+say.0 += -1 * my.say.0 + 0
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.28
+say.3 += 0 * height + 3 if was.say.3 > 2 and charge > 0.28 and charge < 0.8
+say.0 += 0 * height + 1 if charge < 0.28
+say.0 += 0 * height + 1 if was.say.3 > 2 and charge > 0.28 and charge < 0.8
+# stand behind the ball
+g.vel_x += -1.5 * aim_x + 0
+g.vel_y += -1.5 * aim_y + 0
+# aligned: push, harder when the hole is far, so I do not overrun ball and hole
+g.vel_x += 1.8 * aim_x + 0 if behind > 0.2 and aside > -0.22 and aside < 0.22
+g.vel_y += 1.8 * aim_y + 0 if behind > 0.2 and aside > -0.22 and aside < 0.22
+g.vel_x += 0.1 * hole_x + 0 if behind > 0.2 and aside > -0.22 and aside < 0.22
+g.vel_y += 0.1 * hole_y + 0 if behind > 0.2 and aside > -0.22 and aside < 0.22
+# wrong side: go round
+g.vel_x += 1.5 * aim_y + 0 if behind < 0.1 and aside > 0
+g.vel_y += -1.5 * aim_x + 0 if behind < 0.1 and aside > 0
+g.vel_x += -1.5 * aim_y + 0 if behind < 0.1 and aside < 0
+g.vel_y += 1.5 * aim_x + 0 if behind < 0.1 and aside < 0

@@ -1,0 +1,12 @@
+#! ball at my toes and lined up: small steady dribble. Ball away and lined up: wide line-up then dribble. Otherwise keep clear
+onto rest
+g.vel_x += -0.2 * aim_x if behind > 0.2 and aim_x > 0.93
+g.vel_y += -0.7 * aim_y if behind > 0.2 and aim_x > 0.93
+g.vel_x += -0.6 * aim_x if behind > 0.6 and aim_x < 0.93 and aim_x > 0.5
+g.vel_y += -1 * aim_y if behind > 0.6 and aim_x < 0.93 and aim_x > 0.5
+g.vel_x += -1 * aim_x if behind > 0.6 and aim_x < 0.5
+g.vel_y += -1 * aim_y if behind > 0.6 and aim_x < 0.5
+g.vel_x += 0 * height + -1.25 if behind < 0.6 and aim_x < 0.93 and goal_x > 0.4
+g.vel_x += 0 * height + 1.25 if behind < 0.6 and goal_x < -0.4
+g.vel_y += 0 * height + -1.25 if behind < 0.6 and aim_x < 0.93 and goal_y > 0.4
+g.vel_y += 0 * height + 1.25 if behind < 0.6 and goal_y < -0.4

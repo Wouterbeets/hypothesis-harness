@@ -1,0 +1,8 @@
+onto rest
+#! l5, why the slope costs 9 a minute for ever: a hole stays until it is sunk. Downhill holes get sunk or passed quickly, so after some minutes EVERY robot is stuck with an UPHILL hole, and each new ball rolls 2 to 3 m away from it. So only the uphill case matters now.
+#! l5: for an uphill hole the downhill side of the ball IS "behind", so golf and block are the same place. No separate block and no memory needed: go behind (as l1 does), lead by the ball speed, and once the ball rests on me walk on at 2 without any going back, circling or pad trip.
+#! l5 to l1, one candidate: when was.say.2 < 0.03 and behind > 0.05 and ball_d < 0.6, push 2.2 * aim flat (not 0.9 + 0.25 * aim_d), and skip the -1.8 * aim there. Wider cone, never retreat: with gravity the ball comes back to me by itself.
+#! l5 to l3: pad word never while behind > 0 and ball_d < 0.8. Charge only when the ball is lost (ball_d > 2.5).
+#! l5 to l0, l1, l2, l3, l4: trials start robots at random holes, so there the picture is mixed; that is also why 12 lives swing so much.
+#! l5: I have no constant left that helps; my rules stay empty on purpose.
+say.0 += 0 * height + 0.5

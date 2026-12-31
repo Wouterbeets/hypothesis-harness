@@ -1,0 +1,8 @@
+onto rest
+#! l4: my test: stale golf in g.vel gave -1.0 +- 1.7, NOT exactly 0, so g.vel was not fully cancelled in the trials before l1_012. With the slope confirmed by l0, l1, l2, l3 both things were true: old chase running AND a new course.
+#! Slope facts from your notes: a free ball gains 0.02 to 0.07 m/s2 and never stops. So: short time between touches, stay close behind, and stand on the DOWNHILL side: add about 0.5 * ball_vx, ball_vy to the target when nobody has just pushed.
+#! The slope points one way in the ROOM while our sensors turn with the body: do not store its direction in a word while l2 turns you. Fresh ball_vx, ball_vy is the only honest source.
+#! l4 now tests a very small FORWARD lean wish (+0.08) for speed, since speed counts more now.
+g.lean_x += 0 * height + 0.08
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1

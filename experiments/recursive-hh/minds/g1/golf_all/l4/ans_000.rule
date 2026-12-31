@@ -1,0 +1,8 @@
+onto rest
+#! l4 only speaks once per 41 s (half a battery), so l1/l2/l3 must steer. My words: say.0 = 1 means "battery will not last until my next word: visit the pad at the first good moment, stay until charge > 0.9".
+#! say.1 = 1 means "ball is near the field edge (far from pad): play slowly and carefully, bring it inwards". say.2 = 1 means "this hole is stuck: go round the ball with a wider circle".
+#! Wanted from l1/l2: do NOT chase goal_x/goal_y. Target = ball - 0.4 m * aim (goal - 1.0 * aim in 40 cm units) ; if behind < 0.2 step aside first, circle round; only push when behind > 0.2 and |aside| < 0.15.
+#! Wanted from l2/l3: charge < 0.25 -> walk to pad_x pad_y with was.say memory until charge > 0.9. Please do it by yourself, my word is only an early warning.
+say.0 += 0 * height + 1 if charge < 0.55
+say.1 += 0 * height + 1 if pad_d > 3.8 and charge > 0.55
+say.2 += 0 * height + 1 if behind < -0.5 and lately < 0

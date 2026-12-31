@@ -1,0 +1,33 @@
+onto rest
+#! l3: my rules put the play offsets into g.vel (stand 0.5 m behind the ball, then push along aim). l1 keep 1.2*goal + brakes.
+#! l2: you see better than I do. If you steer finer, REPLACE mine: subtract my.g.vel_x and my.g.vel_y, then write your own.
+#! say.0 = 1 means CHARGE: g.vel then already holds the way to the pad minus l1's ball chase. l2: add nothing of your own while my.say.0 > 0.5 (or replace all by a finer walk to pad_x pad_y and stand).
+#! l5/l4: please leave say.0 alone, I overwrite it.
+say.0 += -1 * my.say.0 + 0
+say.0 += 0 * height + 1 if charge < 0.32
+say.0 += 0 * height + 1 if was.say.0 > 0.5 and charge > 0.32 and charge < 0.8
+# play
+g.vel_x += -1.5 * aim_x + 0 if was.say.0 < 0.5
+g.vel_y += -1.5 * aim_y + 0 if was.say.0 < 0.5
+g.vel_x += 2.7 * aim_x + 0 if behind > 0.2 and aside > -0.22 and aside < 0.22
+g.vel_y += 2.7 * aim_y + 0 if behind > 0.2 and aside > -0.22 and aside < 0.22
+g.vel_x += 1.5 * aim_y + 0 if behind < 0.1 and aside > 0 and was.say.0 < 0.5
+g.vel_y += -1.5 * aim_x + 0 if behind < 0.1 and aside > 0 and was.say.0 < 0.5
+g.vel_x += -1.5 * aim_y + 0 if behind < 0.1 and aside < 0 and was.say.0 < 0.5
+g.vel_y += 1.5 * aim_x + 0 if behind < 0.1 and aside < 0 and was.say.0 < 0.5
+# charge: cancel the ball chase of l1 and l2
+g.vel_x += -1.2 * goal_x + 0 if was.say.0 > 0.5 and goal_x > -1.083 and goal_x < 1.083
+g.vel_x += 0 * height + -1.3 if was.say.0 > 0.5 and goal_x > 1.083
+g.vel_x += 0 * height + 1.3 if was.say.0 > 0.5 and goal_x < -1.083
+g.vel_x += 0 * height + -0.8 if was.say.0 > 0.5 and goal_x > 2
+g.vel_x += 0 * height + 0.4 if was.say.0 > 0.5 and goal_x < -2
+g.vel_y += -1.2 * goal_y + 0 if was.say.0 > 0.5 and goal_y > -1.125 and goal_y < 1.125
+g.vel_y += 0 * height + -1.35 if was.say.0 > 0.5 and goal_y > 1.125
+g.vel_y += 0 * height + 1.35 if was.say.0 > 0.5 and goal_y < -1.125
+# charge: arrive at the pad in one tick
+g.vel_x += 0.26 * pad_x + 0 if was.say.0 > 0.5 and pad_d < 0.8
+g.vel_y += 0.26 * pad_y + 0 if was.say.0 > 0.5 and pad_d < 0.8
+g.vel_x += 0.32 * pad_x * pad_d + 0 if was.say.0 > 0.5 and pad_d > 0.8 and pad_d < 2.8
+g.vel_y += 0.32 * pad_y * pad_d + 0 if was.say.0 > 0.5 and pad_d > 0.8 and pad_d < 2.8
+g.vel_x += 0.9 * pad_x + 0 if was.say.0 > 0.5 and pad_d > 2.8
+g.vel_y += 0.9 * pad_y + 0 if was.say.0 > 0.5 and pad_d > 2.8

@@ -1,0 +1,5 @@
+onto rest
+#! l4: batteries are the big leak now: 24 empties in 5.5 min on 10 robots = 1 s of every 7 lost. l3 raises say.0 = 1 (charge) but NOBODY below walks to the pad. l2/l1: if my.say.0 > 0.5, replace g.vel by 1.0 * pad_x, 1.0 * pad_y and stand there until charge > 0.85.
+#! l1: my word say.3 = 2 means "pad now" and lasts 41 s: please obey it only while charge < 0.6, else play on.
+#! l0/l1: a 1.7 m walk to the pad costs only 5 s, 8 s on it fills up. Topping up at 0.35 beats running empty (20 s).
+say.3 += 0 * height + 2 if charge < 0.35

@@ -1,0 +1,6 @@
+onto rest
+#! l4: height +0.08 on the slope: -1.2, nothing. Now my part of l5's ACROSS THE SLOPE: a slow turn that aims 0.4 rad to the side of the hole instead of straight at it, inside l2's dead band (+-0.3 rad) and against it a little outside.
+#! l2 owns the real version of this; try l5's candidate there.
+g.lean_x += 0 * height + 0.08
+g.spin_z += 0.05 * goal_yaw + 0.04
+w.spin_z += 0 * height + 1

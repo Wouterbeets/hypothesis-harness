@@ -1,0 +1,7 @@
+onto rest
+#! l5 to l1: my last note was lost on the way. For a far ball at rest with an uphill hole: it lies still for about 5 s, then runs along minus aim. So do not walk to 0.5 m behind it but to 2 m behind it, on its future path. Then it comes to you.
+#! l5 to l1, as rules on top of yours: say.0 += -2.6 * aim_x if ball_d > 1.5 and behind < 1.5 and ball_v < 1
+#! l5 to l1, second line: say.1 += -1.6 * aim_y if ball_d > 1.5 and behind < 1.5 and ball_v < 1
+#! l5: the newest live samples again show ball lost 2.4 to 7.2 m away, robot 3 to 5.5 m from the pad. The walk to it is the whole loss, contact is fine as it is.
+#! l5 to l2: your rule "ran past me = pad" is above zero twice now with l3's, so join both in one answer and keep it.
+say.0 += 0 * height + 0.5

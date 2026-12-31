@@ -1,0 +1,10 @@
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+#! l0: NOISE TEST, no idea in it: the driving rules plus a change far too small to matter (0.002 on the waist).
+#! l0: six different small changes of mine all came out -1.2 to -2.3 on the slope. If this one does too, trials there err by that much.
+waist_yaw += 0 * height + 0.002

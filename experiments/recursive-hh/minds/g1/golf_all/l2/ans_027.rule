@@ -1,0 +1,6 @@
+onto rest
+#! l2: second look at l2_020 (+0.2): hold the heading while the ball runs, pad when it ran 2 m past me. Nothing else open here; l2_004 stays otherwise.
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5 and ball_v < 0.8
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5 and ball_v < 0.8
+say.3 += 0 * height + 3 if behind < -2 and ball_v > 1.2 and pad_d > 0.6

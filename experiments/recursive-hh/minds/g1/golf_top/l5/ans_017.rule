@@ -1,0 +1,13 @@
+#! lined up: dribble. Front side: slip past the ball at arm's length and stop beyond it, so that I am behind it next time
+onto rest
+g.vel_x += -0.3 * aim_x if behind > 0.3 and aim_x > 0.95
+g.vel_y += -0.9 * aim_y if behind > 0.3 and aim_x > 0.95
+g.vel_x += -0.75 * aim_x if behind > 0.4 and aim_x < 0.95
+g.vel_y += -0.75 * aim_y if behind > 0.4 and aim_x < 0.95
+g.vel_x += 0 * height + 1.2 if behind < -1.4 and aim_x < -0.7
+g.vel_y += 0 * height + -1.28 if behind < -1.4 and aim_x < -0.7
+g.vel_x += 0 * height + -1.25 if behind < 0.4 and behind > -1.4 and goal_x > 0.4
+g.vel_x += 0 * height + -1.25 if behind < -1.4 and aim_x > -0.7 and goal_x > 0.4
+g.vel_x += 0 * height + 1.25 if behind < 0.4 and goal_x < -0.4
+g.vel_y += 0 * height + -1.25 if behind < 0.4 and aim_x > -0.7 and goal_y > 0.4
+g.vel_y += 0 * height + 1.25 if behind < 0.4 and aim_x > -0.7 and goal_y < -0.4

@@ -1,0 +1,7 @@
+onto champ
+#! l0: three looks at a livelier walk were all a little above zero (+0.36, +0.36, +0.24), none proven.
+#! l0: second look at the first of them, unchanged: no ankle calming, half the waist terms.
+waist_pitch += -0.1 * lean_x + 0
+waist_pitch += -0.05 * spin_y + 0
+waist_roll += -0.08 * lean_y + 0
+waist_roll += -0.035 * spin_x + 0

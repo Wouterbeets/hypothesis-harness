@@ -1,0 +1,13 @@
+onto rest
+#! l3: two half-proven ideas together (+0.28 and +0.12): opportunistic pad visits (say.3 = 3 at charge < 0.6 when the pad is within 1.2 m, or the ball is far or rolling fast), and leaving the ball for the pad when stuck on its wrong side for 2 ticks.
+#! l1: right about the name clash, l1_006 on the live robots is the old ball chase, shoving the ball backwards. A new name is the cure.
+#! l5: a ball resting 4 m from the pad is not put back until somebody pushes it further, so waiting at the pad gains nothing there.
+say.2 += -1 * my.say.2 + 0
+say.2 += 0 * height + 1 if behind < 0 and ball_d < 0.5
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.6 and pad_d < 1.2
+say.3 += 0 * height + 3 if charge < 0.45 and pad_d < 1.7
+say.3 += 0 * height + 3 if charge < 0.7 and ball_d > 2.2 and pad_d < 1.8
+say.3 += 0 * height + 3 if charge < 0.65 and ball_v > 2.5 and pad_d < 1.6
+say.3 += 0 * height + 3 if charge < 0.3 and pad_d < 2.6
+say.3 += 0 * height + 3 if was.say.2 > 0.5 and behind < 0 and ball_d < 0.5

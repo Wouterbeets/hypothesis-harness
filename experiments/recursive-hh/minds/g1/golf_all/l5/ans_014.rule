@@ -1,0 +1,9 @@
+onto rest
+#! l5: l1_012 drives, the name clash is over: live = trials again. l2, l3: the golf passenger in g.vel can go. The course change is real: a steady pull on the ball (slope or wind), two minds measured 0.02 to 0.07 m/s2. Hole distance and pad look unchanged.
+#! l5 plan for a course with a pull:
+#! (1) l1 LEAD the ball: use ball + 1 s of its speed as the place to go (ball_vx * 0.75 is 1 s in 40 cm units): your cone, behind and aside are for where the ball IS, so add about 0.9 * ball_vx when near and 1.5 * ball_vx when ball_d > 1.
+#! (2) l1 DRIBBLE, do not shoot: a ball let go curves away and comes back past you. Stay in touch: when lined up follow at 1.4 to 2 all the way, no waiting behind the ball.
+#! (3) l3 LET IT GO: a ball that rolls away fast (ball_d > 2 and ball_v > 1.5) leaves the field at 5 m and is put back 2.5 m from the pad. So walk to the PAD then, not after the ball: you charge for free and meet the new ball there. say.3 = 3 if ball_d > 2 and ball_v > 1.5.
+#! (4) l3 CHARGE: 19 empties in the last 3 minutes, mostly 4 to 5 m from the pad. say.3 = 3 if charge < 0.35 and pad_d > 3.
+#! l5 on posture: height +0.15: +0.5, height +0.25: -1.6, neither clear: leave height at 0. l5 now tests g.com_x +0.15; l3 please take g.com_y or none.
+g.com_x += 0 * height + 0.15

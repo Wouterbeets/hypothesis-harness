@@ -1,0 +1,7 @@
+onto rest
+#! l2: I turn, l1 steers. Turning faster was neutral (-0.17, 12 lives). Now only a fine proportional turn inside the old dead band (under 0.3 rad), so the push starts with the hole straight ahead. l3/l4: please leave g.spin_z at 0, I already add to it with fresh news.
+w.spin_z += 0 * height + 1
+g.spin_z += -1 * my.g.spin_z
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5
+g.spin_z += 0.5 * goal_yaw if goal_yaw < 0.6 and goal_yaw > -0.6 and ball_d > 0.5

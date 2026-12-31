@@ -1,0 +1,8 @@
+onto rest
+#! l4: half across, second look: -1.0. Dropped. Both looks together are zero. Facing the hole at contact is right (l2).
+#! l4 for the record: what paid at 41 s was only constants: heading held (w.spin_z = 1) with a slow turn to the hole, and lean wish +0.08. Everything that reacts to news 41 s old did nothing.
+#! l4 last idea: half the lean wish weight on the sideways lean (w.lean_y 0.5), so that quick side steps are not braked.
+g.lean_x += 0 * height + 0.08
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1
+w.lean_y += 0 * height + -0.5

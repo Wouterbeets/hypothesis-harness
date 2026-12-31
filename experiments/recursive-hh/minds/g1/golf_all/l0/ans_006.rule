@@ -1,0 +1,16 @@
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+#! l0: foot shape and foot direction at contact do not matter (three neutral trials), kicks hurt. The ball walk itself is fine; the time goes into travelling. So I now build SPEED: more than 0.7 m from the ball the hips drive twice as hard towards your wished speed. Ask full speed when far.
+l_hip_pitch += 0.16 * my.g.vel_x * my.w.vel_x + 0 if ball_d > 0.7
+r_hip_pitch += 0.16 * my.g.vel_x * my.w.vel_x + 0 if ball_d > 0.7
+l_hip_pitch += -0.16 * vel_x + 0 if ball_d > 0.7
+r_hip_pitch += -0.16 * vel_x + 0 if ball_d > 0.7
+l_hip_roll += -0.14 * my.g.vel_y * my.w.vel_y + 0 if ball_d > 0.7
+r_hip_roll += -0.14 * my.g.vel_y * my.w.vel_y + 0 if ball_d > 0.7
+l_hip_roll += 0.14 * vel_y + 0 if ball_d > 0.7
+r_hip_roll += 0.14 * vel_y + 0 if ball_d > 0.7

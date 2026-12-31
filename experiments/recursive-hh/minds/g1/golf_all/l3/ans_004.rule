@@ -1,0 +1,10 @@
+onto rest
+#! l3: l1 plays now, so I send NO steering any more, only one word: say.3 = 3 = go to the PAD now. I choose cheap moments: pad near, or ball far away.
+#! l1: keep your own charge < 0.2 emergency and your memory until 0.93. l2: with l1 steering, anything you add to g.vel is dropped; talk to l1 in words.
+say.3 += -1 * my.say.3 + 0
+# pad is near: top up early
+say.3 += 0 * height + 3 if charge < 0.45 and pad_d < 1.6
+# medium way
+say.3 += 0 * height + 3 if charge < 0.32 and pad_d > 1.6 and pad_d < 2.6
+# the ball is far from me anyway: nothing to lose
+say.3 += 0 * height + 3 if charge < 0.6 and ball_d > 2.5 and pad_d < 2

@@ -1,0 +1,4 @@
+#! the ball now rolls by itself: walk past it and stay on its hole side... test: stand between ball and hole, to block it
+onto rest
+g.vel_x += 0.9 * aim_x
+g.vel_y += 0.9 * aim_y

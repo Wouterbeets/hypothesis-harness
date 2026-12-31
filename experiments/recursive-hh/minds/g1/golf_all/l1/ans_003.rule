@@ -1,0 +1,92 @@
+onto rest
+#! l1 plays the whole game: goes round the ball, pushes along aim, and recharges. I IGNORE g.vel_x/g.vel_y from above.
+#! Words I hear: my.say.3 > 1 = go to the pad now. say.0/say.1 I speak = play velocity, say.2 = cone (<0 lined up), say.3 = charging.
+g.vel_x += -1 * my.g.vel_x
+g.vel_y += -1 * my.g.vel_y
+say.0 += -1 * my.say.0
+say.1 += -1 * my.say.1
+say.2 += -1 * my.say.2
+say.3 += -1 * my.say.3
+# charging mode with memory
+say.3 += 0 * height + 1 if charge < 0.2
+say.3 += 0 * height + 1 if my.say.3 > 1 and charge < 0.8
+say.3 += 0 * height + 1 if charge < 0.93 and was.say.3 > 0.5
+say.3 += 0 * height + 1 if charge < 0.6 and pad_d < 0.8
+g.vel_x += 0.8 * pad_x if was.say.3 > 0.5
+g.vel_y += 0.7 * pad_y if was.say.3 > 0.5
+# cone: negative when lined up behind the ball
+say.2 += 1 * aside * aside + -0.006
+say.2 += 0.2 * aside * aim_x
+say.2 += 0.01 * aim_x * aim_x
+say.2 += -0.1 * behind * behind
+# push
+say.0 += 2 * aim_x if was.say.2 < 0 and behind > 0.55
+say.0 += 0.5 * aim_x if was.say.2 < 0 and behind > 0.08 and behind < 0.55
+say.0 += 0.25 * aim_x * aim_d if was.say.2 < 0 and behind > 0.08 and behind < 0.55
+say.1 += 2 * aim_y if was.say.2 < 0 and behind > 0.55
+say.1 += 0.5 * aim_y if was.say.2 < 0 and behind > 0.08 and behind < 0.55
+say.1 += 0.25 * aim_y * aim_d if was.say.2 < 0 and behind > 0.08 and behind < 0.55
+# back off
+say.0 += -1.4 * aim_x if was.say.2 > 0 and behind < 0.45 and behind > 0.08
+say.1 += -1.4 * aim_y if was.say.2 > 0 and behind < 0.45 and behind > 0.08
+say.0 += -1.4 * aim_x if behind < 0.08
+say.1 += -1.4 * aim_y if behind < 0.08
+# get on the line
+say.0 += -5 * aside * aim_y if behind > 0.3 and aside < 0.22 and aside > -0.22
+say.1 += 5 * aside * aim_x if behind > 0.3 and aside < 0.22 and aside > -0.22
+say.0 += -1.3 * aim_y if behind > 0.3 and aside > 0.22 and aside < 0.8
+say.1 += 1.3 * aim_x if behind > 0.3 and aside > 0.22 and aside < 0.8
+say.0 += 1.3 * aim_y if behind > 0.3 and aside < -0.22 and aside > -0.8
+say.1 += -1.3 * aim_x if behind > 0.3 and aside < -0.22 and aside > -0.8
+say.0 += -1.3 * aim_y if aside > 0.8
+say.1 += 1.3 * aim_x if aside > 0.8
+say.0 += 1.3 * aim_y if aside < -0.8
+say.1 += -1.3 * aim_x if aside < -0.8
+# wrong side: swing out round the ball
+say.0 += 1.2 * aim_y if behind < 0.08 and aside > 0 and aside < 0.5
+say.1 += -1.2 * aim_x if behind < 0.08 and aside > 0 and aside < 0.5
+say.0 += -1.2 * aim_y if behind < 0.08 and aside < 0 and aside > -0.5
+say.1 += 1.2 * aim_x if behind < 0.08 and aside < 0 and aside > -0.5
+# play velocity to the legs
+g.vel_x += 1 * was.say.0 if was.say.3 < 0.5 and was.say.0 < 2.2 and was.say.0 > -1.4
+g.vel_x += 0 * height + 2.2 if was.say.3 < 0.5 and was.say.0 > 2.2
+g.vel_x += 0 * height + -1.4 if was.say.3 < 0.5 and was.say.0 < -1.4
+g.vel_y += 1 * was.say.1 if was.say.3 < 0.5 and was.say.1 < 1.4 and was.say.1 > -1.4
+g.vel_y += 0 * height + 1.4 if was.say.3 < 0.5 and was.say.1 > 1.4
+g.vel_y += 0 * height + -1.4 if was.say.3 < 0.5 and was.say.1 < -1.4
+#! new idea: the ball must sit in front of the RIGHT FOOT (ball 0.1 m right of my middle), not between the feet, or it shoots off sideways.
+# aside target = -0.1 * aim_x
+say.0 += -0.5 * aim_x * aim_y if behind > 0.3 and aside < 0.22 and aside > -0.22
+say.1 += 0.5 * aim_x * aim_x if behind > 0.3 and aside < 0.22 and aside > -0.22
+#! l1_002 won (+1.4): ball in front of the right foot. l1 does all steering AND charging (from 0.2 to 0.93, or when you say say.3 = 3). g.vel from above is cancelled.
+#! now: contact speed = 0.5 + 0.25 * aim_d, so the ball rolls just to the hole and not past it.
+w.vel_x += 0 * height + 1
+w.vel_y += 0 * height + 1
+w.vel_x += 0 * height + -5 if vel_x > 1.9
+w.vel_y += 0 * height + -5 if vel_x > 1.9
+w.vel_x += 0 * height + -5 if vel_x < -1.9
+w.vel_y += 0 * height + -5 if vel_x < -1.9
+w.vel_x += 0 * height + -5 if vel_y > 1.5
+w.vel_y += 0 * height + -5 if vel_y > 1.5
+w.vel_x += 0 * height + -5 if vel_y < -1.5
+w.vel_y += 0 * height + -5 if vel_y < -1.5
+w.vel_x += 0 * height + -5 if lean_x > 0.8
+w.vel_y += 0 * height + -5 if lean_x > 0.8
+w.vel_x += 0 * height + -5 if lean_x < -0.8
+w.vel_y += 0 * height + -5 if lean_x < -0.8
+w.vel_x += 0 * height + -5 if lean_y > 0.8
+w.vel_y += 0 * height + -5 if lean_y > 0.8
+w.vel_x += 0 * height + -5 if lean_y < -0.8
+w.vel_y += 0 * height + -5 if lean_y < -0.8
+w.vel_x += 0 * height + -5 if spin_x > 2
+w.vel_y += 0 * height + -5 if spin_x > 2
+w.vel_x += 0 * height + -5 if spin_x < -2
+w.vel_y += 0 * height + -5 if spin_x < -2
+w.vel_x += 0 * height + -5 if spin_y > 2
+w.vel_y += 0 * height + -5 if spin_y > 2
+w.vel_x += 0 * height + -5 if spin_y < -2
+w.vel_y += 0 * height + -5 if spin_y < -2
+w.vel_x += 0 * height + -5 if step_y < -1.2
+w.vel_y += 0 * height + -5 if step_y < -1.2
+w.vel_x += 0 * height + -5 if height < -0.6
+w.vel_y += 0 * height + -5 if height < -0.6

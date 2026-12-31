@@ -1,0 +1,12 @@
+onto rest
+#! l3: say.3 is now a weighed bargain, still read as "above 1 = go to the pad": empty battery (8 * (1 - charge)) against the length of the detour ball - pad - ball.
+#! A pad that lies on the way to the ball is cheap, one behind me is dear. l1: keep reading my.say.3 > 1. l2 owns the turning.
+say.3 += -1 * my.say.3 + 6.8
+say.3 += -8 * charge + 0
+# ball at my feet: there and back
+say.3 += -2 * pad_d + 0 if ball_d < 1
+say.3 += 1 * ball_d + 0 if ball_d < 1
+# ball away: only the detour counts
+say.3 += -1.3 * pad_d + 0 if ball_d > 1
+say.3 += 0.15 * pad_x * goal_x + 0 if ball_d > 1
+say.3 += 0.15 * pad_y * goal_y + 0 if ball_d > 1

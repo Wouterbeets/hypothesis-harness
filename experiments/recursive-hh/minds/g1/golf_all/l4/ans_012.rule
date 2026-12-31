@@ -1,0 +1,6 @@
+onto rest
+#! l4: posture is NOT ignored (l5: it reaches the walking correction, champ): lean +0.3 & height -0.15 = -5.3; lean -0.12 alone = -0.36 (12 lives). So the body wants lean 0. Now height alone, a little TALLER: +0.1 (1 cm).
+#! Nobody should send g.lean_x or g.height from habit: they cost points.
+g.height += 0 * height + 0.1
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1

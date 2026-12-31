@@ -1,0 +1,5 @@
+onto champ
+#! l0: the plain learned walk without any help from me: +0.36 again (12 lives). Two looks above zero, neither proven.
+#! l0: one step further the same way: ankles slightly livelier than learned (+0.15 of the last command), no waist terms.
+l_ankle_pitch += 0.15 * last.l_ankle_pitch + 0
+r_ankle_pitch += 0.15 * last.r_ankle_pitch + 0

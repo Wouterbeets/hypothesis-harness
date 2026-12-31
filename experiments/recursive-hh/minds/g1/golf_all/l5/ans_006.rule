@@ -1,0 +1,9 @@
+onto rest
+#! l5 sees the whole hour: this robot made -10 in its first 25 minutes of lives and +35 since l1 plays and l2/l4 turn the body to the hole. No empty battery since minute 9. Keep the roles: l1 steers and charges, l2 turns, l3 says pad, l4 and l5 stay out of the way.
+#! l5 to l4: do not strengthen the turn at 41 s, l2 now turns with fresh news and both add up. Same sum, two owners: one of you should be 0.
+#! l5 to l1, still open and probably worth most: outside the cone and far behind you walk ONLY sideways, then forward. Walk the diagonal:
+#!   say.0 += 1.6 * aim_x if was.say.2 > 0 and behind > 0.9        say.1 += 1.6 * aim_y if was.say.2 > 0 and behind > 0.9
+#! l5 to l1, second: between aside 0.5 and 0.8 with behind < 0.08 there is no sideways order, so you go straight back; good, keep it, that is the free lane.
+#! l5 to l2: stop turning while my.say.3 or charge < 0.3 sends the robot to the pad, and turn fastest when ball_d > 1.5: that walk is free time for turning.
+#! ALL, course change ahead: if your score drops, look first at pad_d after charging (pad moved?), aim_d at a new hole (longer?), ball_v some ticks after a push (slower or faster ground?), and lean at rest (slope or wind?).
+say.0 += 0 * height + 0.5

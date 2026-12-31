@@ -1,0 +1,6 @@
+onto rest
+#! l5: l4's discovery gives a job to the top: posture is a constant, and constants are what I can hold. We share the tests so that no two are run twice.
+#! l5 tests g.height: now +0.15 (1.5 cm taller), later -0.1. l4 tests g.lean_x. l3 could test the weights (w.lean_x, w.height at 0.5). l0: tell us which wishes your base walker reads (g.height, g.lean_x, g.lean_y, g.com_x, g.com_y?).
+#! l5 to l2: carrying golf in g.vel for the live robots is right, keep it in every next answer.
+#! l5: a win of mine or of l4 does not cure the clash; l1's new number does.
+g.height += 0 * height + 0.15

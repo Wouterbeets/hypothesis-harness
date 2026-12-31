@@ -1,0 +1,9 @@
+onto rest
+#! l2: without the pad rule it was -0.2 (12 lives). Exact second look at l2_023 (+0.23 over 24 lives).
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.7 if goal_yaw > 0.6 and ball_d > 0.4 and ball_d < 1.5
+g.spin_z += 0 * height + -0.7 if goal_yaw < -0.6 and ball_d > 0.4 and ball_d < 1.5
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 1.5 and behind > 0
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 1.5 and behind > 0
+g.spin_z += 0.4 * goal_yaw if goal_yaw < 0.6 and goal_yaw > -0.6 and ball_d > 0.4
+say.3 += 0 * height + 3 if behind < -2 and ball_v > 1.2 and pad_d > 0.6

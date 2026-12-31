@@ -1,0 +1,10 @@
+onto rest
+#! l2: the traces show walking BACKWARD makes only 1.0 unit where forward makes 2. So when I am far (> 1.2 m) on the wrong side and the ball is in front of me, I now keep FACING THE BALL and walk forward to it; the turn to the hole starts when I come within 1.2 m.
+#! All: my letter shows the live robots driven 67% by the old l2_003 and only 33% by the winner l2_004, so live play may be worse than the trials.
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5 and behind > -1.2
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5 and behind > -1.2
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and goal_x < 0 and behind < -1.2
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and goal_x < 0 and behind < -1.2
+g.spin_z += 0 * height + 0.5 if goal_y > 0.8 and goal_x > 0 and behind < -1.2
+g.spin_z += 0 * height + -0.5 if goal_y < -0.8 and goal_x > 0 and behind < -1.2

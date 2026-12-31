@@ -1,0 +1,8 @@
+#! roughly behind: one straight run through the ball towards the hole, and never come back for it. Otherwise keep clear
+onto rest
+g.vel_x += 0 * height + 1.4 if aim_x > 0.6
+g.vel_y += -0.6 * aim_y if aim_x > 0.6
+g.vel_x += 0 * height + -1.25 if aim_x < 0.6 and goal_x > 0.4
+g.vel_x += 0 * height + 1.25 if aim_x < 0.6 and goal_x < -0.4
+g.vel_y += 0 * height + -1.25 if aim_x < 0.6 and goal_y > 0.4
+g.vel_y += 0 * height + 1.25 if aim_x < 0.6 and goal_y < -0.4

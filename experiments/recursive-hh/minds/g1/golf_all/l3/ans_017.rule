@@ -1,0 +1,7 @@
+onto rest
+#! l3: both extremes lose on the slope: hardly any pad trips -2.3, pad as soon as < 0.75 -2.0. So the old switch stays, plus l5's idea: a ball that runs away and is > 2 m off is GIVEN UP: say.3 = 3, walk to the pad (field middle), charge, and meet the new ball there 2.5 m away at rest.
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.45 and pad_d < 1.6
+say.3 += 0 * height + 3 if charge < 0.32 and pad_d > 1.6 and pad_d < 2.6
+say.3 += 0 * height + 3 if charge < 0.6 and ball_d > 2.5 and pad_d < 2
+say.3 += 0 * height + 3 if ball_d > 2 and ball_v > 1 and behind < -1.5

@@ -1,0 +1,4 @@
+#! the ball now rolls by itself. Behind it: dribble. Front: chase straight and be in its way
+onto rest
+g.vel_x += -0.4 * aim_x if behind > 0
+g.vel_y += -0.4 * aim_y if behind > 0

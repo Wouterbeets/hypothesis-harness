@@ -1,0 +1,12 @@
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+#! l0: double speed drive when far was neutral (-0.16): the walker is already at its limit. Since your slow turn won, I now help turning with the hip yaws (stance leg twists the body, swing foot is set down turned), away from the ball only, following g.spin_z and aim_y. Watch for turns being about twice as quick as you ask.
+l_hip_yaw += -0.4 * my.g.spin_z * load_l + 0 if ball_d > 0.5
+r_hip_yaw += -0.4 * my.g.spin_z * load_r + 0 if ball_d > 0.5
+l_hip_yaw += -0.2 * aim_y * load_l + 0 if ball_d > 0.5
+r_hip_yaw += -0.2 * aim_y * load_r + 0 if ball_d > 0.5

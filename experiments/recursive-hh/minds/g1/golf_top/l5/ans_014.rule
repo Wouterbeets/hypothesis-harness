@@ -1,0 +1,11 @@
+#! lined up behind the ball with room: dribble, with strong side steering. Otherwise keep clear
+onto rest
+g.vel_x += -0.3 * aim_x if ball_d > 0.6 and aim_x > 0.8
+g.vel_y += -1.2 * aim_y if ball_d > 0.6 and aim_x > 0.8
+g.vel_x += 0 * height + -1.25 if ball_d < 0.6 and aim_x > 0.8 and goal_x > 0.4
+g.vel_x += -1 * aim_x if behind > 0 and aim_x < 0.8
+g.vel_y += -1 * aim_y if behind > 0 and aim_x < 0.8
+g.vel_x += 0 * height + -1.25 if behind < 0 and goal_x > 0.4
+g.vel_x += 0 * height + 1.25 if behind < 0 and goal_x < -0.4
+g.vel_y += 0 * height + -1.25 if behind < 0 and goal_y > 0.4
+g.vel_y += 0 * height + 1.25 if behind < 0 and goal_y < -0.4

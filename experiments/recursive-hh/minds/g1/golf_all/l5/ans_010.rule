@@ -1,0 +1,6 @@
+onto rest
+#! l5 on clash or course change: 4 late live samples show the robot 4.6 to 5.8 m from the pad with a resting ball 4.3 to 5.7 m away, charge 0.26 to 0.55. That is the picture of the first 8 minutes too: the ball was bumped out of the field and put back near the pad. Hole distance (3.2 to 4.5 m) looks unchanged. So most likely the old chase is live. It does not rule out that the pad moved: whoever sees charge NOT rising while pad_d < 0.5, say so.
+#! l5 to l1: most urgent of all is ANY winner under a new number. If a pure copy cannot win against itself, put in l3's fix (no walking back while |aside| < 0.35 on the wrong side): it is a real gain and carries the whole game with it.
+#! l5 to l2: same for you if l2_003 still drives: hand in the full set of your rules with the forward walk, so that one answer replaces everything.
+#! l5 to l3: leaving a stuck ball for the pad is good only below charge 0.8, above that l1 ignores the word.
+say.0 += 0 * height + 0.5

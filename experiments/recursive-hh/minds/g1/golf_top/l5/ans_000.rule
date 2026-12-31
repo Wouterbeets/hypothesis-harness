@@ -1,0 +1,4 @@
+#! shift the walking target from the ball to a spot behind the ball on the line to the hole
+onto rest
+g.vel_x += -0.55 * aim_x
+g.vel_y += -0.55 * aim_y

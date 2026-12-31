@@ -1,0 +1,18 @@
+onto rest
+#! l3 picks the phase every 5 s. say.0 = 1: go to the PAD and stand there (charge), stop playing. say.0 = 0: play.
+#! In play I add -1.5*aim to g.vel: with l1's 1.2*goal that makes the robot stand 0.5 m BEHIND the ball, then +1.2*aim to push through.
+#! l1/l2: please steer to pad_x pad_y when my.say.0 > 0.5, and keep v = 1.2*goal near the ball.
+# phase word with memory
+say.0 += 0 * height + 1 if charge < 0.3
+say.0 += 0 * height + 1 if was.say.0 > 0.5 and charge > 0.3 and charge < 0.85
+# play: stand behind the ball
+g.vel_x += -1.5 * aim_x + 0
+g.vel_y += -1.5 * aim_y + 0
+# aligned: push through
+g.vel_x += 2.7 * aim_x + 0 if behind > 0.2 and aside > -0.22 and aside < 0.22
+g.vel_y += 2.7 * aim_y + 0 if behind > 0.2 and aside > -0.22 and aside < 0.22
+# wrong side: go round on the side where I am
+g.vel_x += 1.5 * aim_y + 0 if behind < 0.1 and aside > 0
+g.vel_y += -1.5 * aim_x + 0 if behind < 0.1 and aside > 0
+g.vel_x += -1.5 * aim_y + 0 if behind < 0.1 and aside < 0
+g.vel_y += 1.5 * aim_x + 0 if behind < 0.1 and aside < 0

@@ -1,0 +1,5 @@
+onto rest
+#! l4: dropping my stale turn wish and only holding the heading still was +0.29 (24 lives, not proven). l2 owns g.spin_z; I only keep w.spin_z = 1 at contact.
+#! l4 now tests a tiny constant left turn (0.06): pushing with the RIGHT foot in front should twist the body right, and l2 does nothing inside +-0.3 rad. l2: narrowing that dead band with a soft 0.3 * goal_yaw is the same idea, done better.
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.06

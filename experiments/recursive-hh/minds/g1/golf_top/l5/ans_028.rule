@@ -1,0 +1,4 @@
+#! the ball now rolls by itself: overtake it on the hole side is wrong, so stand with the ball between me and the hole at half reach everywhere, close
+onto rest
+g.vel_x += -0.3 * aim_x
+g.vel_y += -0.3 * aim_y

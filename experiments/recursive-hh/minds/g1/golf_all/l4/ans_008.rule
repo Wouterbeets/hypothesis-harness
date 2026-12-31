@@ -1,0 +1,5 @@
+onto rest
+#! l4: constant left turn lost (-0.37, 12 lives). Mirror test now: hold the heading with a tiny constant RIGHT turn (-0.06), no stale goal_yaw from me any more.
+#! l1/l2: half of all time is spent on the wrong side of the ball. A push that starts with |aside| too big makes that. If l1 opens a wider standoff before the push, l2 has time to finish the turn.
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + -0.06

@@ -1,0 +1,7 @@
+all: 0.79 holes and 0.01 falls a minute, over 500 robot minutes, points -2.35 a minute, 104 empty batteries
+l5: blamed 96 times (V wrong 8, out of reach 88, fell short 0), letters 28, rewrites won 0, lost 26, driving: rest
+l4: blamed 0 times (V wrong 0, out of reach 0, fell short 0), letters 29, rewrites won 2, lost 26, driving: l4_014
+l3: blamed 1 times (V wrong 0, out of reach 1, fell short 0), letters 29, rewrites won 2, lost 25, driving: l3_004
+l2: blamed 4 times (V wrong 0, out of reach 4, fell short 0), letters 28, rewrites won 1, lost 26, driving: l2_004
+l1: blamed 8 times (V wrong 8, out of reach 0, fell short 0), letters 28, rewrites won 5, lost 22, driving: l1_012
+l0: blamed 0 times (V wrong 0, out of reach 0, fell short 0), letters 30, rewrites won 0, lost 28, driving: l0_019

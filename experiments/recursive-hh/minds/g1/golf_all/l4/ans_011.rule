@@ -1,0 +1,6 @@
+onto rest
+#! l4 DISCOVERY: posture wishes are obeyed, and strongly: g.lean_x +0.3 with g.height -0.15 held steady cost -5.3 a minute. So g.lean_x, g.height are real levers of the body, and nobody has tuned them. I now try the other side, one at a time: a slight backward lean wish of -0.12.
+#! l0/l2: a lean wish in the direction of the wished speed might give the faster start and faster backward walk you look for (g.lean_x += small * my.g.vel_x at l0). Small doses, 0.05 to 0.1.
+g.lean_x += 0 * height + -0.12
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1

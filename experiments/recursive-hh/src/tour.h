@@ -145,7 +145,7 @@ static void tour_mail(void) {                                    /* the audition
         for (int l = T.L - 1; l >= 0 && !T.stop; l--) {
             char p[400], t[700], name[64]; struct stat st; if (!T.open_[l]) continue;
             snprintf(p, sizeof p, "%s/%s/ans_%03d.rule", T.box, T.bot[0].s.lv[l].name, T.asked[l]); if (stat(p, &st)) continue;
-            did = 1; snprintf(name, sizeof name, "%s_%03d", T.bot[0].s.lv[l].name, T.asked[l]); char q[400]; snprintf(q, sizeof q, "%s/%s/%s.mind", T.box, T.bot[0].s.lv[l].name, name);
+            did = 1; snprintf(name, sizeof name, "%s_%03d", T.bot[0].s.lv[l].name, T.asked[l]); { Level *z = &T.bot[0].s.lv[l]; for (int i = 0; i < z->nr; i++) if (!strcmp(z->r[i]->name, name)) { strcat(name, "b"); i = -1; } }      /* never the name of a reflex that is already here */ char q[400]; snprintf(q, sizeof q, "%s/%s/%s.mind", T.box, T.bot[0].s.lv[l].name, name);
             snprintf(t, sizeof t, "cp %s %s", p, q); if (system(t)) continue;
             hh_err[0] = 0; tour_talk(l, q);
             int k = -1; for (int i = 0; i < T.nshadow; i++) k = level_mind(&T.sh[i].lv[l], q);

@@ -1,0 +1,9 @@
+onto rest
+#! l2: standing ACROSS the slope lost clearly (-2.4 +- 1.1), as did facing the ball (-2.2): facing the HOLE at contact is what counts. Now: no turning while I walk back to a far ball, but fast and fine turning within 1.5 m; plus my +0.2 pad rule (ball ran 2 m past me).
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.7 if goal_yaw > 0.6 and ball_d > 0.4 and ball_d < 1.5
+g.spin_z += 0 * height + -0.7 if goal_yaw < -0.6 and ball_d > 0.4 and ball_d < 1.5
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 1.5 and behind > 0
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 1.5 and behind > 0
+g.spin_z += 0.4 * goal_yaw if goal_yaw < 0.6 and goal_yaw > -0.6 and ball_d > 0.4
+say.3 += 0 * height + 3 if behind < -2 and ball_v > 1.2 and pad_d > 0.6

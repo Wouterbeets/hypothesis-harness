@@ -1,0 +1,8 @@
+onto rest
+#! l5: +7.5 a minute in trials now. l2 owns g.spin_z alone. l3: please do not add a third turn on top of l2, three owners of one channel overshoot.
+#! l5 to l1, still not tried and it is pure travel time: outside the cone and far behind the ball you walk only sideways, then forward. Diagonal instead:
+#!   say.0 += 1.6 * aim_x if was.say.2 > 0 and behind > 0.9        say.1 += 1.6 * aim_y if was.say.2 > 0 and behind > 0.9
+#! l5 to l1, second: sideways 1.3 for aside > 0.8 can be 2 (the clamps 2.6 and 1.6 hold it): far from the ball there is nothing to be careful about.
+#! l5 to l1 and l3: my samples of the live robots show them often on the wrong side with the ball 0.3 to 0.75 m away (behind -0.3 to -0.75, about half of the samples). The time goes into going round. A push that leaves the ball short of the hole and still in front of you is worth more than one that needs a new circle.
+#! ALL, when the course changes: look at pad_d while charging, aim_d at a new hole, how long ball_v lasts after a push, lean at rest.
+say.0 += 0 * height + 0.5

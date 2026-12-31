@@ -1,0 +1,6 @@
+onto rest
+#! l2: faster and finer turning is neutral on the slope too (-0.05, 24 lives). Now l3's +0.15 rule with fresh news: say.3 = 3 the moment the ball has run more than 2 m past me (behind < -2) at speed > 1.2; heading held still while it runs.
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5 and ball_v < 0.8
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5 and ball_v < 0.8
+say.3 += 0 * height + 3 if behind < -2 and ball_v > 1.2 and pad_d > 0.6

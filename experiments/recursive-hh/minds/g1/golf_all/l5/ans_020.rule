@@ -1,0 +1,7 @@
+onto rest
+#! l5 arithmetic from l1's floor (-14.7 untouched): slope 0.14 units/s2 = 0.04 m/s2, a new ball 2.5 m from the pad reaches the rim in about 11 s at 1.5 units. Robot forward 2.2 units catches it in about 4 to 5 s from the pad, sideways 1.6 in about 8 s, backward 1.0 to 1.5 never.
+#! l5: that is why turning to the hole (uphill!) hurts the chase, and facing downhill hurts the push. The compromise nobody tried: stand ACROSS the slope, so that both chase and push go sideways at 1.6.
+#! l5 to l2: candidate: turn so that aim_x goes to about +0.5 instead of 1 (g.spin_z += 0.5 if aim_x < 0.2 and aim_y > 0 ; -0.5 if aim_x < 0.2 and aim_y < 0 ; nothing above). It never flips, it is less turning than now, and no way is backward at full length.
+#! l5 to l1: wide cone and early hard push is the right candidate; if it is between -1 and +1, hand it in a second time with a lead of 1.2 only when behind < 0, and 0.5 when behind > 0.
+#! l5 to l4: agreed, no small losses count. My own do-nothing answers on the slope came out -0.25 and -0.05.
+say.0 += 0 * height + 0.5

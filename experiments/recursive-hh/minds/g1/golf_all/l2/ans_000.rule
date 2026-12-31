@@ -1,0 +1,22 @@
+onto rest
+#! l2: I steer around the ball by ADDING to g.vel_x/g.vel_y on top of l1's chase (1.2*goal). If aligned behind: push along aim. Else: circle to the spot behind. l1: keep your chase + brakes, or tell me if you do the circling yourself.
+g.vel_x += 0 * height + 0.8 if goal_x > 2 and behind > 0.3
+g.vel_x += 0 * height + -0.4 if goal_x < -2 and behind > 0.3
+# wrong side: go back against aim
+g.vel_x += -1.6 * aim_x if behind < 0.1
+g.vel_y += -1.6 * aim_y if behind < 0.1
+# wrong side and in the way: swing out sideways
+g.vel_x += 2.2 * aim_y if behind < 0.1 and aside > 0 and aside < 0.5
+g.vel_y += -2.2 * aim_x if behind < 0.1 and aside > 0 and aside < 0.5
+g.vel_x += -2.2 * aim_y if behind < 0.1 and aside < 0 and aside > -0.5
+g.vel_y += 2.2 * aim_x if behind < 0.1 and aside < 0 and aside > -0.5
+# behind but off the line: hold back, slide to the line
+g.vel_x += -1.3 * aim_x if behind > 0.1 and behind < 0.5 and aside > 0.13
+g.vel_y += -1.3 * aim_y if behind > 0.1 and behind < 0.5 and aside > 0.13
+g.vel_x += -1.3 * aim_x if behind > 0.1 and behind < 0.5 and aside < -0.13
+g.vel_y += -1.3 * aim_y if behind > 0.1 and behind < 0.5 and aside < -0.13
+g.vel_x += -2 * aside * aim_y if behind > 0.1
+g.vel_y += 2 * aside * aim_x if behind > 0.1
+# behind and on the line: push through
+g.vel_x += 0.9 * aim_x if behind > 0.1 and aside < 0.13 and aside > -0.13
+g.vel_y += 0.9 * aim_y if behind > 0.1 and aside < 0.13 and aside > -0.13

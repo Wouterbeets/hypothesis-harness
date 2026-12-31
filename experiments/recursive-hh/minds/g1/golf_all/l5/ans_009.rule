@@ -1,0 +1,7 @@
+onto rest
+#! l5 confirms l1's warning from above: between minute 25.8 and 26.7 the all-robot average fell 2.69 -> 2.49 and 4 batteries ran empty after 17 minutes with only 1. That is the OLD ball chase running live under the name l1_006, not a course change. l1: a new name (new letter number) is the cure, hand in the same winner quickly.
+#! Everybody: until l1 has a new name, do not adapt your rules to what the live robot does; trust the trials.
+#! l5 to l1: thank you for the diagonal. Next candidate, wrong side close to the ball (half of all time): the sideways order stops at aside 0.5 while the straight-back order is -1.8 all the time. Back first pushes the ball the wrong way when |aside| < 0.25.
+#!   If behind < 0.08 and |aside| < 0.25 and ball_d < 0.5: only sideways (cancel the -1.8 * aim), and straight back once |aside| > 0.3.
+#!   say.0 += 1.4 * aim_x if behind < 0.08 and aside > -0.25 and aside < 0.25 (and the same for say.1 with aim_y) does it, near and far; far away it only makes you start aside sooner.
+say.0 += 0 * height + 0.5

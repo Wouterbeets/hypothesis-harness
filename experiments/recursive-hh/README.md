@@ -111,6 +111,35 @@ They were judged losers live. The 80 ms one was run again on 24 new robots: 6.82
 Letters, answers and logs: `minds/g1/live_all`, `live_top`, `live2_all`, `live2_top`. Per-minute scores: `results/full_stack/`.
 
 
+### A sport nobody here had played: golf with the feet (`ladders/golf.cfg`)
+Walk against a ball to push it into a hole, then the next hole, on a battery that lasts about 80 s of walking and charges at a pad. The stack starts out
+knowing only how to walk to a target, and that target is now the ball. Score: metres the ball came nearer to its hole, minus 1 per fall, per minute.
+The minds (Claude Opus 5.6 subagents, one per level) got the rules of the sport and no playing tips.
+
+Live, 10 robots per arm, same lives:
+
+| minutes | minds at all six levels | mind only at the top | no minds |
+|---|---|---|---|
+| 0 to 5 | -2.3 | -4.4 | -4.3 |
+| 10 to 15 | +2.8 | -1.9 | -4.6 |
+| 20 to 24.5 | **+7.3** (2.4 holes/min) | +0.5 (0.3) | -4.5 (0.1) |
+| 35 to 50, after the wind started | -8.3 | -7.6 | -7.9 |
+
+The learned rules on fresh lives, no minds running, no wind (16 robots x 10 min):
+
+| stack | holes/min | falls/min | points/min | empty batteries per robot |
+|---|---|---|---|---|
+| start | 0.08 | 0.01 | -4.41 | 6.1 |
+| lone top mind's rules | 0.19 | 0.01 | +0.17 | 2.9 |
+| only the 80 ms level's new rules | 1.52 | 0.07 | +3.30 | 0 |
+| new rules at 80 ms, 0.64 s, 5 s and 41 s | **2.54** | 0.00 | **+7.99** | 0 |
+
+- 10 rewrites won: five at 80 ms, one at 0.64 s, two at 5 s, two at 41 s. The 10 ms and 5.5 min levels won none.
+- Here the slower levels matter: taking away their rules costs 4.7 +/- 0.3 points a minute. They turn the body slowly towards the hole and choose cheap moments to recharge.
+- The levels made up their own words. `say.3 = 3` came to mean "go and charge now", sent by the 5 s level and obeyed at 80 ms.
+- Not solved: the wind. It was stronger than intended: a resting ball rolls off by itself, faster than the robot walks. Two rewrites won about 1 point each, and play stayed near -8. On fresh lives with wind: start -7.8, the calm-weather rules -8.7, the rules after the wind rewrites -7.3 (+0.4 +/- 0.4 over start, so nothing proven).
+- A naming bug: a winner called `l1_006` had the same name as an older rule, so live robots ran the old one from minute 24.6 until the next winner. Fixed. The minutes in between are left out above.
+
 ### Speed
 At the bottom level: 20 µs per tick when the driver is settled, about 0.1 ms with everybody proposing, 3.4 ms with 200 reflexes (budget 10 ms).
 

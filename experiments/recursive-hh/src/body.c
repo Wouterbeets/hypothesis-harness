@@ -56,7 +56,7 @@ enum { TASK = 22, NVG = TASK + NJ, CTX = NJ + 6 + 8 + NJ + 6, NXG = NVG + CTX + 
 typedef struct {
     Body b; mjData *d; float x[NXG + NSP]; float last[NJ]; int down, left; float F[2]; Rng noise; double gx, gy, gyaw;
     int foot[2], torso, pelvis;
-    int ball, empty; double hx, hy, was; float charge, holes;            /* golf: the hole, last distance ball to hole, battery, holes lately */
+    int ball, empty; double phase, hx, hy, was; float charge, holes;            /* golf: the hole, last distance ball to hole, battery, holes lately */
 } G1;
 static mjModel *M; static double q0[64];
 static char g1x[NXG + NSP][HH_NAME], g1a[NJ][HH_NAME];
@@ -150,7 +150,7 @@ static void golf_ball(G1 *s, double x, double y) { double *q = s->d->qpos + 22; 
 static void golf_start(G1 *s) {
     Body *b = &s->b; b->tour = 1; double th = 6.2832 * rng_f(&b->trng), r = 0.8 + rng_f(&b->trng), t2 = 6.2832 * rng_f(&b->trng), *q = s->d->qpos; q[0] = 2 * rng_f(&b->trng) - 1; q[1] = 2 * rng_f(&b->trng) - 1;
     double h[4] = { cos(t2 / 2), 0, 0, sin(t2 / 2) }, z[4]; mju_mulQuat(z, h, q + 3); memcpy(q + 3, z, sizeof z);
-    golf_ball(s, q[0] + r * cos(th), q[1] + r * sin(th)); golf_hole(s); s->charge = 0.3f + 0.7f * rng_f(&b->trng); s->empty = 0; s->holes = 0; mj_forward(M, s->d); mj_subtreeVel(M, s->d);
+    golf_ball(s, q[0] + r * cos(th), q[1] + r * sin(th)); golf_hole(s); s->charge = 0.3f + 0.7f * rng_f(&b->trng); s->empty = 0; s->holes = 0; s->phase = 6.2832 * rng_f(&b->trng); mj_forward(M, s->d); mj_subtreeVel(M, s->d);
 }
 static void golf_step(G1 *s) {
     Body *b = &s->b; double *q = s->d->qpos + 22, dt = b->sub * b->tick, far = hypot(s->hx - q[0], s->hy - q[1]); const double *c = s->d->subtree_com + 3, *v = s->d->subtree_linvel + 3;
@@ -166,7 +166,7 @@ static void g1_step(World *w, const float *a) {
     double *f = d->xfrc_applied + 6 * s->torso;
     for (int n = 0; n < s->b.sub; n++) {
         due(&s->b); f[0] = f[1] = 0; if (s->left > 0) { f[0] = s->F[0]; f[1] = s->F[1]; s->left--; }
-        if (s->ball && s->b.wind > 0) { double *g = d->xfrc_applied + 6 * s->ball, th = s->b.time / 480 * 2 * M_PI + 1, k = s->b.time > s->b.hurtat ? s->b.wind : 0; g[0] = k * cos(th); g[1] = k * sin(th); }
+        if (s->ball && s->b.wind > 0) { double *g = d->xfrc_applied + 6 * s->ball, th = s->b.time / 480 * 2 * M_PI + s->phase, k = s->b.time > s->b.hurtat ? s->b.wind : 0; g[0] = k * cos(th); g[1] = k * sin(th); }
         mj_step(M, d); s->b.time += s->b.tick;
         while (s->b.film && s->b.time >= s->b.frame) { s->b.trace(&s->b, s->b.film); s->b.frame += 0.02f; }
     }

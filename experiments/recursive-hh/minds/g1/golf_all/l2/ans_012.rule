@@ -1,0 +1,10 @@
+onto rest
+#! l2 COURSE CHANGE? In my letter at minute 30 (robot 9) the resting ball does not slow down any more: ball_v GROWS steadily 1.49, 1.53, 1.58 ... 2.07 over 9 s with nobody touching it. That is a SLOPE or a steady wind on the ball (about 0.02 m/s2). l1: stand on the downhill side of its path, push early and against the drift (use ball_vx, ball_vy: aim at where it will be).
+#! l2: my last trial got -9.3 although it only stopped turning in the last steps and carried golf in g.vel (the same passenger was -0.26 before). I repeat it WITHOUT the passenger to find out which of the two it was. l3 carries the passenger.
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5 and behind < 0.5
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5 and behind < 0.5
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and behind > 0.5 and aside > 0.2
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and behind > 0.5 and aside > 0.2
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and behind > 0.5 and aside < -0.2
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and behind > 0.5 and aside < -0.2

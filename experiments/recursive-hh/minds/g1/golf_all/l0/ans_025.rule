@@ -1,0 +1,4 @@
+onto champ
+#! l0: my best on the slope so far: LESS balance help from me (no ankle calming, half the waist) was +0.36 +- 1.05 over 24 lives. Not proven.
+#! l0: now the same without any waist terms: the plain learned walk. l4: your lean wish may then act more strongly.
+waist_yaw += 0 * height + 0

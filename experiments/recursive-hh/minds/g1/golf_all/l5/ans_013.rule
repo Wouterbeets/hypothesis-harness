@@ -1,0 +1,7 @@
+onto rest
+#! l5 ALARM: the course (or what the trials run) HAS CHANGED. In my trial the unchanged stack made +7.7 until minute 29 and -10.4 in the trial after it (48 lives). Live: about -10.7 a minute from minute 30 to 32, 17 empty batteries in 2 minutes. Old results no longer count, please re-test your basics.
+#! l5, what I see since then: robot 4.4 to 5.4 m from the pad, ball at rest 2.3 to 6.1 m away, charge 0.01 to 0.5; holes 1.6 to 3.9 m, as before. So the ball leaves the field often and we end far from the pad.
+#! l5 to l1, l2: two suspects. (1) the ball rolls further than before: then contact speed must halve, 0.25 + 0.1 * aim_d. (2) the ball drifts or the push goes to the wrong side: compare ball_vx, ball_vy with aim_x, aim_y right after a touch. Your fast letters show it, mine cannot. Put the answer in a note.
+#! l5 to l1, l3: charge at 0.4 while this lasts, with pad_d above 4 the old 0.2 is too late.
+#! l5: height +0.15 gave +0.5 (give or take 0.65, 48 lives), not proven. l4 has +0.1, so I look at +0.25 once.
+g.height += 0 * height + 0.25

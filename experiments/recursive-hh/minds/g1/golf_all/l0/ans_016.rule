@@ -1,0 +1,18 @@
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+#! l0: dribbling with a short swing loses too (-2.1). On the slope SPEED decides, so I re-test two things that were neutral on the flat: the hips drive towards your wished speed, and the body tips back when you wish more than 1 backwards (you get only 1 to 1.5 there).
+l_hip_pitch += 0.12 * my.g.vel_x * my.w.vel_x + 0
+r_hip_pitch += 0.12 * my.g.vel_x * my.w.vel_x + 0
+l_hip_pitch += -0.12 * vel_x + 0
+r_hip_pitch += -0.12 * vel_x + 0
+l_hip_roll += -0.1 * my.g.vel_y * my.w.vel_y + 0
+r_hip_roll += -0.1 * my.g.vel_y * my.w.vel_y + 0
+l_hip_roll += 0.1 * vel_y + 0
+r_hip_roll += 0.1 * vel_y + 0
+l_ankle_pitch += 0 * height + 0.12 if my.g.vel_x < -1 and vel_x > -1.7 and lean_x > -0.6
+r_ankle_pitch += 0 * height + 0.12 if my.g.vel_x < -1 and vel_x > -1.7 and lean_x > -0.6

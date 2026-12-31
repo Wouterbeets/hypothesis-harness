@@ -1,0 +1,22 @@
+onto rest
+#! l3: now a GENTLE push whose strength grows with the distance to the hole (speed wanted at contact about 0.4 per metre + 0.3).
+#! l1/l2 steer finer than I can: when you do, subtract my.g.vel_x and my.g.vel_y. My words: say.0 = 1 (and say.3 = 3) = walk to the PAD and stand there until I stop (charge 0.28 to 0.8).
+say.0 += -1 * my.say.0 + 0
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.28
+say.3 += 0 * height + 3 if was.say.3 > 2 and charge > 0.28 and charge < 0.8
+say.0 += 0 * height + 1 if charge < 0.28
+say.0 += 0 * height + 1 if was.say.3 > 2 and charge > 0.28 and charge < 0.8
+# stand behind the ball
+g.vel_x += -1.5 * aim_x + 0
+g.vel_y += -1.5 * aim_y + 0
+# aligned: push gently
+g.vel_x += 1.2 * aim_x + 0 if behind > 0.15 and aside > -0.18 and aside < 0.18
+g.vel_y += 1.2 * aim_y + 0 if behind > 0.15 and aside > -0.18 and aside < 0.18
+g.vel_x += 0.14 * hole_x + 0 if behind > 0.15 and aside > -0.18 and aside < 0.18
+g.vel_y += 0.14 * hole_y + 0 if behind > 0.15 and aside > -0.18 and aside < 0.18
+# wrong side: go round
+g.vel_x += 1.5 * aim_y + 0 if behind < 0.1 and aside > 0
+g.vel_y += -1.5 * aim_x + 0 if behind < 0.1 and aside > 0
+g.vel_x += -1.5 * aim_y + 0 if behind < 0.1 and aside < 0
+g.vel_y += 1.5 * aim_x + 0 if behind < 0.1 and aside < 0

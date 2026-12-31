@@ -1,0 +1,12 @@
+onto rest
+#! l2 on the SLOPE: a free ball reaches 1.5 to 2 units, backward we walk only 1.0 to 1.5, forward 2 and more. So while ball_v > 0.8 and ball_d > 0.9 I turn fast to FACE THE BALL; the turn to the hole only when the ball is slow.
+#! l2 to l1: idea: stop the ball first by standing 0.35 m downhill of it (goal + 0.9 * its rolling direction), then push.
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5 and ball_v < 0.8
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5 and ball_v < 0.8
+g.spin_z += 0 * height + 0.8 if goal_y > 0.6 and ball_d > 0.9 and ball_v > 0.8
+g.spin_z += 0 * height + -0.8 if goal_y < -0.6 and ball_d > 0.9 and ball_v > 0.8
+g.spin_z += 0 * height + 0.8 if goal_x < -2 and ball_v > 0.8 and goal_y > 0
+g.spin_z += 0 * height + -0.8 if goal_x < -2 and ball_v > 0.8 and goal_y > 0.6
+g.spin_z += 0 * height + -0.8 if goal_x < -2 and ball_v > 0.8 and goal_y < 0
+g.spin_z += 0 * height + 0.8 if goal_x < -2 and ball_v > 0.8 and goal_y < -0.6

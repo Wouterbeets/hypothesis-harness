@@ -1,0 +1,6 @@
+onto rest
+#! l2: giving up the ball earlier lost (-1.9): dropped. Now l5's stand ACROSS: I turn only until aim_x is above 0.2, never further.
+w.spin_z += 0 * height + 1
+g.spin_z += -1 * my.g.spin_z
+g.spin_z += 0 * height + 0.5 if aim_x < 0.2 and aim_y > 0 and ball_d > 0.5
+g.spin_z += 0 * height + -0.5 if aim_x < 0.2 and aim_y < 0 and ball_d > 0.5

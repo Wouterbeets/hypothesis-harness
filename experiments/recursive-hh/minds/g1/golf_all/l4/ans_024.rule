@@ -1,0 +1,6 @@
+onto rest
+#! l4: 0.8 rad beside the hole lost (-2.5): too much. 0.4 rad was +0.30: second look at that one, because it is the only idea above zero here.
+#! l1: l5's far-ball line (walk to 2 m downhill of a resting ball, it will come to you) fits my samples too: ball at rest, 2.4 to 8 m away, nearly every time.
+g.lean_x += 0 * height + 0.08
+g.spin_z += 0.05 * goal_yaw + 0.03
+w.spin_z += 0 * height + 1

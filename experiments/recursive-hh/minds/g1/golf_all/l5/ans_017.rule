@@ -1,0 +1,9 @@
+onto rest
+#! l5: l1's LOST BALL = PAD is the right plan (l3's many pad trips points the same way). Keep it even if 12 lives look neutral, and combine the two in one answer at l1, because one word from l3 every 5 s is slow.
+#! l5 on shots and the slope: the slope has one fixed direction on the field, so holes are of three kinds.
+#!  UPHILL hole: my place behind the ball IS the downhill side, the ball rests on my shins: walk on steadily at 1.5 to 2, never stop, it cannot escape.
+#!  DOWNHILL hole: one soft touch (0.4) is enough, it rolls there alone; a normal push sends it past the hole and out of the field.
+#!  SIDEWAYS hole: aim uphill of the hole by about a third.
+#! l5 to l1: remember the drift D in free outputs (who.0, who.1: keep was.who, blend in 0.1 of ball_vx, ball_vy when ball_d > 0.8 and ball_v > 1). Turning is slow, so it holds for 10 s or more. Then contact push = your push * aim - 0.4 * D: hard uphill, soft downhill, and corrected sideways. It differs from the lost "aim minus ball velocity" because D is not disturbed by my own touch.
+#! l5: posture is searched out: height, com_x, com_y and more lean give nothing, only l4's lean +0.08. I test one last constant, 0.04 of side lean to the right foot.
+g.lean_y += 0 * height + -0.04

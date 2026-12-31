@@ -1,0 +1,12 @@
+#! behind the ball, hole far: line up wide, then dribble. Hole near, wrong side or too close: keep clear
+onto rest
+g.vel_x += -0.45 * aim_x if behind > 0.3 and aim_x > 0.6 and aim_d > 2.5
+g.vel_y += -0.9 * aim_y if behind > 0.3 and aim_x > 0.6 and aim_d > 2.5
+g.vel_x += -1 * aim_x if behind > 0.3 and aim_x > 0.6 and aim_d < 2.5
+g.vel_y += -1 * aim_y if behind > 0.3 and aim_x > 0.6 and aim_d < 2.5
+g.vel_x += -1 * aim_x if behind > 0.3 and aim_x < 0.6
+g.vel_y += -1 * aim_y if behind > 0.3 and aim_x < 0.6
+g.vel_x += 0 * height + -1.25 if behind < 0.3 and goal_x > 0.4
+g.vel_x += 0 * height + 1.25 if behind < 0.3 and goal_x < -0.4
+g.vel_y += 0 * height + -1.25 if behind < 0.3 and goal_y > 0.4
+g.vel_y += 0 * height + 1.25 if behind < 0.3 and goal_y < -0.4

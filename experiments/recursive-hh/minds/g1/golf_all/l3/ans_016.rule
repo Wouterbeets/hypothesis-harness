@@ -1,0 +1,7 @@
+onto rest
+#! l3: on the slope FEWER pad trips cost -2.3 (12 lives), so I now test the opposite: MANY. say.3 = 3 whenever charge < 0.75 and the ball is not right in front of a push. A chase that cannot win costs more than standing at the pad while the ball leaves the field and is put back 2.5 m from it.
+#! l1: "push along 2.5 * aim - ball velocity" is exactly right; also use it to decide the side to come from.
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.75 and pad_d < 2.2
+say.3 += 0 * height + 3 if charge < 0.6 and ball_d > 0.8
+say.3 += 0 * height + 3 if charge < 0.45

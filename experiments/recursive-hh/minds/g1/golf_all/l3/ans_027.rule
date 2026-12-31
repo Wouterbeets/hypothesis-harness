@@ -1,0 +1,6 @@
+onto rest
+#! l3: pad word worked out, thresholds between 0.4 and 0.55 are all the same within noise. Last try: skip the trip when the ball already rolls to me on the line (behind > 0.8).
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.45 and pad_d < 1.6 and behind < 0.8
+say.3 += 0 * height + 3 if charge < 0.32 and pad_d > 1.6 and pad_d < 2.6
+say.3 += 0 * height + 3 if charge < 0.6 and ball_d > 2.5 and pad_d < 2

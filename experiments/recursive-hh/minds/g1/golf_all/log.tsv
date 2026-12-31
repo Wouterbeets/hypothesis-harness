@@ -1,0 +1,340 @@
+0.08	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 4
+0.29	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 4
+0.33	l0	wakes	the body did as it was told, but the game went badly: -3.4 points in 20 s | robot 7
+0.33	l1	wakes	the body did as it was told, but the game went badly: -3.7 points in 20 s | robot 4
+0.33	l2	wakes	the body did as it was told, but the game went badly: -4.1 points in 20 s | robot 5
+0.33	l5	wakes	the body did as it was told, but the game went badly: -2.1 points in 20 s | robot 2
+0.73	l0	rewrite lost	l0_000: lost. Points per minute: -5.95, the reflex it wanted to replace -5.68 (difference -0.28, give or take 0.49, 12 lives)
+0.84	l5	rewrite lost	l5_000: lost. Points per minute: -6.08, the reflex it wanted to replace -5.68 (difference -0.40, give or take 0.49, 12 lives)
+0.91	l5	wakes	it fell, and the level below had warned it could not hold the V I gave: out of reach | robot 4
+0.91	l0	wakes	the body did as it was told, but the game went badly: -2.6 points in 20 s | robot 4
+0.93	l4	rewrite lost	l4_000: lost. Points per minute: -5.97, the reflex it wanted to replace -5.68 (difference -0.29, give or take 0.48, 12 lives)
+0.97	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 2
+2.61	l3	rewrite won	l3_000: WON and now drives. Points per minute: 0.85, the reflex it wanted to replace -5.54 (difference +6.39, give or take 0.26, 96 lives)
+2.61	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 2
+2.83	l2	rewrite lost	l2_000: lost. Points per minute: 0.40, the reflex it wanted to replace 0.99 (difference -0.59, give or take 0.64, 12 lives)
+2.86	l2	wakes	the body did as it was told, but the game went badly: +0.0 points in 20 s | robot 6
+4.85	l1	rewrite lost	l1_000: lost. Points per minute: 1.39, the reflex it wanted to replace 0.99 (difference +0.39, give or take 0.25, 96 lives)
+4.95	l0	rewrite lost	l0_001: lost. Points per minute: -0.87, the reflex it wanted to replace 0.99 (difference -1.86, give or take 0.80, 12 lives)
+4.95	l0	wakes	the body did as it was told, but the game went badly: +0.0 points in 20 s | robot 3
+5.02	l1	wakes	the body did as it was told, but the game went badly: +0.8 points in 20 s | robot 7
+5.06	l5	rewrite lost	l5_001: lost. Points per minute: 0.11, the reflex it wanted to replace 0.99 (difference -0.88, give or take 0.60, 12 lives)
+5.09	l5	wakes	the body did as it was told, but the game went badly: +0.0 points in 20 s | robot 5
+5.19	l4	rewrite lost	l4_001: lost. Points per minute: 0.69, the reflex it wanted to replace 0.99 (difference -0.30, give or take 0.70, 12 lives)
+5.21	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 1
+5.60	l3	rewrite lost	l3_001: lost. Points per minute: 0.63, the reflex it wanted to replace 0.99 (difference -0.36, give or take 0.46, 12 lives)
+5.60	l3	wakes	the body did as it was told, but the game went badly: -3.1 points in 20 s | robot 8
+5.60	l2	rewrite lost	l2_001: lost. Points per minute: -1.38, the reflex it wanted to replace 0.99 (difference -2.37, give or take 0.74, 12 lives)
+5.60	l2	wakes	the body did as it was told, but the game went badly: -3.4 points in 20 s | robot 4
+5.71	l1	rewrite lost	l1_001: lost. Points per minute: 0.99, the reflex it wanted to replace 0.87 (difference +0.12, give or take 0.44, 24 lives)
+5.72	l1	wakes	the body did as it was told, but the game went badly: +0.0 points in 20 s | robot 7
+5.83	l0	rewrite lost	l0_002: lost. Points per minute: 0.42, the reflex it wanted to replace 0.99 (difference -0.57, give or take 0.62, 12 lives)
+5.87	l0	wakes	the body did as it was told, but the game went badly: -0.0 points in 20 s | robot 2
+5.97	l5	rewrite lost	l5_002: lost. Points per minute: 0.47, the reflex it wanted to replace 0.99 (difference -0.51, give or take 0.76, 12 lives)
+6.01	l5	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 0
+6.09	l4	rewrite lost	l4_002: lost. Points per minute: 1.07, the reflex it wanted to replace 0.99 (difference +0.08, give or take 0.80, 12 lives)
+6.10	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 5
+6.58	l3	rewrite lost	l3_002: lost. Points per minute: 1.15, the reflex it wanted to replace 0.93 (difference +0.22, give or take 0.32, 48 lives)
+6.60	l3	wakes	the body did as it was told, but the game went badly: -0.1 points in 20 s | robot 0
+6.84	l2	rewrite lost	l2_002: lost. Points per minute: 1.18, the reflex it wanted to replace 0.87 (difference +0.32, give or take 0.49, 24 lives)
+6.93	l2	wakes	the body did as it was told, but the game went badly: +0.1 points in 20 s | robot 0
+7.99	l1	rewrite won	l1_002: WON and now drives. Points per minute: 2.40, the reflex it wanted to replace 0.99 (difference +1.41, give or take 0.29, 96 lives)
+8.02	l1	wakes	the body did as it was told, but the game went badly: +0.3 points in 20 s | robot 1
+8.30	l0	rewrite lost	l0_003: lost. Points per minute: 2.07, the reflex it wanted to replace 2.01 (difference +0.06, give or take 0.92, 12 lives)
+8.30	l0	wakes	the body did as it was told, but the game went badly: +0.0 points in 20 s | robot 3
+8.73	l5	rewrite lost	l5_003: lost. Points per minute: 1.99, the reflex it wanted to replace 2.16 (difference -0.17, give or take 0.47, 24 lives)
+8.75	l5	wakes	the body did as it was told, but the game went badly: -1.4 points in 20 s | robot 8
+8.85	l4	rewrite lost	l4_003: lost. Points per minute: 1.61, the reflex it wanted to replace 2.01 (difference -0.39, give or take 0.90, 12 lives)
+8.85	l4	wakes	the body did as it was told, but the game went badly: +0.9 points in 20 s | robot 5
+8.98	l3	rewrite lost	l3_003: lost. Points per minute: 1.59, the reflex it wanted to replace 2.01 (difference -0.41, give or take 0.95, 12 lives)
+8.98	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 5
+9.11	l2	rewrite lost	l2_003: lost. Points per minute: 2.25, the reflex it wanted to replace 2.01 (difference +0.24, give or take 0.92, 12 lives)
+9.16	l2	wakes	the body did as it was told, but the game went badly: -0.0 points in 20 s | robot 4
+11.23	l1	rewrite won	l1_003: WON and now drives. Points per minute: 4.27, the reflex it wanted to replace 2.18 (difference +2.09, give or take 0.30, 96 lives)
+11.27	l1	wakes	the body did as it was told, but the game went badly: -1.9 points in 20 s | robot 7
+11.51	l0	rewrite lost	l0_004: lost. Points per minute: 5.13, the reflex it wanted to replace 5.01 (difference +0.12, give or take 0.85, 12 lives)
+11.64	l0	wakes	the body did as it was told, but the game went badly: -2.5 points in 20 s | robot 3
+11.68	l5	rewrite lost	l5_004: lost. Points per minute: 3.66, the reflex it wanted to replace 5.01 (difference -1.35, give or take 0.59, 12 lives)
+11.75	l5	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 6
+13.73	l4	rewrite won	l4_004: WON and now drives. Points per minute: 6.37, the reflex it wanted to replace 4.58 (difference +1.79, give or take 0.24, 96 lives)
+13.77	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 3
+15.92	l3	rewrite won	l3_004: WON and now drives. Points per minute: 6.48, the reflex it wanted to replace 6.07 (difference +0.41, give or take 0.19, 96 lives)
+15.92	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 4
+18.13	l2	rewrite won	l2_004: WON and now drives. Points per minute: 6.79, the reflex it wanted to replace 6.34 (difference +0.45, give or take 0.18, 96 lives)
+18.19	l2	wakes	the body did as it was told, but the game went badly: +0.0 points in 20 s | robot 5
+20.18	l1	rewrite won	l1_004: WON and now drives. Points per minute: 7.53, the reflex it wanted to replace 6.75 (difference +0.79, give or take 0.17, 96 lives)
+20.30	l1	wakes	the body did as it was told, but the game went badly: -0.6 points in 20 s | robot 3
+20.45	l0	rewrite lost	l0_005: lost. Points per minute: 7.07, the reflex it wanted to replace 7.00 (difference +0.06, give or take 0.44, 12 lives)
+20.52	l0	wakes	the body did as it was told, but the game went badly: -2.4 points in 20 s | robot 5
+20.88	l5	rewrite lost	l5_005: lost. Points per minute: 7.57, the reflex it wanted to replace 7.39 (difference +0.18, give or take 0.45, 24 lives)
+21.01	l5	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 3
+21.18	l4	rewrite lost	l4_005: lost. Points per minute: 7.36, the reflex it wanted to replace 7.39 (difference -0.03, give or take 0.45, 24 lives)
+21.22	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 2
+21.30	l3	rewrite lost	l3_005: lost. Points per minute: 6.44, the reflex it wanted to replace 7.00 (difference -0.57, give or take 0.61, 12 lives)
+21.31	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 2
+21.45	l2	rewrite lost	l2_005: lost. Points per minute: 6.84, the reflex it wanted to replace 7.00 (difference -0.17, give or take 0.68, 12 lives)
+21.76	l1	rewrite lost	l1_005: lost. Points per minute: 7.67, the reflex it wanted to replace 7.39 (difference +0.28, give or take 0.52, 24 lives)
+21.83	l1	wakes	the body did as it was told, but the game went badly: -0.0 points in 20 s | robot 4
+21.92	l0	rewrite lost	l0_006: lost. Points per minute: 6.84, the reflex it wanted to replace 7.00 (difference -0.16, give or take 0.72, 12 lives)
+21.97	l0	wakes	the body did as it was told, but the game went badly: -0.1 points in 20 s | robot 3
+22.08	l5	rewrite lost	l5_006: lost. Points per minute: 6.76, the reflex it wanted to replace 7.00 (difference -0.25, give or take 0.57, 12 lives)
+22.11	l2	wakes	the body did as it was told, but the game went badly: +0.4 points in 20 s | robot 1
+22.16	l5	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 0
+22.33	l4	rewrite lost	l4_006: lost. Points per minute: 7.68, the reflex it wanted to replace 7.39 (difference +0.29, give or take 0.43, 24 lives)
+22.33	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 2
+22.64	l3	rewrite lost	l3_006: lost. Points per minute: 7.66, the reflex it wanted to replace 7.39 (difference +0.28, give or take 0.37, 24 lives)
+22.65	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 8
+22.91	l2	rewrite lost	l2_006: lost. Points per minute: 7.40, the reflex it wanted to replace 7.39 (difference +0.01, give or take 0.34, 24 lives)
+23.09	l2	wakes	the body did as it was told, but the game went badly: +0.5 points in 20 s | robot 9
+24.64	l1	rewrite won	l1_006: WON and now drives. Points per minute: 8.08, the reflex it wanted to replace 7.63 (difference +0.45, give or take 0.18, 96 lives)
+24.76	l1	wakes	the body did as it was told, but the game went badly: +0.6 points in 20 s | robot 2
+25.20	l0	rewrite lost	l0_007: lost. Points per minute: 7.55, the reflex it wanted to replace 7.93 (difference -0.38, give or take 0.41, 24 lives)
+25.27	l0	wakes	the body did as it was told, but the game went badly: -3.0 points in 20 s | robot 7
+25.47	l5	rewrite lost	l5_007: lost. Points per minute: 7.75, the reflex it wanted to replace 7.93 (difference -0.18, give or take 0.36, 24 lives)
+25.47	l5	wakes	it fell, and the level below had warned it could not hold the V I gave: out of reach | robot 7
+25.60	l4	rewrite lost	l4_007: lost. Points per minute: 7.37, the reflex it wanted to replace 7.74 (difference -0.37, give or take 0.41, 12 lives)
+25.65	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 6
+25.75	l3	rewrite lost	l3_007: lost. Points per minute: 7.24, the reflex it wanted to replace 7.74 (difference -0.50, give or take 0.64, 12 lives)
+25.75	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 0
+25.87	l2	rewrite lost	l2_007: lost. Points per minute: 7.44, the reflex it wanted to replace 7.74 (difference -0.30, give or take 0.44, 12 lives)
+26.02	l1	rewrite lost	l1_007: lost. Points per minute: 7.53, the reflex it wanted to replace 7.74 (difference -0.22, give or take 0.65, 12 lives)
+26.06	l1	wakes	the body did as it was told, but the game went badly: -0.4 points in 20 s | robot 0
+26.09	l2	wakes	the body did as it was told, but the game went badly: -0.8 points in 20 s | robot 8
+26.19	l0	rewrite lost	l0_008: lost. Points per minute: 7.72, the reflex it wanted to replace 7.74 (difference -0.02, give or take 0.57, 12 lives)
+26.28	l0	wakes	the body did as it was told, but the game went badly: -1.2 points in 20 s | robot 2
+26.32	l5	rewrite lost	l5_008: lost. Points per minute: 7.33, the reflex it wanted to replace 7.74 (difference -0.42, give or take 0.61, 12 lives)
+26.33	l5	wakes	it fell, and the level below had warned it could not hold the V I gave: out of reach | robot 4
+26.45	l4	rewrite lost	l4_008: lost. Points per minute: 7.77, the reflex it wanted to replace 7.74 (difference +0.03, give or take 0.46, 12 lives)
+26.46	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 5
+26.88	l3	rewrite lost	l3_008: lost. Points per minute: 8.05, the reflex it wanted to replace 7.93 (difference +0.12, give or take 0.32, 24 lives)
+26.88	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 2
+26.88	l2	rewrite lost	l2_008: lost. Points per minute: 7.42, the reflex it wanted to replace 7.74 (difference -0.32, give or take 0.65, 12 lives)
+26.88	l2	wakes	the body did as it was told, but the game went badly: -0.4 points in 20 s | robot 5
+26.97	l1	rewrite lost	l1_008: lost. Points per minute: 7.80, the reflex it wanted to replace 7.74 (difference +0.06, give or take 0.61, 12 lives)
+26.99	l1	wakes	the body did as it was told, but the game went badly: -2.5 points in 20 s | robot 4
+27.11	l0	rewrite lost	l0_009: lost. Points per minute: 7.74, the reflex it wanted to replace 7.74 (difference -0.01, give or take 0.50, 12 lives)
+27.15	l0	wakes	the body did as it was told, but the game went badly: -1.7 points in 20 s | robot 6
+27.36	l5	rewrite lost	l5_009: lost. Points per minute: 7.89, the reflex it wanted to replace 7.93 (difference -0.04, give or take 0.39, 24 lives)
+27.42	l5	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 0
+28.29	l4	rewrite lost	l4_009: lost. Points per minute: 8.03, the reflex it wanted to replace 7.97 (difference +0.06, give or take 0.26, 48 lives)
+28.29	l4	wakes	the body did as it was told, but the game went badly: -0.3 points in 20 s | robot 8
+28.30	l3	rewrite lost	l3_009: lost. Points per minute: 7.80, the reflex it wanted to replace 7.74 (difference +0.06, give or take 0.36, 12 lives)
+28.30	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 7
+28.43	l2	rewrite lost	l2_009: lost. Points per minute: 7.64, the reflex it wanted to replace 7.74 (difference -0.10, give or take 0.35, 12 lives)
+28.48	l2	wakes	the body did as it was told, but the game went badly: -3.7 points in 20 s | robot 7
+28.56	l1	rewrite lost	l1_009: lost. Points per minute: 7.35, the reflex it wanted to replace 7.74 (difference -0.40, give or take 0.32, 12 lives)
+28.62	l1	wakes	the body did as it was told, but the game went badly: -0.6 points in 20 s | robot 6
+28.63	l0	rewrite lost	l0_010: lost. Points per minute: -3.59, the reflex it wanted to replace 7.74 (difference -11.33, give or take 0.85, 12 lives)
+28.63	l5	rewrite lost	l5_010: could not be read: line 3, near "expected OUT += ..."
+28.64	l0	wakes	the body did as it was told, but the game went badly: -1.7 points in 20 s | robot 9
+28.66	l5	wakes	the body did as it was told, but the game went badly: -4.3 points in 20 s | robot 1
+28.79	l4	rewrite lost	l4_010: lost. Points per minute: 2.41, the reflex it wanted to replace 7.74 (difference -5.33, give or take 0.57, 12 lives)
+28.81	l4	wakes	the body did as it was told, but the game went badly: -1.2 points in 20 s | robot 7
+28.93	l3	rewrite lost	l3_010: lost. Points per minute: 7.58, the reflex it wanted to replace 7.74 (difference -0.16, give or take 0.63, 12 lives)
+28.93	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 3
+29.05	l2	rewrite lost	l2_010: lost. Points per minute: 7.48, the reflex it wanted to replace 7.74 (difference -0.26, give or take 0.78, 12 lives)
+29.08	l2	wakes	the body did as it was told, but the game went badly: -0.0 points in 20 s | robot 4
+29.20	l1	rewrite lost	l1_010: lost. Points per minute: 7.02, the reflex it wanted to replace 7.74 (difference -0.72, give or take 0.51, 12 lives)
+29.26	l1	wakes	the body did as it was told, but the game went badly: -2.3 points in 20 s | robot 8
+29.36	l0	rewrite lost	l0_011: lost. Points per minute: 7.64, the reflex it wanted to replace 7.74 (difference -0.10, give or take 0.52, 12 lives)
+29.36	l0	wakes	the body did as it was told, but the game went badly: -0.5 points in 20 s | robot 6
+29.80	l5	rewrite lost	l5_011: lost. Points per minute: 7.71, the reflex it wanted to replace 7.74 (difference -0.03, give or take 0.50, 12 lives)
+29.80	l5	wakes	it fell, and the level below had warned it could not hold the V I gave: out of reach | robot 7
+29.80	l4	rewrite lost	l4_011: lost. Points per minute: 7.38, the reflex it wanted to replace 7.74 (difference -0.36, give or take 0.37, 12 lives)
+29.80	l4	wakes	the body did as it was told, but the game went badly: -2.7 points in 20 s | robot 1
+29.80	l3	rewrite lost	l3_011: lost. Points per minute: 7.77, the reflex it wanted to replace 7.74 (difference +0.02, give or take 0.59, 12 lives)
+29.80	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 6
+30.31	l2	rewrite lost	l2_011: lost. Points per minute: -1.36, the reflex it wanted to replace 7.97 (difference -9.33, give or take 1.44, 48 lives)
+30.34	l2	wakes	the body did as it was told, but the game went badly: -1.2 points in 20 s | robot 9
+31.30	l1	rewrite lost	l1_011: lost. Points per minute: -10.28, the reflex it wanted to replace -10.37 (difference +0.08, give or take 0.61, 48 lives)
+31.31	l1	wakes	the body did as it was told, but the game went badly: -0.1 points in 20 s | robot 6
+31.52	l0	rewrite lost	l0_012: lost. Points per minute: -12.67, the reflex it wanted to replace -12.80 (difference +0.12, give or take 0.97, 12 lives)
+31.56	l0	wakes	the body did as it was told, but the game went badly: -5.7 points in 20 s | robot 0
+32.01	l5	rewrite lost	l5_012: lost. Points per minute: -9.85, the reflex it wanted to replace -10.37 (difference +0.52, give or take 0.65, 48 lives)
+32.05	l5	wakes	the body did as it was told, but the game went badly: -7.5 points in 20 s | robot 9
+32.56	l4	rewrite lost	l4_012: lost. Points per minute: -10.61, the reflex it wanted to replace -10.37 (difference -0.25, give or take 0.57, 48 lives)
+32.56	l4	wakes	the body did as it was told, but the game went badly: -1.4 points in 20 s | robot 8
+32.72	l3	rewrite lost	l3_012: lost. Points per minute: -12.71, the reflex it wanted to replace -12.80 (difference +0.08, give or take 1.08, 12 lives)
+32.74	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 7
+32.90	l2	rewrite lost	l2_012: lost. Points per minute: -12.76, the reflex it wanted to replace -12.80 (difference +0.04, give or take 0.84, 12 lives)
+32.91	l2	wakes	the body did as it was told, but the game went badly: -3.0 points in 20 s | robot 7
+34.53	l1	rewrite won	l1_012: WON and now drives. Points per minute: -9.29, the reflex it wanted to replace -10.36 (difference +1.07, give or take 0.42, 96 lives)
+34.53	l1	wakes	the body did as it was told, but the game went badly: -2.1 points in 20 s | robot 6
+34.77	l0	rewrite lost	l0_013: lost. Points per minute: -12.17, the reflex it wanted to replace -10.32 (difference -1.85, give or take 1.50, 12 lives)
+34.79	l0	wakes	the body did as it was told, but the game went badly: -1.6 points in 20 s | robot 3
+34.94	l5	rewrite lost	l5_013: lost. Points per minute: -11.91, the reflex it wanted to replace -10.32 (difference -1.59, give or take 1.41, 12 lives)
+35.07	l5	wakes	the body did as it was told, but the game went badly: -2.4 points in 20 s | robot 2
+35.09	l4	rewrite lost	l4_013: lost. Points per minute: -11.36, the reflex it wanted to replace -10.32 (difference -1.04, give or take 1.69, 12 lives)
+35.11	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 7
+35.25	l3	rewrite lost	l3_013: lost. Points per minute: -11.35, the reflex it wanted to replace -10.32 (difference -1.03, give or take 1.41, 12 lives)
+35.25	l2	rewrite lost	l2_013: could not be read: line 4, near "expected OUT += ..."
+35.25	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 8
+35.37	l0	rewrite lost	l0_014: lost. Points per minute: -12.12, the reflex it wanted to replace -10.32 (difference -1.80, give or take 1.49, 12 lives)
+35.38	l0	wakes	the body did as it was told, but the game went badly: +0.1 points in 20 s | robot 4
+35.40	l2	wakes	the body did as it was told, but the game went badly: +0.2 points in 20 s | robot 2
+37.46	l4	rewrite won	l4_014: WON and now drives. Points per minute: -7.90, the reflex it wanted to replace -9.01 (difference +1.11, give or take 0.41, 96 lives)
+37.46	l4	wakes	the body did as it was told, but the game went badly: -4.9 points in 20 s | robot 1
+37.74	l3	rewrite lost	l3_014: lost. Points per minute: -8.78, the reflex it wanted to replace -9.05 (difference +0.27, give or take 1.50, 12 lives)
+37.75	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 7
+37.89	l2	rewrite lost	l2_014: lost. Points per minute: -11.29, the reflex it wanted to replace -9.05 (difference -2.24, give or take 1.58, 12 lives)
+37.89	l2	wakes	the body did as it was told, but the game went badly: -7.3 points in 20 s | robot 6
+38.03	l1	rewrite lost	l1_013: lost. Points per minute: -11.67, the reflex it wanted to replace -9.05 (difference -2.62, give or take 1.03, 12 lives)
+38.04	l1	wakes	the body did as it was told, but the game went badly: -6.3 points in 20 s | robot 4
+38.18	l0	rewrite lost	l0_015: lost. Points per minute: -11.12, the reflex it wanted to replace -9.05 (difference -2.07, give or take 1.21, 12 lives)
+38.19	l0	wakes	the body did as it was told, but the game went badly: -4.6 points in 20 s | robot 5
+38.31	l5	rewrite lost	l5_014: lost. Points per minute: -9.88, the reflex it wanted to replace -9.05 (difference -0.83, give or take 1.43, 12 lives)
+38.31	l5	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 8
+38.45	l4	rewrite lost	l4_015: lost. Points per minute: -10.52, the reflex it wanted to replace -9.05 (difference -1.47, give or take 1.35, 12 lives)
+38.45	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 2
+38.60	l3	rewrite lost	l3_015: lost. Points per minute: -11.32, the reflex it wanted to replace -9.05 (difference -2.27, give or take 1.10, 12 lives)
+38.60	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 6
+39.04	l2	rewrite lost	l2_015: lost. Points per minute: -7.43, the reflex it wanted to replace -7.51 (difference +0.08, give or take 0.87, 24 lives)
+39.05	l2	wakes	the body did as it was told, but the game went badly: -1.3 points in 20 s | robot 4
+39.19	l1	rewrite lost	l1_014: lost. Points per minute: -9.28, the reflex it wanted to replace -9.05 (difference -0.22, give or take 1.69, 12 lives)
+39.19	l1	wakes	the body did as it was told, but the game went badly: -5.9 points in 20 s | robot 5
+39.32	l0	rewrite lost	l0_016: lost. Points per minute: -11.39, the reflex it wanted to replace -9.05 (difference -2.34, give or take 1.30, 12 lives)
+39.38	l0	wakes	the body did as it was told, but the game went badly: -4.0 points in 20 s | robot 4
+39.49	l5	rewrite lost	l5_015: lost. Points per minute: -9.56, the reflex it wanted to replace -9.05 (difference -0.50, give or take 0.92, 12 lives)
+39.53	l5	wakes	the body did as it was told, but the game went badly: -7.1 points in 20 s | robot 5
+39.64	l4	rewrite lost	l4_016: lost. Points per minute: -10.53, the reflex it wanted to replace -9.05 (difference -1.48, give or take 1.64, 12 lives)
+39.65	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 6
+39.79	l3	rewrite lost	l3_016: lost. Points per minute: -11.00, the reflex it wanted to replace -9.05 (difference -1.95, give or take 1.57, 12 lives)
+39.79	l3	wakes	the body did as it was told, but the game went badly: -7.7 points in 20 s | robot 1
+39.91	l2	rewrite lost	l2_016: lost. Points per minute: -9.75, the reflex it wanted to replace -9.05 (difference -0.70, give or take 1.38, 12 lives)
+39.91	l2	wakes	the body did as it was told, but the game went badly: -8.2 points in 20 s | robot 9
+40.10	l1	rewrite lost	l1_015: lost. Points per minute: -10.95, the reflex it wanted to replace -9.05 (difference -1.89, give or take 0.79, 12 lives)
+40.13	l1	wakes	the body did as it was told, but the game went badly: -7.1 points in 20 s | robot 1
+40.35	l0	rewrite lost	l0_017: lost. Points per minute: -10.21, the reflex it wanted to replace -9.05 (difference -1.16, give or take 1.02, 12 lives)
+40.38	l0	wakes	the body did as it was told, but the game went badly: -1.5 points in 20 s | robot 4
+40.51	l5	rewrite lost	l5_016: lost. Points per minute: -9.28, the reflex it wanted to replace -9.05 (difference -0.23, give or take 1.34, 12 lives)
+40.53	l5	wakes	the body did as it was told, but the game went badly: -8.5 points in 20 s | robot 5
+40.64	l4	rewrite lost	l4_017: lost. Points per minute: -10.99, the reflex it wanted to replace -9.05 (difference -1.94, give or take 1.17, 12 lives)
+40.66	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 2
+40.80	l3	rewrite lost	l3_017: lost. Points per minute: -8.90, the reflex it wanted to replace -9.05 (difference +0.15, give or take 1.29, 12 lives)
+40.80	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 1
+40.98	l2	rewrite lost	l2_017: lost. Points per minute: -10.73, the reflex it wanted to replace -9.05 (difference -1.68, give or take 1.43, 12 lives)
+41.07	l2	wakes	the body did as it was told, but the game went badly: -4.8 points in 20 s | robot 2
+41.15	l1	rewrite lost	l1_016: lost. Points per minute: -13.98, the reflex it wanted to replace -9.05 (difference -4.93, give or take 1.54, 12 lives)
+41.19	l1	wakes	the body did as it was told, but the game went badly: -6.1 points in 20 s | robot 5
+41.28	l0	rewrite lost	l0_018: lost. Points per minute: -11.32, the reflex it wanted to replace -9.05 (difference -2.26, give or take 1.75, 12 lives)
+41.41	l0	wakes	the body did as it was told, but the game went badly: -4.5 points in 20 s | robot 2
+41.60	l5	rewrite lost	l5_017: lost. Points per minute: -7.61, the reflex it wanted to replace -7.51 (difference -0.10, give or take 0.78, 24 lives)
+41.61	l5	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 5
+41.76	l4	rewrite lost	l4_018: lost. Points per minute: -10.88, the reflex it wanted to replace -9.05 (difference -1.83, give or take 1.28, 12 lives)
+41.76	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 1
+41.90	l3	rewrite lost	l3_018: lost. Points per minute: -10.19, the reflex it wanted to replace -9.05 (difference -1.14, give or take 1.99, 12 lives)
+41.91	l3	wakes	the body did as it was told, but the game went badly: -5.1 points in 20 s | robot 9
+42.04	l2	rewrite lost	l2_018: lost. Points per minute: -9.27, the reflex it wanted to replace -9.05 (difference -0.22, give or take 1.22, 12 lives)
+42.07	l2	wakes	the body did as it was told, but the game went badly: -3.7 points in 20 s | robot 2
+42.24	l1	rewrite lost	l1_017: lost. Points per minute: -14.70, the reflex it wanted to replace -9.05 (difference -5.65, give or take 1.36, 12 lives)
+42.24	l0	rewrite lost	l0_019: could not be read: line 9, near "expected OUT += ..."
+42.25	l0	wakes	the body did as it was told, but the game went badly: -5.1 points in 20 s | robot 9
+42.37	l5	rewrite lost	l5_018: lost. Points per minute: -9.30, the reflex it wanted to replace -9.05 (difference -0.25, give or take 1.31, 12 lives)
+42.38	l1	wakes	the body did as it was told, but the game went badly: +0.4 points in 20 s | robot 4
+42.41	l5	wakes	the body did as it was told, but the game went badly: -0.5 points in 20 s | robot 2
+42.51	l4	rewrite lost	l4_019: lost. Points per minute: -9.61, the reflex it wanted to replace -9.05 (difference -0.56, give or take 1.44, 12 lives)
+42.53	l4	wakes	the body did as it was told, but the game went badly: -3.2 points in 20 s | robot 5
+42.82	l3	rewrite lost	l3_019: lost. Points per minute: -8.50, the reflex it wanted to replace -7.51 (difference -0.99, give or take 0.70, 24 lives)
+42.82	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 8
+43.12	l2	rewrite lost	l2_019: lost. Points per minute: -7.56, the reflex it wanted to replace -7.51 (difference -0.05, give or take 0.93, 24 lives)
+43.13	l2	wakes	the body did as it was told, but the game went badly: -2.6 points in 20 s | robot 1
+43.26	l1	rewrite lost	l1_018: lost. Points per minute: -9.27, the reflex it wanted to replace -9.05 (difference -0.22, give or take 0.92, 12 lives)
+43.38	l1	wakes	the body did as it was told, but the game went badly: -1.5 points in 20 s | robot 4
+43.42	l0	rewrite lost	l0_020: lost. Points per minute: -9.69, the reflex it wanted to replace -9.05 (difference -0.64, give or take 1.23, 12 lives)
+43.46	l0	wakes	the body did as it was told, but the game went badly: -3.6 points in 20 s | robot 1
+43.73	l5	rewrite lost	l5_019: lost. Points per minute: -7.56, the reflex it wanted to replace -7.51 (difference -0.05, give or take 0.75, 24 lives)
+43.74	l5	wakes	the body did as it was told, but the game went badly: -4.6 points in 20 s | robot 2
+43.91	l4	rewrite lost	l4_020: lost. Points per minute: -10.14, the reflex it wanted to replace -9.05 (difference -1.09, give or take 1.05, 12 lives)
+43.91	l3	rewrite lost	l3_020: could not be read: line 8, near "and"
+43.91	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 8
+43.91	l4	wakes	the body did as it was told, but the game went badly: -5.0 points in 20 s | robot 9
+44.06	l2	rewrite lost	l2_020: lost. Points per minute: -8.85, the reflex it wanted to replace -9.05 (difference +0.20, give or take 1.03, 12 lives)
+44.07	l2	wakes	the body did as it was told, but the game went badly: -2.7 points in 20 s | robot 2
+44.22	l1	rewrite lost	l1_019: lost. Points per minute: -9.95, the reflex it wanted to replace -9.05 (difference -0.90, give or take 1.12, 12 lives)
+44.23	l1	wakes	the body did as it was told, but the game went badly: -6.4 points in 20 s | robot 6
+44.47	l0	rewrite lost	l0_021: lost. Points per minute: -11.18, the reflex it wanted to replace -9.05 (difference -2.13, give or take 1.03, 12 lives)
+44.49	l0	wakes	the body did as it was told, but the game went badly: -3.7 points in 20 s | robot 8
+44.61	l5	rewrite lost	l5_020: lost. Points per minute: -10.05, the reflex it wanted to replace -9.05 (difference -1.00, give or take 1.72, 12 lives)
+44.63	l5	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 5
+44.73	l4	rewrite lost	l4_021: lost. Points per minute: -10.28, the reflex it wanted to replace -9.05 (difference -1.23, give or take 1.28, 12 lives)
+44.74	l4	wakes	the body did as it was told, but the game went badly: +0.3 points in 20 s | robot 2
+44.89	l3	rewrite lost	l3_021: lost. Points per minute: -8.77, the reflex it wanted to replace -9.05 (difference +0.28, give or take 1.16, 12 lives)
+44.89	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 9
+45.05	l2	rewrite lost	l2_021: lost. Points per minute: -10.91, the reflex it wanted to replace -9.05 (difference -1.86, give or take 1.29, 12 lives)
+45.07	l2	wakes	the body did as it was told, but the game went badly: -4.0 points in 20 s | robot 2
+45.18	l1	rewrite lost	l1_020: lost. Points per minute: -9.82, the reflex it wanted to replace -9.05 (difference -0.77, give or take 1.05, 12 lives)
+45.20	l1	wakes	the body did as it was told, but the game went badly: -1.6 points in 20 s | robot 5
+45.46	l0	rewrite lost	l0_022: lost. Points per minute: -11.38, the reflex it wanted to replace -9.05 (difference -2.32, give or take 1.17, 12 lives)
+45.46	l5	rewrite lost	l5_021: could not be read: line 4, near "expected OUT += ..."
+45.46	l5	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 9
+45.46	l0	wakes	the body did as it was told, but the game went badly: -2.3 points in 20 s | robot 1
+45.72	l4	rewrite lost	l4_022: lost. Points per minute: -7.21, the reflex it wanted to replace -7.51 (difference +0.30, give or take 0.95, 24 lives)
+45.74	l4	wakes	the body did as it was told, but the game went badly: -5.9 points in 20 s | robot 2
+46.02	l3	rewrite lost	l3_022: lost. Points per minute: -8.54, the reflex it wanted to replace -7.51 (difference -1.03, give or take 0.71, 24 lives)
+46.03	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 7
+46.17	l2	rewrite lost	l2_022: lost. Points per minute: -11.46, the reflex it wanted to replace -9.05 (difference -2.41, give or take 1.08, 12 lives)
+46.20	l2	wakes	the body did as it was told, but the game went badly: -5.1 points in 20 s | robot 5
+46.53	l1	rewrite lost	l1_021: lost. Points per minute: -7.87, the reflex it wanted to replace -7.51 (difference -0.36, give or take 0.83, 24 lives)
+46.54	l1	wakes	the body did as it was told, but the game went badly: -5.5 points in 20 s | robot 7
+46.76	l0	rewrite lost	l0_023: lost. Points per minute: -11.60, the reflex it wanted to replace -9.05 (difference -2.55, give or take 0.79, 12 lives)
+46.80	l0	wakes	the body did as it was told, but the game went badly: -4.0 points in 20 s | robot 1
+46.93	l5	rewrite lost	l5_022: lost. Points per minute: -9.15, the reflex it wanted to replace -9.05 (difference -0.10, give or take 1.01, 12 lives)
+46.93	l5	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 3
+47.08	l4	rewrite lost	l4_023: lost. Points per minute: -11.52, the reflex it wanted to replace -9.05 (difference -2.47, give or take 1.38, 12 lives)
+47.13	l4	wakes	the body did as it was told, but the game went badly: -5.6 points in 20 s | robot 1
+47.23	l3	rewrite lost	l3_023: lost. Points per minute: -10.16, the reflex it wanted to replace -9.05 (difference -1.11, give or take 1.20, 12 lives)
+47.23	l3	wakes	the body did as it was told, but the game went badly: -1.4 points in 20 s | robot 6
+47.53	l2	rewrite lost	l2_023: lost. Points per minute: -7.28, the reflex it wanted to replace -7.51 (difference +0.23, give or take 0.76, 24 lives)
+47.53	l2	wakes	the body did as it was told, but the game went badly: -1.0 points in 20 s | robot 5
+47.67	l1	rewrite lost	l1_022: lost. Points per minute: -10.08, the reflex it wanted to replace -9.05 (difference -1.03, give or take 1.28, 12 lives)
+47.72	l1	wakes	the body did as it was told, but the game went badly: +0.1 points in 20 s | robot 4
+47.98	l0	rewrite lost	l0_024: lost. Points per minute: -7.15, the reflex it wanted to replace -7.51 (difference +0.36, give or take 1.05, 24 lives)
+48.05	l0	wakes	the body did as it was told, but the game went badly: -1.4 points in 20 s | robot 4
+48.19	l5	rewrite lost	l5_023: lost. Points per minute: -10.72, the reflex it wanted to replace -9.05 (difference -1.66, give or take 1.25, 12 lives)
+48.20	l5	wakes	the body did as it was told, but the game went badly: -4.6 points in 20 s | robot 5
+48.33	l4	rewrite lost	l4_024: lost. Points per minute: -10.02, the reflex it wanted to replace -9.05 (difference -0.97, give or take 0.81, 12 lives)
+48.36	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 0
+48.47	l3	rewrite lost	l3_024: lost. Points per minute: -9.03, the reflex it wanted to replace -9.05 (difference +0.02, give or take 1.42, 12 lives)
+48.48	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 5
+48.62	l2	rewrite lost	l2_024: lost. Points per minute: -11.54, the reflex it wanted to replace -9.05 (difference -2.49, give or take 1.15, 12 lives)
+48.72	l2	wakes	the body did as it was told, but the game went badly: -4.2 points in 20 s | robot 4
+48.76	l1	rewrite lost	l1_023: lost. Points per minute: -9.28, the reflex it wanted to replace -9.05 (difference -0.23, give or take 1.74, 12 lives)
+48.80	l1	wakes	the body did as it was told, but the game went badly: -2.2 points in 20 s | robot 1
+48.88	l0	rewrite lost	l0_025: lost. Points per minute: -8.70, the reflex it wanted to replace -9.05 (difference +0.36, give or take 1.32, 12 lives)
+48.90	l0	wakes	the body did as it was told, but the game went badly: -3.5 points in 20 s | robot 6
+49.02	l5	rewrite lost	l5_024: lost. Points per minute: -10.97, the reflex it wanted to replace -9.05 (difference -1.92, give or take 1.55, 12 lives)
+49.05	l5	wakes	the body did as it was told, but the game went badly: -3.9 points in 20 s | robot 4
+49.16	l4	rewrite lost	l4_025: lost. Points per minute: -9.66, the reflex it wanted to replace -9.05 (difference -0.61, give or take 0.77, 12 lives)
+49.16	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 0
+49.32	l3	rewrite lost	l3_025: lost. Points per minute: -10.53, the reflex it wanted to replace -9.05 (difference -1.48, give or take 1.45, 12 lives)
+49.32	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 5
+49.46	l2	rewrite lost	l2_025: lost. Points per minute: -9.26, the reflex it wanted to replace -9.05 (difference -0.21, give or take 1.60, 12 lives)
+49.47	l2	wakes	the body did as it was told, but the game went badly: -3.4 points in 20 s | robot 1
+49.59	l1	rewrite lost	l1_024: lost. Points per minute: -9.44, the reflex it wanted to replace -9.05 (difference -0.39, give or take 1.29, 12 lives)
+49.72	l1	wakes	the body did as it was told, but the game went badly: -1.4 points in 20 s | robot 4
+49.74	l0	rewrite lost	l0_026: lost. Points per minute: -8.81, the reflex it wanted to replace -9.05 (difference +0.24, give or take 1.24, 12 lives)
+49.74	l0	wakes	the body did as it was told, but the game went badly: -5.5 points in 20 s | robot 2
+49.89	l5	rewrite lost	l5_025: lost. Points per minute: -9.86, the reflex it wanted to replace -9.05 (difference -0.81, give or take 0.98, 12 lives)
+49.90	l5	wakes	the body did as it was told, but the game went badly: -7.0 points in 20 s | robot 6
+50.04	l4	rewrite lost	l4_026: lost. Points per minute: -9.46, the reflex it wanted to replace -9.05 (difference -0.41, give or take 1.36, 12 lives)
+50.05	l4	wakes	the body did as it was told, but the game went badly: -3.2 points in 20 s | robot 4
+50.20	l3	rewrite lost	l3_026: lost. Points per minute: -10.41, the reflex it wanted to replace -9.05 (difference -1.36, give or take 1.39, 12 lives)
+50.20	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 6
+50.35	l2	rewrite lost	l2_026: lost. Points per minute: -9.42, the reflex it wanted to replace -9.05 (difference -0.37, give or take 1.09, 12 lives)
+50.38	l2	wakes	the body did as it was told, but the game went badly: -0.5 points in 20 s | robot 4
+50.47	l1	rewrite lost	l1_025: lost. Points per minute: -10.29, the reflex it wanted to replace -9.05 (difference -1.23, give or take 1.50, 12 lives)
+50.49	l1	wakes	the body did as it was told, but the game went badly: -1.6 points in 20 s | robot 0
+50.59	l0	rewrite lost	l0_027: lost. Points per minute: -11.35, the reflex it wanted to replace -9.05 (difference -2.30, give or take 1.23, 12 lives)
+50.71	l0	wakes	the body did as it was told, but the game went badly: -4.8 points in 20 s | robot 4
+50.71	l5	rewrite lost	l5_026: lost. Points per minute: -7.56, the reflex it wanted to replace -7.51 (difference -0.05, give or take 0.77, 24 lives)
+50.71	l5	wakes	the body did as it was told, but the game went badly: -3.2 points in 20 s | robot 5
+50.71	l4	rewrite lost	l4_027: lost. Points per minute: -9.77, the reflex it wanted to replace -9.05 (difference -0.72, give or take 0.83, 12 lives)
+50.71	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 1
+50.71	l3	rewrite lost	l3_027: lost. Points per minute: -8.29, the reflex it wanted to replace -7.51 (difference -0.78, give or take 0.52, 24 lives)
+50.71	l3	wakes	the body did as it was told, but the game went badly: -0.6 points in 20 s | robot 5
+50.71	l2	rewrite lost	l2_027: lost. Points per minute: -8.99, the reflex it wanted to replace -9.05 (difference +0.07, give or take 0.84, 12 lives)
+50.71	l1	rewrite lost	l1_026: lost. Points per minute: -9.50, the reflex it wanted to replace -9.05 (difference -0.45, give or take 0.68, 12 lives)
+50.71	l0	rewrite lost	l0_028: lost. Points per minute: -8.87, the reflex it wanted to replace -9.05 (difference +0.18, give or take 0.92, 12 lives)
+50.71	l0	wakes	the body did as it was told, but the game went badly: -1.3 points in 20 s | robot 5
+50.71	l1	wakes	the body did as it was told, but the game went badly: -3.8 points in 20 s | robot 1
+50.71	l5	rewrite lost	l5_027: lost. Points per minute: -7.66, the reflex it wanted to replace -8.18 (difference +0.52, give or take 0.61, 48 lives)

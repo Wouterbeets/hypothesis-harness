@@ -1,0 +1,8 @@
+#! if I start behind the ball: press it from behind. If I start on the wrong side: keep clear of it, do not push it away
+onto rest
+g.vel_x += -0.75 * aim_x if behind > 0.4
+g.vel_y += -0.75 * aim_y if behind > 0.4
+g.vel_x += 0 * height + -1.25 if behind < 0.4 and goal_x > 0.4
+g.vel_x += 0 * height + 1.25 if behind < 0.4 and goal_x < -0.4
+g.vel_y += 0 * height + -1.25 if behind < 0.4 and goal_y > 0.4
+g.vel_y += 0 * height + 1.25 if behind < 0.4 and goal_y < -0.4

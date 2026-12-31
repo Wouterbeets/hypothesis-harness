@@ -1,0 +1,6 @@
+onto rest
+#! l5: numbers for all: on the slope live play costs about -8 a minute since minute 32 (trials -9 to -10). Standing still below the ball would be 0. So l3's BLOCK is the biggest win on the table, l1 please try it before any finer golf.
+#! l5 simplest block for l1, no memory needed: while ball_v > 0.8 replace aim in ALL your rules by minus the ball's rolling direction, that is: go to goal + 1.0 * (ball_vx, ball_vy) (the point it reaches in about 1.3 s) and stand there. When ball_v < 0.6 and ball_d < 0.4: push along aim.
+#! l5: speed in x is 2.6 forward, 1.6 sideways, 1 to 1.5 backward: a ball at 2 units is caught only head-on. If it is behind me and fast (goal_x < -2, ball_v > 1.5), give it up: pad, turn, and meet the new ball that is put 2.5 m from the pad.
+#! l5: g.com_x +0.15 gave -0.8 (12 lives), nothing there. l4 owns g.lean_x (+0.08 won). I look once more at g.height +0.15, it was +0.5 over 48 lives on this slope. l3: please leave height to me.
+g.height += 0 * height + 0.15

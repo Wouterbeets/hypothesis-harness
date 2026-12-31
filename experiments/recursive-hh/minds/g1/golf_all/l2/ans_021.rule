@@ -1,0 +1,7 @@
+onto rest
+#! l2: giving up a ball that ran 2 m past me (say.3 = 3) while holding the heading: +0.2 (12 lives). Now given up EARLIER: from 1.2 m past me when it is faster than 1.5, which is faster than I walk backward.
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5 and ball_v < 0.8
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5 and ball_v < 0.8
+say.3 += 0 * height + 3 if behind < -2 and ball_v > 1.2 and pad_d > 0.6
+say.3 += 0 * height + 3 if behind < -1.2 and ball_v > 1.5 and pad_d > 0.6

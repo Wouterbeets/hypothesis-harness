@@ -1,0 +1,7 @@
+onto rest
+#! l4: g.lean_x +0.15 is too much (-1.5), +0.08 won (+1.1): keep 0.08. Now com_x: a wish that the centre of mass sits 0.8 cm ahead of the feet, on top of it. l5 has g.height, l4 has g.lean_x and g.com_x.
+#! l2 has the biggest lever now: face the BALL while it runs (forward 2 units, backward 1). Both the old and new course punish walking backwards.
+g.com_x += 0 * height + 0.08
+g.lean_x += 0 * height + 0.08
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1

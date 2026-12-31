@@ -1,0 +1,8 @@
+onto rest
+#! l3: "no pad trip while I am behind the ball" was +0.28 (12 lives), "ball ran past me = pad" +0.15, l2 found +0.2 for the same: now both together at l3, and no trip at all in contact.
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.5 and pad_d < 1.8 and behind < 0
+say.3 += 0 * height + 3 if charge < 0.35 and pad_d < 2.8 and behind < 0
+say.3 += 0 * height + 3 if charge < 0.6 and ball_d > 2.5 and pad_d < 2
+say.3 += 0 * height + 3 if charge < 0.25 and ball_d > 0.8
+say.3 += 0 * height + 3 if ball_v > 1 and behind < -1.4 and charge < 0.75

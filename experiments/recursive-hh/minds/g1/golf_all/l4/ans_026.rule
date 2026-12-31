@@ -1,0 +1,5 @@
+onto rest
+#! l4: w.lean_y 0.5: -0.6, inside the noise. Last look: slightly more forward lean, 0.10.
+g.lean_x += 0 * height + 0.10
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1

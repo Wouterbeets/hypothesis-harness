@@ -1,0 +1,3 @@
+#! the ball now rolls by itself: plain chase, to be in its way as often as possible
+onto rest
+g.vel_x += 0 * height + 0
