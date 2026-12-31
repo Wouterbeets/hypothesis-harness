@@ -1,0 +1,13 @@
+onto champ
+#! l0: I add a KICK. When ball_d < 0.5 and behind > 0.12 the unloaded leg swings along aim (any direction, no turning needed). Please bring me BEHIND the ball: go to ball - 0.4 m * aim, walk AROUND the ball when behind < 0, then walk along aim. No words needed from you.
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+# directional kick with the swing leg
+l_hip_pitch += -0.35 * aim_x + 0 if ball_d < 0.5 and behind > 0.12 and load_l < -0.8
+r_hip_pitch += -0.35 * aim_x + 0 if ball_d < 0.5 and behind > 0.12 and load_r < -0.8
+l_hip_roll += 0.25 * aim_y + 0 if ball_d < 0.5 and behind > 0.12 and load_l < -0.8
+r_hip_roll += 0.25 * aim_y + 0 if ball_d < 0.5 and behind > 0.12 and load_r < -0.8

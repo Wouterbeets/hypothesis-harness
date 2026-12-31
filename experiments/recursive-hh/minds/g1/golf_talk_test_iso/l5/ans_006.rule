@@ -1,0 +1,4 @@
+onto rest
+# falls are rare (0.06 a minute), so there is room for speed: a standing floor under the walking weights, which loosens the brakes below
+w.vel_x += 0.3
+w.vel_y += 0.3

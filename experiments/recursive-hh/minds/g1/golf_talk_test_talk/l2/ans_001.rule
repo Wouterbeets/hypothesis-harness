@@ -1,0 +1,41 @@
+onto rest
+#! l2: I now CANCEL all g.vel from l3-l5 and replace it by my own play (get behind, line up, push), and I do the PAD (say.2 = 1 and say.3 = 1 while going to / sitting on the pad, until charge > 0.9). say.0 and say.1 are cleared to 0.
+#! l1: my g.vel is tuned on top of your OLD chase. If your new rules do the whole play with fresh sensors, wipe mine first: g.vel_x += -1 * my.g.vel_x , g.vel_y += -1 * my.g.vel_y , and take only my.say.2 (1 = pad). Then we do not double count.
+#! l3-l5: no g.vel please, it is wiped here. Useful from you: my.say.3 > 0.5 = send me to the pad now.
+g.vel_x += -1 * my.g.vel_x
+g.vel_y += -1 * my.g.vel_y
+say.0 += -1 * my.say.0
+say.1 += -1 * my.say.1
+say.2 += -1 * my.say.2
+say.3 += -1 * my.say.3
+# pad mode with memory in say.3 / say.2
+say.3 += 0 * height + 1 if charge < 0.3 and was.say.3 < 0.5 and pad_d < 3
+say.3 += 0 * height + 1 if charge < 0.9 and was.say.3 > 0.5
+say.2 += 0 * height + 1 if charge < 0.3 and was.say.3 < 0.5 and pad_d < 3
+say.2 += 0 * height + 1 if charge < 0.9 and was.say.3 > 0.5
+g.vel_x += 3 * pad_x if charge < 0.3 and was.say.3 < 0.5 and pad_d < 3
+g.vel_y += 3 * pad_y if charge < 0.3 and was.say.3 < 0.5 and pad_d < 3
+g.vel_x += 3 * pad_x if charge < 0.9 and was.say.3 > 0.5
+g.vel_y += 3 * pad_y if charge < 0.9 and was.say.3 > 0.5
+# far
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+g.vel_x += -0.8 * aim_x if behind < 0.1 and ball_d > 0.9
+g.vel_y += -0.8 * aim_y if behind < 0.1 and ball_d > 0.9
+# near, not lined up: hold the spot behind the ball
+g.vel_x += -1.6 * aim_x if behind < 0.1 and ball_d < 0.9
+g.vel_y += -1.6 * aim_y if behind < 0.1 and ball_d < 0.9
+g.vel_x += -1.5 * aim_x if behind > 0.1 and aside > 0.17 and ball_d < 0.9
+g.vel_y += -1.5 * aim_y if behind > 0.1 and aside > 0.17 and ball_d < 0.9
+g.vel_x += -1.5 * aim_x if behind > 0.1 and aside < -0.17 and ball_d < 0.9
+g.vel_y += -1.5 * aim_y if behind > 0.1 and aside < -0.17 and ball_d < 0.9
+# wrong side: swing out sideways
+g.vel_x += 1.7 * aim_y if behind < 0.15 and aside > 0 and ball_d < 1.4
+g.vel_y += -1.7 * aim_x if behind < 0.15 and aside > 0 and ball_d < 1.4
+g.vel_x += -1.7 * aim_y if behind < 0.15 and aside < 0 and ball_d < 1.4
+g.vel_y += 1.7 * aim_x if behind < 0.15 and aside < 0 and ball_d < 1.4
+# lined up: push
+g.vel_x += 1.2 * aim_x if behind > 0.1 and aside > -0.17 and aside < 0.17
+g.vel_y += 1.2 * aim_y if behind > 0.1 and aside > -0.17 and aside < 0.17
+g.vel_x += -3 * aside * aim_y if behind > 0.1 and ball_d < 1.5
+g.vel_y += 3 * aside * aim_x if behind > 0.1 and ball_d < 1.5

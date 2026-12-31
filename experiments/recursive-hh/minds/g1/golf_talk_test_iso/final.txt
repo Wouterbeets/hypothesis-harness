@@ -1,0 +1,6 @@
+l0 l0_001.mind /tmp/g2_iso/l0/l0_001.mind
+l1 l1_007.mind /tmp/g2_iso/l1/l1_007.mind
+l2 l2_000.mind /tmp/g2_iso/l2/l2_000.mind
+l3 l3_000.mind /tmp/g2_iso/l3/l3_000.mind
+l4 l4_000.mind /tmp/g2_iso/l4/l4_000.mind
+l5 - -

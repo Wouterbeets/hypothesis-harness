@@ -1,0 +1,14 @@
+onto rest
+g.vel_x += 0 * height + 0.8 if goal_x > 3
+g.vel_x += 0 * height + -0.4 if goal_x < -3
+g.vel_x += -2.5 * aim_x if behind < 0.35 and aside > 0.2
+g.vel_y += -2.5 * aim_y if behind < 0.35 and aside > 0.2
+g.vel_x += -2.5 * aim_x if behind < 0.35 and aside < -0.2
+g.vel_y += -2.5 * aim_y if behind < 0.35 and aside < -0.2
+g.vel_x += 2.2 * aim_y if behind < 0.15 and aside > 0 and aside < 0.5
+g.vel_y += -2.2 * aim_x if behind < 0.15 and aside > 0 and aside < 0.5
+g.vel_x += -2.2 * aim_y if behind < 0.15 and aside < 0 and aside > -0.5
+g.vel_y += 2.2 * aim_x if behind < 0.15 and aside < 0 and aside > -0.5
+# the lateral line-up belongs to the faster level; I only damp the swing near the ball
+g.vel_y += -0.9 * vel_y if ball_d < 0.9 and behind > 0.2
+g.vel_x += -0.4 * vel_x + 0.4 if vel_x > 1 and ball_d < 0.8 and aim_d < 2.5

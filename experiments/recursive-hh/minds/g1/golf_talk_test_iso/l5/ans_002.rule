@@ -1,0 +1,7 @@
+onto rest
+# same lean to the back side of the ball, only when the hole is far enough that aim stays true for long,
+# and more of it when I start on the wrong side
+g.vel_x += -0.8 * aim_x if aim_d > 1.5
+g.vel_y += -0.8 * aim_y if aim_d > 1.5
+g.vel_x += -0.8 * aim_x if aim_d > 1.5 and behind < 0
+g.vel_y += -0.8 * aim_y if aim_d > 1.5 and behind < 0

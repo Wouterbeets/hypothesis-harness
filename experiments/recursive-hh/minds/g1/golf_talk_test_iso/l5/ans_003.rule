@@ -1,0 +1,4 @@
+onto rest
+# the opposite lean: when I already stand behind the ball, press on towards the hole
+g.vel_x += 0.7 * aim_x if behind > 0.1 and aim_d > 1.2
+g.vel_y += 0.7 * aim_y if behind > 0.1 and aim_d > 1.2

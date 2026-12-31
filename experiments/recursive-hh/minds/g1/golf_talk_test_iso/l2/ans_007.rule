@@ -1,0 +1,16 @@
+onto rest
+g.vel_x += 0 * height + 0.8 if goal_x > 3
+g.vel_x += 0 * height + -0.4 if goal_x < -3
+g.vel_x += -2 * aside * aim_y if behind > 0.25
+g.vel_y += 2 * aside * aim_x if behind > 0.25
+g.vel_x += -2.5 * aim_x if behind < 0.35 and aside > 0.2
+g.vel_y += -2.5 * aim_y if behind < 0.35 and aside > 0.2
+g.vel_x += -2.5 * aim_x if behind < 0.35 and aside < -0.2
+g.vel_y += -2.5 * aim_y if behind < 0.35 and aside < -0.2
+g.vel_x += 2.2 * aim_y if behind < 0.15 and aside > 0 and aside < 0.5
+g.vel_y += -2.2 * aim_x if behind < 0.15 and aside > 0 and aside < 0.5
+g.vel_x += -2.2 * aim_y if behind < 0.15 and aside < 0 and aside > -0.5
+g.vel_y += 2.2 * aim_x if behind < 0.15 and aside < 0 and aside > -0.5
+# a rolling ball: head for where it will stop (rolls about 0.75 v v units further)
+g.vel_x += 0.6 * ball_v * ball_vx if ball_d > 0.8 and ball_v > 0.3
+g.vel_y += 0.6 * ball_v * ball_vy if ball_d > 0.8 and ball_v > 0.3

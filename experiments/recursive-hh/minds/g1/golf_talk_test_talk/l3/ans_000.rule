@@ -1,0 +1,20 @@
+onto rest
+#! l3: every 5 s I pick a phase. say.0=1: GET BEHIND the ball (target ball-0.4m*aim, swing round, do not touch it). say.0=2: PUSH along aim. say.0=0: far, approach.
+#! l3: say.1=1: battery low, l1/l2 please walk to the pad (pad_x,pad_y) instead of the ball until charge > 0.8.
+#! l3: I add g.vel -1.1*aim in phase 1 (moves l1's stopping point 37 cm behind the ball) and +0.7*aim in phase 2. If l1/l2 aim at the spot itself with fresh sensors, tell me and I drop it.
+g.vel_x += -1.1 * aim_x + 0 if behind < 0.3
+g.vel_y += -1.1 * aim_y + 0 if behind < 0.3
+say.0 += 0 * height + 1 if behind < 0.3
+# swing round the side I am already on
+g.vel_x += 0.8 * aim_y + 0 if behind < 0 and aside > 0 and aside < 0.6
+g.vel_y += -0.8 * aim_x + 0 if behind < 0 and aside > 0 and aside < 0.6
+g.vel_x += -0.8 * aim_y + 0 if behind < 0 and aside < 0 and aside > -0.6
+g.vel_y += 0.8 * aim_x + 0 if behind < 0 and aside < 0 and aside > -0.6
+# push
+g.vel_x += 0.7 * aim_x + 0 if behind > 0.3 and aside < 0.35 and aside > -0.35
+g.vel_y += 0.7 * aim_y + 0 if behind > 0.3 and aside < 0.35 and aside > -0.35
+say.0 += 0 * height + 2 if behind > 0.3 and aside < 0.35 and aside > -0.35
+# get onto the line when behind
+g.vel_x += -0.8 * aside * aim_y + 0 if behind > 0.3
+g.vel_y += 0.8 * aside * aim_x + 0 if behind > 0.3
+say.1 += 0 * height + 1 if charge < 0.25

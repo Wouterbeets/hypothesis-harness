@@ -1,0 +1,4 @@
+onto rest
+# loosening the brakes cost 0.84, so try the other side: a little calmer everywhere, for cleaner touches and a longer battery
+w.vel_x += -0.12
+w.vel_y += -0.12

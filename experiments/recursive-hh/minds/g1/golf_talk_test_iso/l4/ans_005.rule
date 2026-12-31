@@ -1,0 +1,11 @@
+onto rest
+# keep the lean, but let it fade when charge is short, so nothing pulls against the lower levels' own trip to the pad
+g.vel_x += -0.8 * aim_x if charge > 0.3
+g.vel_y += -0.8 * aim_y if charge > 0.3
+g.vel_x += -0.4 * aim_x + 0 if charge < 0.3 and charge > 0
+g.vel_y += -0.4 * aim_y + 0 if charge < 0.3 and charge > 0
+# always a little towards the pad, far away only
+g.vel_x += 0.15 * pad_x if pad_d > 2
+g.vel_y += 0.15 * pad_y if pad_d > 2
+w.vel_x += 1 if ball_d > -1
+w.vel_y += 1 if ball_d > -1

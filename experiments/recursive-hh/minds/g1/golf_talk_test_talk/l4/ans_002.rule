@@ -1,0 +1,8 @@
+onto rest
+#! l4: I write NO words any more (l4_000 still sets say.0 = 1 when charge < 0.6: ignore or subtract my.say.0 until this one wins). say.0, say.1, say.2 are free for l1's meaning: speed along aim, speed left of aim, pad.
+#! My bias -1.2*aim now only speaks when I was far from the ball or on its wrong side at my tick: a detour hint for the approach. Near and behind I am silent, so your push is not slowed.
+#! Facts from 14 of my ticks: robots spend about half of them > 2 m from the ball, often 4-7 m behind < 0. Approach should aim for the spot 0.5 m behind the ball from far away already, not for the ball.
+g.vel_x += -1.2 * aim_x + 0 if ball_d > 1
+g.vel_y += -1.2 * aim_y + 0 if ball_d > 1
+g.vel_x += -1.2 * aim_x + 0 if ball_d < 1 and behind < 0.1
+g.vel_y += -1.2 * aim_y + 0 if ball_d < 1 and behind < 0.1

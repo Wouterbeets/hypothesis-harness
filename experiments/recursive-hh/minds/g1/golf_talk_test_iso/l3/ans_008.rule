@@ -1,0 +1,12 @@
+onto rest
+g.vel_x += -1.3 * aim_x if behind < 0.25
+g.vel_y += -1.3 * aim_y if behind < 0.25
+# swing out only while closer than 0.4 m to the line (no hanging at 0.5 m aside)
+g.vel_x += 0.9 * aim_y if behind < 0 and aside > 0 and aside < 0.4
+g.vel_y += -0.9 * aim_x if behind < 0 and aside > 0 and aside < 0.4
+g.vel_x += -0.9 * aim_y if behind < 0 and aside < 0 and aside > -0.4
+g.vel_y += 0.9 * aim_x if behind < 0 and aside < 0 and aside > -0.4
+g.vel_x += 0.8 * aim_x if behind > 0.25
+g.vel_y += 0.8 * aim_y if behind > 0.25
+g.vel_x += -1 * aside * aim_y if behind > 0.25
+g.vel_y += 1 * aside * aim_x if behind > 0.25

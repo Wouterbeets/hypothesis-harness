@@ -1,0 +1,4 @@
+onto rest
+# aim turns slowly, so even stale it is worth something: lean the walk to the back side of the ball
+g.vel_x += -1.2 * aim_x
+g.vel_y += -1.2 * aim_y

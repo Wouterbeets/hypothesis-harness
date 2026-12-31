@@ -1,0 +1,4 @@
+onto rest
+# my tick is far too slow for steering: only standing wishes. Want the ball half a step ahead of me, not under me
+g.goal_x += 1.0
+w.goal_x += 1.0

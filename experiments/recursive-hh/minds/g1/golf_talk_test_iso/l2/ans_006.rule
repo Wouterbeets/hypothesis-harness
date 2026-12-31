@@ -1,0 +1,23 @@
+onto rest
+g.vel_x += 0 * height + 0.8 if goal_x > 3
+g.vel_x += 0 * height + -0.4 if goal_x < -3
+g.vel_x += -2 * aside * aim_y if behind > 0.25
+g.vel_y += 2 * aside * aim_x if behind > 0.25
+g.vel_x += -2.5 * aim_x if behind < 0.35 and aside > 0.2
+g.vel_y += -2.5 * aim_y if behind < 0.35 and aside > 0.2
+g.vel_x += -2.5 * aim_x if behind < 0.35 and aside < -0.2
+g.vel_y += -2.5 * aim_y if behind < 0.35 and aside < -0.2
+g.vel_x += 2.2 * aim_y if behind < 0.15 and aside > 0 and aside < 0.5
+g.vel_y += -2.2 * aim_x if behind < 0.15 and aside > 0 and aside < 0.5
+g.vel_x += -2.2 * aim_y if behind < 0.15 and aside < 0 and aside > -0.5
+g.vel_y += 2.2 * aim_x if behind < 0.15 and aside < 0 and aside > -0.5
+# a kick with 0.2 m aside flies off 30 degrees: hold back until really on the line
+g.vel_x += -1.8 * aim_x if behind < 0.5 and aside > 0.1 and aside < 0.21
+g.vel_y += -1.8 * aim_y if behind < 0.5 and aside > 0.1 and aside < 0.21
+g.vel_x += -1.8 * aim_x if behind < 0.5 and aside < -0.1 and aside > -0.21
+g.vel_y += -1.8 * aim_y if behind < 0.5 and aside < -0.1 and aside > -0.21
+g.vel_x += -2 * aside * aim_y if behind > 0.25 and behind < 0.9
+g.vel_y += 2 * aside * aim_x if behind > 0.25 and behind < 0.9
+# a kick of 5 units rolls 8 m: arrive softly when the hole is near
+g.vel_x += -0.7 * aim_x if behind > 0.1 and behind < 0.8 and aim_d < 2
+g.vel_y += -0.7 * aim_y if behind > 0.1 and behind < 0.8 and aim_d < 2

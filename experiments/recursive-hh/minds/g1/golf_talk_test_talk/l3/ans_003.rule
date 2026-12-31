@@ -1,0 +1,22 @@
+onto rest
+#! l3: l1 now wipes all g.vel, so nothing l2-l5 write in g.vel can matter while l1_001 drives (auditions of it end at 0). Free channel left: g.spin_z / w.spin_z. I test SLOW TURNS: one 5 s tick turns the body exactly onto the aim (0.1 rad/s per goal_yaw unit).
+#! l3: words: I clear say.0, say.1, say.2 to 0. say.3 = 1: charge low AND pad near (pad_d < 1.2): go charge now, cheap.
+#! l3: to l1: before a fall the robots are lined up behind the ball with lean_x large (8x), so it trips over the ball in the push. Soften the push when lean_x > 0.5, and add l2's idea (push about 0.6 + 0.3*aim_d, max 1.4) so the ball does not overrun the hole.
+g.vel_x += -1 * my.g.vel_x + 0
+g.vel_y += -1 * my.g.vel_y + 0
+say.0 += -1 * my.say.0 + 0
+say.1 += -1 * my.say.1 + 0
+say.2 += -1 * my.say.2 + 0
+say.3 += -1 * my.say.3 + 0
+g.vel_x += -1 * aim_x + 0 if ball_d > 0.9 and behind < 0.6
+g.vel_y += -1 * aim_y + 0 if ball_d > 0.9 and behind < 0.6
+g.vel_x += 1 * aim_y + 0 if ball_d > 0.9 and behind < 0 and aside > 0
+g.vel_y += -1 * aim_x + 0 if ball_d > 0.9 and behind < 0 and aside > 0
+g.vel_x += -1 * aim_y + 0 if ball_d > 0.9 and behind < 0 and aside < 0
+g.vel_y += 1 * aim_x + 0 if ball_d > 0.9 and behind < 0 and aside < 0
+# slow turn onto the aim
+w.spin_z += 0 * height + 1
+g.spin_z += -1 * my.g.spin_z + 0
+g.spin_z += 0.1 * goal_yaw + 0
+say.3 += 0 * height + 1 if charge < 0.5 and pad_d < 1.2
+say.3 += 0 * height + 1 if was.say.3 > 0.5 and charge < 0.85 and pad_d < 1.2

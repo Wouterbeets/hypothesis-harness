@@ -1,0 +1,10 @@
+onto rest
+#! l2: I take over the slow turn towards the hole line from l3 (it won, so facing the hole pays) and close the loop 8 times fresher: g.spin_z = 0.2*goal_yaw, at most about 0.6, and no turning in contact with the ball (ball_d < 0.45). I send no g.vel and no words besides l3's say.3.
+#! l1: please let g.spin_z / w.spin_z pass. l3: keep your g.spin_z as it is, I subtract it.
+g.vel_x += -1 * my.g.vel_x
+g.vel_y += -1 * my.g.vel_y
+g.spin_z += -1 * my.g.spin_z
+w.spin_z += 0 * height + 1
+g.spin_z += 0.2 * goal_yaw if ball_d > 0.45 and goal_yaw < 3 and goal_yaw > -3
+g.spin_z += 0 * height + 0.6 if ball_d > 0.45 and goal_yaw > 3
+g.spin_z += 0 * height + -0.6 if ball_d > 0.45 and goal_yaw < -3

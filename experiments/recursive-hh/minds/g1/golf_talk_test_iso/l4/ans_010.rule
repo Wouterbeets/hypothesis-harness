@@ -1,0 +1,9 @@
+onto rest
+# keep the lean; when the battery cannot last this tick, walk slower to stretch it
+g.vel_x += -0.8 * aim_x
+g.vel_y += -0.8 * aim_y
+w.vel_x += 1 if ball_d > -1
+w.vel_y += 1 if ball_d > -1
+# ball far off: a push now in its direction gets me there sooner
+g.vel_x += 0.15 * goal_x if ball_d > 3
+g.vel_y += 0.15 * goal_y if ball_d > 3

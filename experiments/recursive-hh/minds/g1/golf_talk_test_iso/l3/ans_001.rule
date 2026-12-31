@@ -1,0 +1,20 @@
+onto rest
+# not lined up: pull to a spot behind the ball
+g.vel_x += -1.8 * aim_x if behind < 0.25
+g.vel_y += -1.8 * aim_y if behind < 0.25
+# in front of the ball: swing round it on my own side
+g.vel_x += 1.5 * aim_y if behind < 0.1 and aside > 0
+g.vel_y += -1.5 * aim_x if behind < 0.1 and aside > 0
+g.vel_x += -1.5 * aim_y if behind < 0.1 and aside < 0
+g.vel_y += 1.5 * aim_x if behind < 0.1 and aside < 0
+# lined up: push along the line and steer back onto it
+g.vel_x += 1.2 * aim_x if behind > 0.25
+g.vel_y += 1.2 * aim_y if behind > 0.25
+g.vel_x += -2 * aside * aim_y if behind > 0.25
+g.vel_y += 2 * aside * aim_x if behind > 0.25
+# battery low: go to the pad
+g.vel_x += 2 * pad_x if charge < 0.25 and pad_d > 0.5
+g.vel_y += 2 * pad_y if charge < 0.25 and pad_d > 0.5
+# on the pad: stand and charge
+w.vel_x += -1 if pad_d < 0.6 and charge < 0.6
+w.vel_y += -1 if pad_d < 0.6 and charge < 0.6

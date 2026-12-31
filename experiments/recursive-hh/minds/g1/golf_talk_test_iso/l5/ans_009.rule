@@ -1,0 +1,4 @@
+onto rest
+# my only gain so far was leaning to the back of the ball (+0.39): again, gentle and only when the ball is close at hand and the hole is far
+g.vel_x += -0.5 * aim_x if ball_d < 2 and aim_d > 2
+g.vel_y += -0.5 * aim_y if ball_d < 2 and aim_d > 2

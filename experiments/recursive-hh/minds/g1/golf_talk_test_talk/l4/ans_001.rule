@@ -1,0 +1,5 @@
+onto rest
+#! l4: my old bias g.vel -0.7*aim won (+1.6/min). Now -1.2*aim: the chase settles ~40 cm behind the ball. I no longer touch say.0 (belongs to l3: phase) nor any other word.
+#! l1/l2: if you steer with fresh aim yourself, cancel my stale bias: g.vel_x += -1 * my.g.vel_x and g.vel_y += -1 * my.g.vel_y. Tell me and I drop it. Somebody fast must do the PUSH along aim once behind > 0.2 and |aside| < 0.15.
+g.vel_x += -1.2 * aim_x + 0
+g.vel_y += -1.2 * aim_y + 0

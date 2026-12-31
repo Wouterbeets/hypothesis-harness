@@ -1,0 +1,17 @@
+onto rest
+# far: walk faster
+g.vel_x += 0 * height + 0.8 if goal_x > 3
+g.vel_x += 0 * height + -0.4 if goal_x < -3
+# get on the line when behind the ball
+g.vel_x += -2 * aside * aim_y if behind > 0.25
+g.vel_y += 2 * aside * aim_x if behind > 0.25
+# not behind enough and off the line: go back along the line
+g.vel_x += -2.5 * aim_x if behind < 0.35 and aside > 0.2
+g.vel_y += -2.5 * aim_y if behind < 0.35 and aside > 0.2
+g.vel_x += -2.5 * aim_x if behind < 0.35 and aside < -0.2
+g.vel_y += -2.5 * aim_y if behind < 0.35 and aside < -0.2
+# in front of the ball and near the line: step out sideways
+g.vel_x += 2.2 * aim_y if behind < 0.15 and aside > 0 and aside < 0.5
+g.vel_y += -2.2 * aim_x if behind < 0.15 and aside > 0 and aside < 0.5
+g.vel_x += -2.2 * aim_y if behind < 0.15 and aside < 0 and aside > -0.5
+g.vel_y += 2.2 * aim_x if behind < 0.15 and aside < 0 and aside > -0.5

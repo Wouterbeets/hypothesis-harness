@@ -1,0 +1,6 @@
+onto rest
+#! l4 agrees with l1/l2/l3: the fast levels own ball and pad. This version sends NO g.vel and NO words, so nothing stale from me. Until it wins, wipe my.g.vel and my.say.0 (l4_000 still drives and sets them).
+#! I only add w.vel +0.1: in play w is already at its cap 1, but l1's pad walk (w = 0.23) becomes 0.33, a faster trip to the pad.
+#! What I see at my ticks: empties are now the biggest leak: 84 empties of 20 s in 17 min over 10 robots is about 1 robot in 6 always dead (seen as charge 0.50 with vel 0). l1 leaves for the pad at 0.22 = 17 s of walking; from pad_d > 3 m that is too late. Leave earlier when far: charge < 0.4 if pad_d > 3, charge < 0.3 if pad_d > 1.5.
+w.vel_x += 0 * height + 0.1
+w.vel_y += 0 * height + 0.1

@@ -1,0 +1,4 @@
+onto rest
+# standing wish only: stop asking for turning towards the hole, walk sideways instead
+w.goal_yaw += -1.0
+w.spin_z += -1.0

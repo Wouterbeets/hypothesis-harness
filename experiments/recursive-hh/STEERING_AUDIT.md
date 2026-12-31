@@ -8,7 +8,8 @@
 2. **"Go and charge now" was not a fitness function.** It was a mode switch: a number the minds agreed on by leaving each other notes. It was also worth little: about +0.5 points a minute, and nothing measurable once the slow turn was there.
 3. **What helped most did travel through V**, the goal a parent hands down: a slow turn towards the hole, worth about +4. But the child obeyed it as a command. It did not use it to choose between reflexes.
 4. **Your isolated version works in a small prototype.** The parent sends only prices, the child picks its own skill, no words. It scored 7.81 against 7.50 for the current stack on the same new lives (+0.31 ± 0.23, so equal). Its skills were cut from the current stack, so it had not yet learned golf by itself.
-5. **My proposal: make isolation the design.** Only a fitness function goes down, only results come up. That deletes the notes, the words, the shared rule files and the direct bets on a driver.
+5. **Minds that never talk learned golf as well as minds that do:** 4.11 against 4.29 points a minute, a difference within the noise. But only the talking group learned to charge.
+6. **My proposal: make isolation the design.** Only a fitness function goes down, only results come up. That deletes the notes, the words, the shared rule files and the direct bets on a driver.
 
 ## 1. The story of "go and charge now"
 
@@ -202,15 +203,38 @@ The last row shows that the price really steers. Without a price for the battery
 This is Goodhart's law, and the "greedy V" problem from the 30 December review. A child that looks 8 seconds ahead needs a parent whose prices carry the longer view. That is exactly the job an upper level should have.
 
 **Open questions before a rewrite**
-- Can isolated minds *invent* the skills? The prototype was given them.
+- Can isolated minds *invent* the skills? For playing the ball, yes (section 9). For charging, not yet.
 - Can a mind write good prices? I needed four tries, with the logs in hand.
 - Trust did little here. The plan's version (accurate forecasts) and mine (unbiased forecasts) scored about the same in practice.
 
 ## 9. What the talking was worth
 
-- **Words at run time:** about +0.5 points a minute on average, and nothing measurable on top of V.
-- **Notes between minds:** not measured yet. They cost minutes of confusion over the pad word. They also helped once: in the wind, the 0.64 s mind worked out that the course had changed and wrote a recipe, and the 80 ms mind built its winning rule from it.
-- **Next test:** two groups learn golf from the same start, one with notes and one where each mind sees only its own level. The switch is built (`-isolated 1`).
+**While running:** the pad word gave about +0.5 points a minute on average, and nothing measurable on top of V.
+
+**While learning:** two groups of six LLM minds learned golf from the same start for 25 minutes. One group shared notes, words and each other's rules. In the other, each mind saw only its own level. I removed the "charge or play" hint from both briefings. Then I played the final rules on 32 fresh lives of 10 minutes:
+
+| | Minds that talk | Minds that never talk |
+|---|---|---|
+| Points a minute | 4.29 | 4.11 |
+| Holes a minute | 1.44 | 1.58 |
+| Empty batteries, all robots | **0** | **166** |
+| Rewrites tried | 25 | 61 |
+| Rewrites won | 6 | 6 |
+| Test lives used | 1,320 | 1,404 |
+
+The difference in points is 0.18 ± 0.23, so **the talking bought no measurable score.** Both started at about −5.5.
+
+They got there differently:
+- **The talking minds solved the battery.** All five levels above the motors brought up charging in their first answer, without my hint. In the end the 80 ms mind did it alone and read nobody's words. Notes still carried useful facts, such as "push softer near the hole", but the minds also lost time to a clash: one used a word for a phase, another read the same word as a speed.
+- **The silent minds never solved it.** Four levels tried trips to the pad, and every attempt lost its audition. They did play the ball at least as well, and only they won with a change at the motor level.
+
+**What this means for the design:** isolation costs nothing measurable here, but the silent minds had no fitness term for the battery, because V cannot mention it. That is the gap the prices in section 7 fill. The next test is silent minds *with* prices.
+
+**Limits**
+- One run per group, so another pair could come out differently.
+- Both groups ended below the first golf run (about 8), which found the slow turn at minute 13.7. Here the talking group found it at minute 24.9 and the silent group not at all. One lucky idea matters more than talking.
+- The silent minds were not fully isolated: rewrites were still judged on the overall game score, not on the parent's prices.
+- One mind in the talking group accidentally glimpsed a silent mind's answer. Its rewrite after that lost.
 
 ## Appendix: the gentler wind run
 

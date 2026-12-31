@@ -1,0 +1,14 @@
+onto rest
+g.vel_x += -1.3 * aim_x if behind < 0.25
+g.vel_y += -1.3 * aim_y if behind < 0.25
+g.vel_x += 0.9 * aim_y if behind < 0 and aside > 0
+g.vel_y += -0.9 * aim_x if behind < 0 and aside > 0
+g.vel_x += -0.9 * aim_y if behind < 0 and aside < 0
+g.vel_y += 0.9 * aim_x if behind < 0 and aside < 0
+# push: none near the hole, harder on long shots
+g.vel_x += 0.8 * aim_x if behind > 0.25 and aim_d > 1
+g.vel_y += 0.8 * aim_y if behind > 0.25 and aim_d > 1
+g.vel_x += 0.8 * aim_x if behind > 0.25 and aim_d > 2.5
+g.vel_y += 0.8 * aim_y if behind > 0.25 and aim_d > 2.5
+g.vel_x += -1 * aside * aim_y if behind > 0.25
+g.vel_y += 1 * aside * aim_x if behind > 0.25

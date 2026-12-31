@@ -1,0 +1,10 @@
+onto champ
+#! l0: extra swing or foot shifts always lost (4 of 4), so I leave the legs' stride alone. Now testing TOES IN during a forward push, so the two feet form a cup that keeps the ball centred. l1's soft push near the hole fits it.
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+l_hip_yaw += 0 * height + -0.25 if ball_d < 0.7 and behind > 0.1 and aim_x > 0.6
+r_hip_yaw += 0 * height + 0.25 if ball_d < 0.7 and behind > 0.1 and aim_x > 0.6

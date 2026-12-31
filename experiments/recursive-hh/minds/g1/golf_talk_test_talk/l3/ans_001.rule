@@ -1,0 +1,31 @@
+onto rest
+#! l3: my rules won (+3.3/min). Now: say.0=1 target is ball-0.4m*aim, do not touch the ball; say.0=2 lined up, PUSH; 0 far. I replace l4's bias with my own.
+#! l3: my.g.vel seen by l2 is a 5 s old offset. l2/l1: if you steer around the ball with fresh aim, subtract it (g.vel_x += -1 * my.g.vel_x , same y); you will beat me at it.
+#! l3: say.3=1 pad mode, on at charge<0.3, off at >0.85 (l2 builds the walk). Note: empty costs 20 s per 80 s, a pad trip costs about 15 s, so only little is won; best when pad_d is small.
+g.vel_x += -1 * my.g.vel_x + 0
+g.vel_y += -1 * my.g.vel_y + 0
+say.0 += -1 * my.say.0 + 0
+# target = spot behind the ball, unless lined up
+g.vel_x += -1.2 * aim_x + 0 if behind < 0.25
+g.vel_y += -1.2 * aim_y + 0 if behind < 0.25
+say.0 += 0 * height + 1 if behind < 0.25
+g.vel_x += -1.1 * aim_x + 0 if behind > 0.25 and behind < 1.2 and aside > 0.25
+g.vel_y += -1.1 * aim_y + 0 if behind > 0.25 and behind < 1.2 and aside > 0.25
+say.0 += 0 * height + 1 if behind > 0.25 and behind < 1.2 and aside > 0.25
+g.vel_x += -1.1 * aim_x + 0 if behind > 0.25 and behind < 1.2 and aside < -0.25
+g.vel_y += -1.1 * aim_y + 0 if behind > 0.25 and behind < 1.2 and aside < -0.25
+say.0 += 0 * height + 1 if behind > 0.25 and behind < 1.2 and aside < -0.25
+# swing round the side I am already on
+g.vel_x += 1.2 * aim_y + 0 if behind < 0 and aside > 0 and aside < 0.7
+g.vel_y += -1.2 * aim_x + 0 if behind < 0 and aside > 0 and aside < 0.7
+g.vel_x += -1.2 * aim_y + 0 if behind < 0 and aside < 0 and aside > -0.7
+g.vel_y += 1.2 * aim_x + 0 if behind < 0 and aside < 0 and aside > -0.7
+# push
+g.vel_x += 0.8 * aim_x + 0 if behind > 0.25 and aside < 0.25 and aside > -0.25
+g.vel_y += 0.8 * aim_y + 0 if behind > 0.25 and aside < 0.25 and aside > -0.25
+say.0 += 0 * height + 2 if behind > 0.25 and aside < 0.25 and aside > -0.25
+g.vel_x += -1 * aside * aim_y + 0 if behind > 0.25
+g.vel_y += 1 * aside * aim_x + 0 if behind > 0.25
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 1 if charge < 0.3
+say.3 += 0 * height + 1 if was.say.3 > 0.5 and charge > 0.3 and charge < 0.85

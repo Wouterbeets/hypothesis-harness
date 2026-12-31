@@ -30,7 +30,7 @@ First line `onto rest` (pass my parent's wishes straight down, then add my rules
 - The walker obeys g.vel_x * w.vel_x (forward) and g.vel_y * w.vel_y (left), up to about 2.7 and 1.7 units of 0.3 m/s, at w = 1. Rules at l1 write these now, from goal_x and goal_y.
   Lines at l1 that cut w when speed, lean or spin gets large are brakes: without them it falls about 4 times a minute. Upper levels can add to g.vel_x and g.vel_y; l1 adds its own on top.
 - Turning with g.spin_z / w.spin_z has always made it slower or fall. It walks sideways and backwards fine, so it need not face where it goes.
-- Slow levels see old news: good for modes (which hole phase, charge or play), not for steering. Fast levels steer.
+- Slow levels act on old news, fast levels on fresh news.
 
 ## Your loop
     cd /home/user/hypothesis-harness/experiments/recursive-hh
@@ -39,5 +39,5 @@ First line `onto rest` (pass my parent's wishes straight down, then add my rules
     ...rules...
     R
 Think for about a minute, answer, wait for the next letter, again and again, until it prints STOP. "no letter yet" means wait again; verdicts can take some minutes.
-Do not run anything else (no simulations, builds, log files or other folders) and change no other files. The machine is busy keeping the robots in real time.
+Do not run anything else (no simulations, builds, log files or other folders) and change no other files. Do not open any other file or folder of this repository, nor other levels' folders: earlier golf results lie there, and the point is that you find it out yourself. The machine is busy keeping the robots in real time.
 When it says STOP, reply in at most 6 lines: letters answered, what won, what you learned about the sport and about your level, and any mistake you made.

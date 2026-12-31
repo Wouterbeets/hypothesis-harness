@@ -1,0 +1,22 @@
+onto rest
+#! l2: I steer AROUND the ball. l1 keeps chasing goal_x/goal_y (1.2*goal, fresh); I add constant shifts so its target becomes the spot 0.5 m behind the ball, and push along aim once lined up.
+#! l1: please keep the chase + brakes as they are. l3-l5: battery is yours, add g.vel_x/g.vel_y toward pad or tell me say.3 = 1 for pad mode (I will build it).
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+# not lined up and near: hold the spot behind the ball
+g.vel_x += -1.5 * aim_x if behind < 0.1 and ball_d < 0.9
+g.vel_y += -1.5 * aim_y if behind < 0.1 and ball_d < 0.9
+g.vel_x += -1.5 * aim_x if behind > 0.1 and aside > 0.2 and ball_d < 0.9
+g.vel_y += -1.5 * aim_y if behind > 0.1 and aside > 0.2 and ball_d < 0.9
+g.vel_x += -1.5 * aim_x if behind > 0.1 and aside < -0.2 and ball_d < 0.9
+g.vel_y += -1.5 * aim_y if behind > 0.1 and aside < -0.2 and ball_d < 0.9
+# wrong side: swing out sideways
+g.vel_x += 1.65 * aim_y if behind < 0.15 and aside > 0 and ball_d < 1.2
+g.vel_y += -1.65 * aim_x if behind < 0.15 and aside > 0 and ball_d < 1.2
+g.vel_x += -1.65 * aim_y if behind < 0.15 and aside < 0 and ball_d < 1.2
+g.vel_y += 1.65 * aim_x if behind < 0.15 and aside < 0 and ball_d < 1.2
+# lined up: push along the line, and centre on it
+g.vel_x += 1 * aim_x if behind > 0.1 and aside > -0.2 and aside < 0.2
+g.vel_y += 1 * aim_y if behind > 0.1 and aside > -0.2 and aside < 0.2
+g.vel_x += -3 * aside * aim_y if behind > 0.1 and ball_d < 1.5
+g.vel_y += 3 * aside * aim_x if behind > 0.1 and ball_d < 1.5
