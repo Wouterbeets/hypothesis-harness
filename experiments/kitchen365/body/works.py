@@ -47,10 +47,14 @@ class Works(Hands):
                     if n < .2: continue
                     z /= n; y = U[i] if s.rng.random() < .5 else np.cross(z, U[i]); out.append((.5 + .6 * (1 - r[i] / rm) + s.rng.random() * .4, P[i] - U[i] * .013 + z * s.rng.uniform(-.004, .012), frame(z, y), True, "hook"))
         if "hold" in kinds:
+            lv = 0
             hg = [g for g in geoms if "handle" in s.m.geom(g).name or "handle" in s.m.body(s.m.geom_bodyid[g]).name] or geoms       # the handle, or failing that any edge that can be pinched
             for x0, gs in [(0, hg)] + ([(.5, geoms)] if len(hg) < len(geoms) and not turn else []):
               for sc, p, R, w in s.grasps(body, k=k, prefer=(*(f * .9), -.25), maxw=.072, geoms=gs, near=0.0, floor=False):
                 sc += x0
+                if not turn and w < .04 and (lv := lv + 1 if lv else 1) < 90:       # and straight at it, along the way the part moves: thin handles and low drawers leave no other
+                    u = s.arm_of(j, p[None])[0] * sg; u = u / max(np.linalg.norm(u), 1e-9); u = -u if u[:2] @ f < 0 else u; y = R[:, 0] - u * (R[:, 0] @ u)
+                    if np.linalg.norm(y) > .6: q = frame(u, y); out.append((sc * .5 - .15 + s.rng.random() * .4, p + (R[:, 2] - u) * .004 - u * .006, q, False, "hold"))
                 a = np.linalg.norm(s.arm_of(j, p[None])[0]) if s.m.jnt_type[j] != 2 else rm
                 if turn and s.m.jnt_type[j] != 2:       # a knob: turn it about its own axis
                     ax = s.d.xaxis[j]; off = np.linalg.norm(np.cross(ax, p - s.d.xanchor[j])); out.append((sc + 20 * off + 1.5 * (1 - abs(R[:, 2] @ ax)), p, R, False, "hold"))
@@ -84,8 +88,12 @@ class Works(Hands):
         fin = lambda: (done() if done else abs(s.jval(j) - goal) < tol)
         for k in range(rounds):
             if fin(): return True
+            M = s.__dict__.setdefault("_noway", {}); key = (j, round(s.jval(j), 2), *s.base().round(1))
+            if M.get(key, 0) > 1: raise Miss(f"no way to work {s.m.joint(j).name} from here (looked already)")
             try: s._work(j, goal, tol, kinds, turn, G, filt, budget, fin, bad, dist, lead, need)
-            except Miss as e: s.snap(str(e)[:16].replace(' ', '_')); s.note(miss=f"work {s.m.joint(j).name}", why=str(e), k=k, at=round(s.jval(j), 3), goal=round(goal, 3)); s.back_off()
+            except Miss as e:
+                if str(e).startswith("no way to work"): M[key] = M.get(key, 0) + 1
+                s.snap(str(e)[:16].replace(' ', '_')); s.note(miss=f"work {s.m.joint(j).name}", why=str(e), k=k, at=round(s.jval(j), 3), goal=round(goal, 3)); s.back_off()
             if fin(): s.back_off() if away else None; return True
         raise Miss(f"{s.m.joint(j).name} at {s.jval(j):.2f}, wanted {goal:.2f}")
     def back_off(s, d=.08):
@@ -96,11 +104,11 @@ class Works(Hands):
         s.gentle = turn; s.no = {}; mine = lambda a, b: b in part; t0 = time.time(); v0 = s.jval(j); sg = np.sign(goal - v0); part = set(G); cur = s.base4(); best = None; body = s.m.jnt_bodyid[j]; n = 0
         c = s.points(body, G)[0].mean(0); mid = s.moved(j, (goal - v0) / 2, c, np.eye(3))[0]
         for b in [cur] + s.stands((c + mid) / 2, dist=dist, maxn=12):
-            f = np.array([np.cos(b[2]), np.sin(b[2])]); C = sorted(((sc + 1.0 * sum(np.linalg.norm(p - x) < .03 and R[:, 2] @ z > .8 and kd == kind for x, z, kd in bad), p, R, cl, kind) for sc, p, R, cl, kind in s.handles(j, sg, G, f, kinds, turn)), key=lambda x: x[0]); s.sync(); s.put_base(b); m = 0; quota = {x: n_ * (2 if len(kinds) == 1 else 1) for x, n_ in dict(push=30, hold=50, hook=30).items()}
+            f = np.array([np.cos(b[2]), np.sin(b[2])]); C = sorted(((sc + 1.0 * sum(np.linalg.norm(p - x) < .03 and R[:, 2] @ z > .8 and kd == kind for x, z, kd in bad), p, R, cl, kind) for sc, p, R, cl, kind in s.handles(j, sg, G, f, kinds, turn)), key=lambda x: x[0]); s.sync(); s.put_base(b); m = 0; quota = {x: n_ * (2 if len(kinds) == 1 else 1) for x, n_ in dict(push=30, hold=110, hook=30).items()}
             for sc, p, R, closed, kind in C:
                 if filt and not filt(p, R): continue
                 if not .2 < np.linalg.norm(p - s.d2.site_xpos[s.org]) < .86: continue
-                if quota[kind] <= 0 or m > 700: continue
+                if quota[kind] <= 0 or m > 700 or time.time() - t0 > 1.5 * budget: continue
                 m += 1; wd = 0 if closed else .08
                 if not s.hand_free(p, R, mine, wd, .003 if not s.gentle else -.001, s.no) or not s.hand_free(p - R[:, 2] * .07, R, None, wd, tag=s.no): continue
                 quota[kind] -= 1

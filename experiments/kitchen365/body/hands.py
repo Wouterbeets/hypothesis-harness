@@ -8,6 +8,7 @@ PALM = .030         # from the grip site back to the palm
 TIP = .012          # finger tips beyond the grip site
 
 class Hands(Body):
+    soft = False        # the second search for a grasp may let the fingers brush what the thing lies on
     # ---- shape of a thing, from its collision geoms
     def cloud(s, body, n=1500, geoms=None):
         s.__dict__.setdefault("_cloud", {}); key = body if geoms is None else (body, tuple(geoms))
@@ -55,7 +56,7 @@ class Hands(Body):
                 if z[2] > .35: continue
                 r = P - c; up = -(r @ z); side = np.abs(r @ np.cross(y, z)) < .02      # what stands between the palm and the grip
                 d0 = min(.012, PALM - (up[side].max() if side.any() else 0))
-                low = P[:, 2].min() + .004 if floor else -9                                             # tips stay off whatever it lies on
+                low = P[:, 2].min() + (.004 if not s.soft else .0005) if floor else -9                                             # tips stay off whatever it lies on
                 x_ = np.cross(y, z); al = N @ y; pad = (np.abs(r @ x_) < .009) & (np.abs(r @ z) < .010) & (np.abs(r @ y) < w / 2 + .004); grip = 1.0
                 for sd in (1, -1):                       # how much of each finger pad would lie flat on the thing
                     k_ = pad & (al * sd > .9); grip = min(grip, 0 if k_.sum() < 3 else min(np.ptp(r[k_] @ x_), np.ptp(r[k_] @ z)) / .013)
@@ -83,6 +84,7 @@ class Hands(Body):
             F[wide] = hb, hg, rel(k.xpos[hb], k.xmat[hb]), rel(k.xipos[hb], k.ximat[hb]), rel(k.geom_xpos[hg], k.geom_xmat[hg])
         hb, hg, X, I, G = F[wide]; d = s.d2; w = lambda r: (r[0] @ R.T + p, np.einsum("ij,njk->nik", R, r[1]).reshape(-1, 9))
         d.xpos[hb], d.xmat[hb] = w(X); d.xipos[hb], d.ximat[hb] = w(I); d.geom_xpos[hg], d.geom_xmat[hg] = w(G)
+        pen = max(pen, .0075) if s.soft else pen
         H = s.hits(None, lambda a, b: not s.hand[a] or (ignore is not None and ignore(a, b)), pen)
         if H and tag is not None: k = 'hand|' + s.m.body(s.m.geom_bodyid[H[0][1]]).name; tag[k] = tag.get(k, 0) + 1
         return not H
@@ -97,7 +99,7 @@ class Hands(Body):
         q = s.ik(p, R)
         if q is None: return bad("ik")
         ig = lambda a, b: s.root[s.m.geom_bodyid[b]] == g0 and s.hand[a]
-        H = s.hits(q, ig, pen=.003)
+        H = s.hits(q, ig, pen=.003 if not s.soft else .0075)
         if H: return bad("at", H)
         for a, b, x in s.hits(q):
             if ig(a, b) and x < -deep_ok: return bad("hand in thing")
@@ -130,8 +132,13 @@ class Hands(Body):
             if any(np.linalg.norm(b[:2] - x[:2]) < .04 and abs(wrap(b[2] - x[2])) < .1 for x, t in s.__dict__.setdefault('nogo', []) if s.t - t < 400): continue
             if s.nav_free(b, -.015): good.append(np.array([*b, h]))          # the base stops 2 cm off: keep that much room
             elif s.nav_free(b): tight.append(np.array([*b, h]))
-            if len(good) >= maxn: break
-        s.d2.qpos[:] = keep; return (good + tight)[:maxn]
+            if len(good) >= 4 * maxn: break
+        s.d2.qpos[:] = keep; L = good + tight; far = []          # near ones first, but not ten versions of the same place
+        for b in L:
+            if all(np.linalg.norm(b[:2] - x[:2]) > .13 for x in far): far.append(b)
+        ids = {id(x) for x in far}; rest = [b for b in L if id(b) not in ids]; out = []
+        while far or rest: out += far[:2] + rest[:1]; far, rest = far[2:], rest[1:]
+        return out[:maxn]
     def tuck_pose(s):
         """the carrying pose of the hand (world) and of the arm; something in the hand keeps its tilt, so nothing is spilled"""
         o, O = s.origin(); p, R = o + O @ s.home[0], O @ s.home[1]
@@ -169,14 +176,16 @@ class Hands(Body):
         M = s.__dict__.setdefault("_nograsp", {}); key = (body, s.t, then is None)          # nothing has moved since the last search found nothing: do not search again
         if M.get(key, 0) > 1: raise Miss(f"no grasp of {name} (looked already)")
         for k in range(tries):
-            try: return s._pick(name, body, bad, prefer, maxw, here, lift, filt, budget, then)
+            try:
+                s._pick(name, body, bad, prefer, maxw, here, lift, filt, budget, then); s.soft = False; return True
             except Miss as e:
-                s.snap("pick_" + str(e)[:10].replace(' ', '_')); s.note(miss=f"pick {name}", why=str(e), k=k); s.detach(); s.grip = -1.0
+                s.soft = False; s.snap("pick_" + str(e)[:10].replace(' ', '_')); s.note(miss=f"pick {name}", why=str(e), k=k); s.detach(); s.grip = -1.0
                 if s.eef()[0][2] < s.d.xpos[body][2] + .15:
                     p, R = s.eef(); s.go(p - R[:, 2] * .08, v=.03, settle=2)
                 if str(e).startswith("no grasp"): key = (body, s.t, then is None); M[key] = M.get(key, 0) + 1
                 if k == tries - 1 or str(e).startswith("no grasp") and k: raise
-                if str(e).startswith("no grasp"): then = None
+                s.soft = str(e).startswith("no grasp")
+                if s.soft: then = None
 
     def _pick(s, name, body, bad, prefer, maxw, here, lift, filt, budget, then=None):
         t0 = time.time(); p0 = s.d.xpos[body].copy(); cur = s.base4(); best = None
