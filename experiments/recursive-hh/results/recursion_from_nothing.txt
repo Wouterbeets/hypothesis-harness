@@ -1,0 +1,24 @@
+Balance body from nothing: no injected reflex, no mind. One recipe (grow_lip.sh, 12 rounds), only the number of levels differs.
+Each level is 8 times slower than the one below: 2 ms, 16 ms, 128 ms, 1 s. Percent of 200 fresh lives upright after a shove (seed 60001).
+
+levels seed    0     3     6     9 N s
+     1    0  39.0  27.0   5.0   0.0
+     1    1  26.5  26.5   4.0   2.0
+     1    2  87.5  81.5  45.5  20.5
+     2    0  67.5  37.5  11.5   3.5
+     2    1  94.0  88.0  51.0  14.0
+     2    2  88.0  71.5  44.0  12.0
+     3    0  98.0  98.5  77.0  21.0
+     3    1  97.0  97.0  61.0  20.5
+     3    2  96.5  95.5  45.5  19.0
+     4    0  98.5  97.5  77.5  37.5
+     4    1  97.0  97.0  80.5  39.0
+     4    2  99.0  99.0  77.5  44.0
+
+     1 mean  51.0  45.0  18.2   7.5
+     2 mean  83.2  65.7  35.5   9.8
+     3 mean  97.2  97.0  61.2  20.2
+     4 mean  98.2  97.8  78.5  40.2
+
+ideal controller that knows the equations (simulated, 4000 lives): 99.1 99.0 99.1 51.4
+Best run seen in development (3 levels, longer training): 98 97 97 52 of 100
