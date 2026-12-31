@@ -1,0 +1,11 @@
+onto rest
+w.vel_x += 0 * height + 1
+w.vel_y += 0 * height + 1
+w.spin_z += 0 * height + 1
+g.vel_x += 0.35 * goal_x + 0
+g.vel_x += 0.5 * vel_x + -0.5 if vel_x > 1
+g.vel_x += 0.5 * vel_x + 0.5 if vel_x < -1
+g.vel_y += 0.3 * goal_y + 0
+g.vel_y += 0.5 * vel_y + -0.4 if vel_y > 0.8
+g.vel_y += 0.5 * vel_y + 0.4 if vel_y < -0.8
+g.spin_z += 0.3 * goal_yaw + 0

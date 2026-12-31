@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+static inline float ache(const Body *b, int i) { return b->time >= b->hurtat ? 1 + b->hurt[i] : 1; }
 static inline void due(Body *b) { if (b->pat > 0 && b->time >= b->pat - 1e-5f) { b->pat = 0; b->push(b, b->pjx, b->pjy, 0.1f); } }
 
 /* ------------------------------------------------------------------ simple balance model */
@@ -21,7 +22,7 @@ static void lip_step(World *w, const float *a) {
     for (int n = 0; n < s->b.sub; n++) {
     due(&s->b);
     for (int i = 0; i < 2; i++) {
-        s->p[i] += 0.2f * (a[i] * foot[i] - s->p[i]);       /* the foot takes ~10 ms to respond */
+        s->p[i] += 0.2f * (a[i] * ache(&s->b, i) * foot[i] - s->p[i]);       /* the foot takes ~10 ms to respond */
         s->v[i] += dt * om2 * (s->c[i] - s->p[i]);
         if (s->left > 0) s->v[i] += s->J[i];
         s->c[i] += dt * s->v[i];
@@ -117,7 +118,7 @@ static const float *g1_obs(World *w) { return ((G1 *)w->self)->x; }
 static int g1_dead(World *w) { return ((G1 *)w->self)->down; }
 static void g1_step(World *w, const float *a) {
     G1 *s = w->self; mjData *d = s->d;
-    for (int j = 0; j < NJ; j++) { d->ctrl[j] = q0[7 + j] + 0.5 * a[j]; s->last[j] = a[j]; }
+    for (int j = 0; j < NJ; j++) { d->ctrl[j] = q0[7 + j] + 0.5 * a[j] * ache(&s->b, j); s->last[j] = a[j]; }
     double *f = d->xfrc_applied + 6 * s->torso;
     for (int n = 0; n < s->b.sub; n++) {
         due(&s->b); f[0] = f[1] = 0; if (s->left > 0) { f[0] = s->F[0]; f[1] = s->F[1]; s->left--; }
@@ -176,6 +177,11 @@ static Body *g1_open(void) {
     s->foot[0] = mj_name2id(M, mjOBJ_BODY, "left_ankle_roll_link"); s->foot[1] = mj_name2id(M, mjOBJ_BODY, "right_ankle_roll_link");
     s->torso = mj_name2id(M, mjOBJ_BODY, "torso_link"); s->pelvis = mj_name2id(M, mjOBJ_BODY, "pelvis");
     s->b.w = (World){ NXG, NVG, NJ, 0, g1x, g1a, s, g1_obs, g1_step, g1_dead };
+    s->b.w.about = "A 33 kg humanoid, 1.3 m tall, that gets shoved. x is forward, y is left, all in the robot's own heading. "
+        "Units of 1.0: height 10 cm off the usual, lean 0.2 rad, com (centre of mass relative to the feet) and cop 10 cm, vel 0.3 m/s, spin 1 rad/s, step_x 20 cm between the feet, step_y 10 cm, "
+        "load 1 = twice the usual share, goal_x/goal_y (where the target is, seen from me) 40 cm, goal_yaw 0.5 rad, q 0.3 rad, dq 3 rad/s. down is 4 when it has fallen. "
+        "The bottom level leans on an injected walking controller that steps at 1.25 Hz and obeys a wished speed: g.vel_x * w.vel_x (same for vel_y, spin_z), up to about 2.7, 1.7 and 1.0 units. With no wished speed it brakes to a standstill. "
+        "An injected stander holds still very well but only survives small shoves.";
     s->b.sub = 1; s->b.tick = M->opt.timestep; s->b.mass = M->body_subtreemass[1]; s->b.reset = g1_reset; s->b.push = g1_push; s->b.trace = g1_trace; s->b.goal = g1_goal;
     return &s->b;
 }

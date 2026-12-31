@@ -1,0 +1,6 @@
+l_hip_roll += 0.09 * vel_y + 0 if load_l < -0.6
+r_hip_roll += 0.09 * vel_y + 0 if load_r < -0.6
+l_hip_roll += 0.04 * com_y + 0 if load_l < -0.6
+r_hip_roll += 0.04 * com_y + 0 if load_r < -0.6
+l_ankle_roll += -0.05 * vel_y + 0 if load_l > -0.4
+r_ankle_roll += -0.05 * vel_y + 0 if load_r > -0.4

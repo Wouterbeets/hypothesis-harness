@@ -1,1 +1,1 @@
-walker 1e+09
+champ 1e+09 1

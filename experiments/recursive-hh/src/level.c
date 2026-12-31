@@ -36,7 +36,12 @@ static void up_step(World *w, const float *V) {
     see(l);
 }
 
-int level_row(const Level *l) { const World *b = l->below; return b->nx + NVA(b->nv) + b->na + NP(b->nx) + 2; }
+int level_row(const Level *l) { const World *b = l->below; return b->nx + NVA(b->nv) + b->na + NP(b->nx) + l->nlean * b->na + 2; }
+static const float *leans(const Level *l, const Reflex *r) {       /* the proposal this reflex adds to */
+    if (!l->below->is_v) for (int k = 0; k < l->nlean; k++) if (r->who[k] > 0.5f) return l->lean + k * l->below->na;
+    return NULL;
+}
+static int first_pass(const Reflex *r) { if (r->fn) return 1; if (r->has_model || r->mind) return 0; for (int k = 0; k < HH_SLOT; k++) if (r->who[k]) return 0; return 1; }
 static void ring_put(Ring *g, const float *x, int nx, const float *V, const float *a, int na, const float *y, int nv) {
     if (!g->cap) return;
     memcpy(g->x + (size_t)g->at * nx, x, 4 * nx); memcpy(g->V + (size_t)g->at * NVA(nv), V, 4 * NVA(nv));
@@ -73,6 +78,10 @@ int level_load(Level *l, const char *dir) {
             if (r) { snprintf(p, sizeof p, "%s/%s.rule", dir, r->name); if (reflex_rules(r, p, l->below) >= 0) l->r[l->nr++] = r; }
         }
         else if (ext && !strcmp(ext, ".walker") && l->nr < HH_MAXR) { char p[600]; snprintf(p, sizeof p, "%s/%s", dir, e[i]->d_name); Reflex *r = reflex_native(p, l->below); if (r) l->r[l->nr++] = r; }
+        else if (ext && !strcmp(ext, ".mind") && l->nr < HH_MAXR) {      /* a mind's reflex: rules on top of another reflex's proposal */
+            char p[600]; snprintf(p, sizeof p, "%s/%s", dir, e[i]->d_name);
+            Reflex *r = calloc(1, sizeof *r); *r = *l->r[0]; r->mind = 1; snprintf(r->name, sizeof r->name, "%.*s", (int)(ext - e[i]->d_name), e[i]->d_name); if (reflex_rules(r, p, l->below) > 0) l->r[l->nr++] = r;
+        }
         else if (ext && !strcmp(ext, ".rule") && l->nr < HH_MAXR) {      /* a rule file on its own is a reflex too: it proposes, but cannot judge */
             char p[600]; snprintf(p, sizeof p, "%s/%.*s.rfx", dir, (int)(ext - e[i]->d_name), e[i]->d_name);
             if (access(p, R_OK)) {
@@ -86,10 +95,12 @@ int level_load(Level *l, const char *dir) {
     for (int k = 0; k < l->below->slots && l->nr < HH_MAXR; k++) {          /* for everyone a V below may name, a reflex that backs them */
         Reflex *r = calloc(1, sizeof *r); *r = *l->r[0]; r->who[k] = 1; snprintf(r->name, sizeof r->name, "+%.60s", l->below->slot[k]); l->r[l->nr++] = r;
     }
-    for (int i = 1; i < l->nr; i++) if (!l->r[i]->has_model && l->up.slots < HH_SLOT) { l->slotof[l->up.slots] = i; snprintf(l->up.slot[l->up.slots++], 64, "%s", l->r[i]->name); }
+    for (int i = 1; i < l->nr; i++) if (!l->r[i]->has_model && !l->r[i]->mind && l->up.slots < HH_SLOT) { l->slotof[l->up.slots] = i; snprintf(l->up.slot[l->up.slots++], 64, "%s", l->r[i]->name); }
+    if (!l->below->is_v) l->nlean = l->up.slots;
     for (int i = 1; i < l->nr; i++) if (l->r[i]->has_model) { memcpy(l->sdx, l->r[i]->sdx, 4 * NP(l->up.nx)); break; }
     char p[600], nm[64]; snprintf(p, sizeof p, "%s/first.txt", dir); FILE *f = fopen(p, "r");
     if (f) { float pr = l->c.proof; if (fscanf(f, "%63s %f", nm, &pr) >= 1) for (int i = 0; i < l->nr; i++) if (!strcmp(l->r[i]->name, nm)) l->first = i; l->c.proof = pr; fclose(f); }
+    for (int i = 1; i < l->nr; i++) if (l->r[i]->mind) for (int j = 0; j < l->nr; j++) if (!l->r[j]->mind && !strcmp(l->r[j]->name, l->r[i]->ontoname)) l->r[i]->onto = j;
     l->driver = l->first; return l->nr - 1;
 }
 void level_look(Level *l) { if (l->child) level_look(l->child); see(l); }      /* the world changed between ticks: look again */
@@ -119,13 +130,15 @@ static void wake(Level *l, const char *why) {
     l->sincewake = 0; l->wakes++; l->wake_flag = 1; snprintf(l->wake_why, sizeof l->wake_why, "%s", why);
 }
 
-/* What is a state worth? What V says about where it leads by the time my parent looks again.
- * My parent already bets on exactly that, so I borrow its world model. The top level has only V. */
+/* What is a state worth? What V says about it, about where it leads by the time my parent looks again, by
+ * the time its parent does, and so on up. Those are bets the levels above already make, so I borrow their
+ * world models. Each level thus sees one tick of its own and one of everybody above: a horizon on a log scale. */
 static float worth(Level *l, const float *y) {
-    Level *p = l->parent; int nv = l->up.nv, np = NP(l->up.nx);
-    if (!l->c.far || !p || !p->oracle || p->trust[p->oracle] < 0.05f) return V_of(l->Vin, y, nv);
+    int nv = l->up.nv, np = NP(l->up.nx), n = 1; float s = V_of(l->Vin, y, nv);
+    if (!l->c.far) return s;
     float x[HH_MAXX] = {0}, z[HH_MAXX]; memcpy(x, y, 4 * np); const float *a = l->Vin;
-    reflex_predict(p->r[p->oracle], x, 1, &a, z); return V_of(l->Vin, z, nv);
+    for (Level *p = l->parent; p && p->oracle && p->trust[p->oracle] > 0.05f; p = p->parent) { reflex_predict(p->r[p->oracle], x, 1, &a, z); memcpy(x, z, 4 * np); s += V_of(l->Vin, x, nv); n++; }
+    return s / n;
 }
 
 /* ---- the loop ---- */
@@ -137,13 +150,16 @@ void level_tick(Level *l) {
     /* everyone proposes */
     static __thread float A[HH_MAXR][HH_MAXA] __attribute__((aligned(64)));
     static __thread float P[HH_MAXR * HH_MAXX], B[HH_MAXR][3][HH_MAXX];
-    const float *ap[HH_MAXR];
-    for (int i = 0; i < R; i++) { ap[i] = A[i]; if (l->c.solo < 0 || i == l->c.solo || l->r[i]->fn) reflex_act(l->r[i], x0, l->Vin, A[i]); }
+    const float *ap[HH_MAXR]; int fixed = l->c.quick && (l->c.solo >= 0 || l->c.proof > 1e8f), who = l->c.solo >= 0 && l->c.solo < R ? l->c.solo : l->first;   /* quick: the driver is already known, so nobody else needs to think */
+    for (int i = 0; i < R; i++) { ap[i] = A[i]; if (first_pass(l->r[i])) reflex_act(l->r[i], x0, l->Vin, NULL, A[i]); }
+    for (int k = 0; k < l->nlean; k++) memcpy(l->lean + k * na, A[l->slotof[k]], 4 * na);
+    for (int i = 0; i < R; i++) if (!first_pass(l->r[i]) && !l->r[i]->mind && (!fixed || i == who || i == l->first || (l->r[who]->mind && i == l->r[who]->onto) || (l->r[l->first]->mind && i == l->r[l->first]->onto))) reflex_act(l->r[i], x0, l->Vin, leans(l, l->r[i]), A[i]);
+    for (int i = 0; i < R; i++) if (l->r[i]->mind && (!fixed || i == who || i == l->first)) reflex_act(l->r[i], x0, l->Vin, A[l->r[i]->onto], A[i]);
 
     int win = l->first, second = l->first;
     int J = 0, jud[16]; float jt[16];
     /* the most trusted judge */
-    for (int k = 0; k < l->c.judges && k < 16; k++) {
+    for (int k = 0; k < (l->c.quick ? 2 : l->c.judges) && k < 16; k++) {
         int bi = -1;
         for (int i = 1; i < R; i++) {
             int used = 0; for (int q = 0; q < J; q++) used |= jud[q] == i;
@@ -178,7 +194,9 @@ void level_tick(Level *l) {
         second = -1; for (int p = 0; p < R; p++) if (p != win && (second < 0 || S[p] > S[second])) second = p;
         if (second < 0) second = win;
     }
-    if (l->c.solo < 0) for (int k = 0; k < l->up.slots; k++) if (l->Vin[2 * nv + k] > 0.5f) win = l->slotof[k];     /* my parent bet on a driver */
+    if (l->c.solo < 0) for (int k = 0; k < l->up.slots; k++) if (l->Vin[2 * nv + k] > 0.5f) {     /* my parent bet on a driver: my incumbent if it backs the same one, for it has learned to do that better */
+        int q = l->slotof[k]; win = (b->is_v ? !memcmp(l->r[q]->who, l->r[l->first]->who, sizeof l->r[q]->who) : l->r[l->first]->who[k] > 0.5f) ? l->first : q;
+    }
     if (win != l->driver) { l->switches++; l->held = 0; l->driver = win; }
     l->held++; l->drove[win]++;
     float a[HH_MAXA]; memcpy(a, A[win], 4 * na);
@@ -187,7 +205,8 @@ void level_tick(Level *l) {
 
     /* everyone bets, on the action that runs and on one that does not */
     const float *two[2] = { a, A[second] };
-    for (int i = 1; i < R; i++) reflex_predict(l->r[i], x0, 2, two, B[i][0]), memmove(B[i][1], B[i][0] + np, 4 * np);
+    char bets[HH_MAXR]; memset(bets, !fixed, sizeof bets); if (fixed) for (int j = 0; j < J; j++) bets[jud[j]] = 1;
+    for (int i = 1; i < R; i++) if (bets[i]) reflex_predict(l->r[i], x0, 2, two, B[i][0]), memmove(B[i][1], B[i][0] + np, 4 * np);
     float st = 0; memset(ens, 0, sizeof ens);
     for (int j = 0; j < J; j++) { st += jt[j]; for (int i = 0; i < np; i++) ens[i] += jt[j] * B[jud[j]][0][i]; }
     if (J) for (int i = 0; i < np; i++) ens[i] /= st; else memcpy(ens, x0, 4 * np);
@@ -204,7 +223,7 @@ void level_tick(Level *l) {
         if (!l->tap.mute && l->tap.left == 0 && rng_f(&l->rng) < l->tap.keep / 8 / (1 - l->tap.keep * 0.875f) && l->tap.n + 8 <= l->tap.cap) l->tap.left = 8;
         if (l->tap.left > 0) {
             float *q = l->tap.buf + (size_t)l->tap.n * level_row(l); l->tap.left--; l->tap.n++;
-            memcpy(q, x0, 4 * b->nx); q += b->nx; memcpy(q, l->Vin, 4 * NVA(nv)); q += NVA(nv); memcpy(q, a, 4 * na); q += na; memcpy(q, y, 4 * np); q += np;
+            memcpy(q, x0, 4 * b->nx); q += b->nx; memcpy(q, l->Vin, 4 * NVA(nv)); q += NVA(nv); memcpy(q, a, 4 * na); q += na; memcpy(q, y, 4 * np); q += np; memcpy(q, l->lean, 4 * l->nlean * na); q += l->nlean * na;
             q[0] = l->tap.tag; q[1] = b->dead(b);
         }
     }
@@ -219,7 +238,7 @@ void level_tick(Level *l) {
     for (int i = 0; i < na; i++) adiff += fabsf(a[i] - A[second][i]);
     e0 /= np; ee /= np;
     l->e0 += k * (e0 - l->e0);
-    for (int r = 1; r < R; r++) {
+    for (int r = 1; r < R; r++) if (bets[r]) {
         float e = 0, f = 0;
         for (int i = 0; i < np; i++) { float s = 1 / l->sdx[i], q = (y[i] - B[r][0][i]) * s, z = (y[i] - B[r][1][i]) * s; e += q * q; f += z * z; }
         e = fminf(e / np, 1e4f); f = fminf(f / np, 1e4f);
@@ -244,7 +263,7 @@ void level_tick(Level *l) {
         float best = 1e30f; for (int r = 1; r < R; r++) if (l->ein[r] < best) best = l->ein[r];
         for (int r = 1; r < R; r++) reflex_learn_model(l->r[r], x0, a, y, l->c.learn * (best + 1e-6f) / (l->ein[r] + 1e-6f), k);
     }
-    if (l->c.plearn > 0 && l->driver) reflex_learn_policy(l->r[l->driver], x0, l->Vin, l->c.plearn);
+    if (l->c.plearn > 0 && l->driver) reflex_learn_policy(l->r[l->driver], x0, l->Vin, leans(l, l->r[l->driver]), l->c.plearn);
     /* did my own bet hold, and if not, whose fault is it? */
     int miss = J && ee > l->c.misstol * l->c.misstol && ee > 0.5f * e0;
     l->surprised = miss; l->ticks++; l->misses += miss; l->sincewake++;
@@ -264,6 +283,7 @@ void level_letter(const Level *l, double tick, FILE *f) {
     const World *b = l->below; int nx = b->nx, nv = b->nv, na = b->na; const Ring *g = &l->ring;
     fprintf(f, "# Level %s woke its mind\nwhy: %s\none tick is %.3f s\n", l->name, l->wake_why, tick);
     fprintf(f, "my action is %s\n\n", b->is_v ? "a goal for the level below: g.CHANNEL (target) and w.CHANNEL (weight, 0..1)" : "motor commands in -1..1; 0 holds the starting pose, 1 moves a joint target by 0.5 rad");
+    const Level *q = l; while (q->child) q = q->child; if (q->below->about) fprintf(f, "## The body\n%s\n\n", q->below->about);
     fprintf(f, "## The goal I was given (channel target weight)\n"); for (int i = 0; i < nv; i++) if (l->Vin[nv + i] > 0.05f) fprintf(f, "%s %.2f %.2f\n", b->xname[i], l->Vin[i], l->Vin[nv + i]);
     fprintf(f, "\n## Reflexes (trust, share of driving)\n"); for (int i = 0; i < l->nr; i++) if (i < 1 || l->drove[i] * 100 > l->ticks) fprintf(f, "%s %.2f %.0f%%\n", l->r[i]->name, l->trust[i], 100.0 * l->drove[i] / (l->ticks + 1));
     /* the channels that moved most, over the last ticks */
@@ -285,14 +305,16 @@ void level_letter(const Level *l, double tick, FILE *f) {
 }
 int level_admit(Level *l, const char *path, char *why, int n) {
     if (l->nr >= HH_MAXR) { snprintf(why, n, "no room"); return 0; }
-    Reflex *r = calloc(1, sizeof *r); *r = *l->r[0]; r->nrule = 0; const char *s = strrchr(path, '/'); snprintf(r->name, sizeof r->name, "%.60s", s ? s + 1 : path); char *d = strrchr(r->name, '.'); if (d) *d = 0;
+    Reflex *r = calloc(1, sizeof *r); *r = *l->r[0]; r->nrule = 0; r->mind = 1; r->onto = l->r[l->first]->mind ? l->r[l->first]->onto : l->first;
+    const char *s = strrchr(path, '/'); snprintf(r->name, sizeof r->name, "%.60s", s ? s + 1 : path); char *d = strrchr(r->name, '.'); if (d) *d = 0;
     if (reflex_rules(r, path, l->below) <= 0) { snprintf(why, n, "could not be read"); free(r); return 0; }
     const World *b = l->below; int nx = b->nx, nv = b->nv, na = b->na, R = l->nr, wins = 0, seen = 0; int o = l->oracle; float keep[HH_MAXA]; memcpy(keep, l->Vin, 4 * l->up.na);
     if (!o) { snprintf(why, n, "nobody here is trusted enough to judge it"); free(r); return 0; }
     for (int t = 0; t < l->ring.n; t += 1 + l->ring.n / 256) {             /* would it have been picked, on the states we just lived through? */
         const float *x = l->ring.x + (size_t)t * nx; float a[HH_MAXA], p[HH_MAXX]; memcpy(l->Vin, l->ring.V + (size_t)t * NVA(nv), 4 * NVA(nv));
-        reflex_act(r, x, l->Vin, a); const float *q = a; reflex_predict(l->r[o], x, 1, &q, p); float mine = worth(l, p), best = -1e30f;
-        for (int i = 0; i < R; i++) { reflex_act(l->r[i], x, l->Vin, a); reflex_predict(l->r[o], x, 1, &q, p); best = fmaxf(best, worth(l, p)); }
+        float base[HH_MAXA]; const Reflex *on = l->r[r->onto]; if (on->fn) memcpy(base, l->ring.a + (size_t)t * na, 4 * na); else reflex_act(on, x, l->Vin, leans(l, on), base);
+        const float *q = a; reflex_act(r, x, l->Vin, base, a); reflex_predict(l->r[o], x, 1, &q, p); float mine = worth(l, p), best = -1e30f;
+        for (int i = 0; i < R; i++) if (!l->r[i]->fn && !l->r[i]->mind) { reflex_act(l->r[i], x, l->Vin, leans(l, l->r[i]), base); q = base; reflex_predict(l->r[o], x, 1, &q, p); best = fmaxf(best, worth(l, p)); }
         for (int i = 0; i < na; i++) if (!isfinite(a[i])) { snprintf(why, n, "produced a number that is not finite"); memcpy(l->Vin, keep, 4 * l->up.na); free(r); return 0; }
         wins += mine > best; seen++;
     }

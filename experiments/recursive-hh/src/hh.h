@@ -21,6 +21,8 @@
 #define HH_SLOT 8                /* who-should-drive entries in a V */
 #define NVA(nv) (2 * (nv) + HH_SLOT) /* size of a V as an action */
 
+#define NEV(nv) (3 * (nv) + HH_SLOT) /* size of a V as a net sees it */
+
 typedef struct World World;
 struct World {
     int nx, nv, na;              /* state, channels a V can speak about, action */
@@ -31,6 +33,7 @@ struct World {
     const float *(*obs)(World *);
     void (*step)(World *, const float *a);
     int (*dead)(World *);
+    const char *about;           /* one paragraph for the minds: units and what the injected parts expect */
     int slots; char slot[HH_SLOT][64]; /* reflexes of this world that a V may name */
 };
 
@@ -56,6 +59,7 @@ typedef struct Body {
     float mass;
     float time;
     float pat, pjx, pjy;                          /* a push waiting for its moment (pat <= 0: none), so its timing does not depend on who is watching */
+    float hurt[16], hurtat;                       /* damage: from hurtat on, action i is worth (1 + hurt[i]) of what was asked; -2 reverses it */
     float sense;                                  /* sensor noise, in channel units */
 } Body;
 Body *body_open(const char *name);
@@ -69,8 +73,9 @@ typedef struct Reflex {
     int nx, nv, na, is_v, nea, nev;               /* nea/nev: encoded action / V sizes */
     Net pi, f;
     float *sdx, *ascale, *amu, *asd;
-    float who[HH_SLOT];          /* the driver this reflex always asks for */
+    float who[HH_SLOT];          /* the injected reflex it leans on: the driver it asks for below, or at the bottom the one here it corrects */
     int nrule; Rule rule[64];
+    int mind, onto; char ontoname[64]; /* written by a mind (.mind file): its rules add to what reflex number `onto` proposes */
     int has_model;
     void (*fn)(void *mem, const float *x, const float *Vin, float *a); void *mem; int memsize; /* an injected reflex: C code with private memory */
     /* learned on the job: corrections on top of the loaded weights, which stay as the last good copy */
@@ -79,14 +84,14 @@ typedef struct Reflex {
 } Reflex;
 Reflex *reflex_load(const char *path, const World *w);
 int reflex_rules(Reflex *r, const char *path, const World *w);
-void reflex_act(const Reflex *r, const float *x, const float *Vin, float *a);
+void reflex_act(const Reflex *r, const float *x, const float *Vin, const float *base, float *a); /* base: what it adds to (NULL: nothing, or V passed on) */
 /* predicted next state channels for n actions from one state; the state is encoded once */
 void reflex_predict(const Reflex *r, const float *x, int n, const float *const *a, float *out /* n*NP */);
 float reflex_odd(const Reflex *r, const float *x, const float *a); /* how far from anything it trained on */
 
 Reflex *reflex_native(const char *path, const World *w);   /* injected C reflexes, by file extension (src/inject.c) */
 void reflex_learn_model(Reflex *r, const float *x, const float *a, const float *y, float rate, float fade);
-void reflex_learn_policy(Reflex *r, const float *x, const float *Vin, float rate); /* one step up V through its own model */
+void reflex_learn_policy(Reflex *r, const float *x, const float *Vin, const float *base, float rate); /* one step up V through its own model */
 void reflex_forget(Reflex *r);
 
 static inline float V_of(const float *V, const float *x, int nv) {
@@ -113,6 +118,7 @@ typedef struct {
     int audit;                   /* >0 while learning: now and then a random reflex drives for this many ticks */
     int cooldown;                /* ticks between wakes */
     int solo;                    /* >=0: always run this reflex, no arbiter (ablation) */
+    int quick;                   /* when the driver is fixed, only two judges bet and nobody else thinks */
     int nojudge;                 /* own model judges own proposal (ablation) */
 } Cfg;
 
@@ -131,6 +137,7 @@ typedef struct Level {
     float debt[HH_MAXR]; long owned[HH_MAXR];   /* how far results fell short of what judges promised when this reflex drove */
     float sdx[HH_MAXX];
     int driver, held;
+    float lean[HH_SLOT * HH_MAXA / 8]; int nlean;  /* bottom only: what each injected reflex proposed this tick */
     int slotof[HH_SLOT];         /* slot -> my reflex */
     int surprised, cut_up; long lastcut, cuts;     /* my bet broke this tick / my child stopped me early */
     int first; float slip;       /* the incumbent: best of the auditions, drives unless someone proves better. slip: size of an ordinary broken promise */

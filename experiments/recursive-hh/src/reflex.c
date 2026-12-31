@@ -45,19 +45,20 @@ static int rd_net(FILE *f, Net *n, int in, int h, int out) {
         && rd_mat(f, &n->W3, h, out) && rd(f, n->b3, out) && rd_mat(f, &n->S, in, out);
 }
 
-/* A V is shown to a net as pull = w*(g-x) and w. A motor command is shown as it is. */
+/* A V is shown to a net as pull = w*(g-x), w, the driver bet, and the bare wish w*g. A motor command is shown as it is. */
 static void enc_v(const float *V, const float *x, int nv, float *e) {
     for (int i = 0; i < nv; i++) { e[i] = V[nv + i] * (V[i] - x[i]); e[nv + i] = V[nv + i]; }
     for (int i = 0; i < HH_SLOT; i++) e[2 * nv + i] = V[2 * nv + i];
+    for (int i = 0; i < nv; i++) e[2 * nv + HH_SLOT + i] = V[nv + i] * V[i];
 }
 
 Reflex *reflex_load(const char *path, const World *w) {
     FILE *f = fopen(path, "rb"); if (!f) return NULL;
     Reflex *r = calloc(1, sizeof *r); int hp, hm;
     char line[256];
-    if (!fgets(line, sizeof line, f) || sscanf(line, "HHR4 %d %d %d %d %d %d", &r->nx, &r->nv, &r->na, &r->is_v, &hp, &hm) != 6) goto bad;
+    if (!fgets(line, sizeof line, f) || sscanf(line, "HHR5 %d %d %d %d %d %d", &r->nx, &r->nv, &r->na, &r->is_v, &hp, &hm) != 6) goto bad;
     if (r->nx != w->nx || r->nv != w->nv || r->na != w->na || r->is_v != w->is_v || hp > 512 || hm > 512) { fprintf(stderr, "%s: wrong shape for this world\n", path); goto bad; }
-    r->nev = NVA(r->nv); r->nea = r->na;
+    r->nev = NEV(r->nv); r->nea = r->is_v ? NEV(r->nv) : r->na;
     r->sdx = fvec(NP(r->nx)); r->ascale = fvec(r->na); r->amu = fvec(r->nea); r->asd = fvec(r->nea);
     if (!rd(f, r->sdx, NP(r->nx)) || !rd(f, r->ascale, r->na) || !rd(f, r->amu, r->nea) || !rd(f, r->asd, r->nea) || !rd(f, r->who, HH_SLOT)
         || !rd_net(f, &r->pi, r->nx + r->nev, hp, r->na) || !rd_net(f, &r->f, r->nx + r->nea, hm, NP(r->nx))) { fprintf(stderr, "%s: short file\n", path); goto bad; }
@@ -81,6 +82,7 @@ int reflex_rules(Reflex *r, const char *path, const World *w) {
         ln++; char *h = strchr(line, '#'); if (h) *h = 0;
         char o[HH_NAME], in[HH_NAME], g[HH_NAME], op; float c, c0 = 0, t = 0;
         int n = sscanf(line, " %23s += %f * %23s + %f if %23s %c %f", o, &c, in, &c0, g, &op, &t);
+        if (sscanf(line, " onto %63s", r->ontoname) == 1) continue;
         if (n <= 0) continue;
         if (n < 4 || (n > 4 && n < 7) || r->nrule == 64) { fprintf(stderr, "%s:%d: cannot read rule\n", path, ln); fclose(f); return -1; }
         Rule q = { find(w->aname, w->na, o), find(w->xname, w->nx, in), -1, c, c0, t, 1 };
@@ -92,12 +94,13 @@ int reflex_rules(Reflex *r, const char *path, const World *w) {
 }
 
 static void enc_a(const Reflex *r, const float *x, const float *a, float *e);
-static void rest(const Reflex *r, const float *Vin, float *a) {
-    if (r->is_v) { memcpy(a, Vin, 8 * r->nv); memcpy(a + 2 * r->nv, r->who, 4 * HH_SLOT); } else memset(a, 0, sizeof(float) * r->na);
+static void rest(const Reflex *r, const float *Vin, const float *base, float *a) {
+    if (r->mind && base) { memcpy(a, base, sizeof(float) * r->na); return; }
+    if (r->is_v) { memcpy(a, Vin, 8 * r->nv); memcpy(a + 2 * r->nv, r->who, 4 * HH_SLOT); } else if (base) memcpy(a, base, sizeof(float) * r->na); else memset(a, 0, sizeof(float) * r->na);
 }
 
-void reflex_act(const Reflex *r, const float *x, const float *Vin, float *a) {
-    rest(r, Vin, a);
+void reflex_act(const Reflex *r, const float *x, const float *Vin, const float *base, float *a) {
+    rest(r, Vin, base, a);
     if (r->fn) r->fn(r->mem, x, Vin, a);
     if (r->has_model) {
         BUF(in, 2 * HH_MAXX + HH_MAXA); BUF(h, 512); BUF(o, HH_MAXA + 16);
@@ -185,7 +188,7 @@ static void back(const float *W, const float *g, int in, int out, float *gi) {
     int s = pad(out);
     for (int j = 0; j < in; j++) { float t = 0; const float *w = W + (size_t)j * s; for (int i = 0; i < out; i++) t += w[i] * g[i]; gi[j] += t; }
 }
-void reflex_learn_policy(Reflex *r, const float *x, const float *Vin, float rate) {
+void reflex_learn_policy(Reflex *r, const float *x, const float *Vin, const float *base, float rate) {
     if (!r->has_model) return;
     grow(r);
     int nv = r->nv, na = r->na, H = r->pi.h; const float *V = Vin;
@@ -193,7 +196,7 @@ void reflex_learn_policy(Reflex *r, const float *x, const float *Vin, float rate
     memcpy(in, x, 4 * r->nx); enc_v(Vin, x, nv, in + r->nx);
     memcpy(h1, r->pi.b1, 4 * pad(H)); memcpy(u, r->pi.b3, 4 * pad(na));
     affine(r->pi.W1, in, r->pi.in, H, h1); affine(r->pi.S, in, r->pi.in, na, u); net_tail(&r->pi, r->Dp, h1, ph2, u);
-    rest(r, Vin, a); for (int i = 0; i < na; i++) { u[i] += r->bp[i]; a[i] += r->ascale[i] * tanhf(u[i]); }
+    rest(r, Vin, base, a); for (int i = 0; i < na; i++) { u[i] += r->bp[i]; a[i] += r->ascale[i] * tanhf(u[i]); }
     if (r->is_v) for (int i = 0; i < nv; i++) { a[i] = fminf(8, fmaxf(-8, a[i])); a[nv + i] = fminf(1, fmaxf(0, a[nv + i])); }
     /* forward, then dV/da back through the model */
     BUF(z1, 512); BUF(z2, 512); BUF(h2, 512); BUF(o, HH_MAXX + 16); float gy[HH_MAXX] = {0}, g2[512] = {0}, g1[512] = {0}, ge[HH_MAXA] = {0}, ga[HH_MAXA];
@@ -202,7 +205,7 @@ void reflex_learn_policy(Reflex *r, const float *x, const float *Vin, float rate
     int M = r->f.h; back(r->f.W3, gy, M, NP(r->nx), g2); back(r->Df, gy, M, NP(r->nx), g2); for (int i = 0; i < M; i++) g2[i] *= dhs(z2[i]);
     back(r->f.W2, g2, M, M, g1); for (int i = 0; i < M; i++) g1[i] *= dhs(z1[i]);
     back(r->f.W1 + (size_t)r->nx * pad(M), g1, r->nea, M, ge); back(r->f.S + (size_t)r->nx * pad(NP(r->nx)), gy, r->nea, NP(r->nx), ge);
-    if (r->is_v) for (int i = 0; i < nv; i++) { ga[i] = ge[i] * a[nv + i]; ga[nv + i] = ge[i] * (a[i] - x[i]) + ge[nv + i]; }
+    if (r->is_v) for (int i = 0; i < nv; i++) { float gw = ge[2 * nv + HH_SLOT + i]; ga[i] = (ge[i] + gw) * a[nv + i]; ga[nv + i] = ge[i] * (a[i] - x[i]) + ge[nv + i] + gw * a[i]; }
     else memcpy(ga, ge, 4 * na);
     for (int i = 0; i < na; i++) { float t = tanhf(u[i]); ga[i] *= r->ascale[i] * (1 - t * t); n2 += ga[i] * ga[i]; }
     float k = 1 / sqrtf(n2 / na); for (int i = 0; i < na; i++) ga[i] = fminf(3, fmaxf(-3, ga[i] * k)) * 0.1f;   /* direction only: V has no fixed unit */
