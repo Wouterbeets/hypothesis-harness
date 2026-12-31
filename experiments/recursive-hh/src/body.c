@@ -88,7 +88,7 @@ static void g1_look(G1 *s) {
     for (int i = 0; i < 2; i++) { e[2 + 2 * i] = FX(fv[i][3], fv[i][4]); e[3 + 2 * i] = FY(fv[i][3], fv[i][4]); }
     memcpy(e + 6, s->last, 4 * NJ);
     for (int i = 0; i < NVG + CTX; i++) { x[i] = x[i] > 10 ? 10 : x[i] < -10 ? -10 : x[i]; if (s->b.sense > 0) x[i] += s->b.sense * rng_n(&s->noise); }
-    s->down = com[2] < 0.42 || T[8] < 0.5 || !isfinite(com[2]);
+    s->down = com[2] - mz < 0.50 || T[8] < 0.7 || !isfinite(com[2]);
 }
 static const float *g1_obs(World *w) { return ((G1 *)w->self)->x; }
 static int g1_dead(World *w) { return ((G1 *)w->self)->down; }

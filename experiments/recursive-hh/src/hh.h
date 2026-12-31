@@ -53,6 +53,7 @@ typedef struct Body {
 Body *body_open(const char *name);
 
 /* ---- reflexes: data, not code ---- */
+#define NP(nx) ((nx) - HH_META)     /* channels a model predicts: all but the harness's own */
 typedef struct { int in, h, out; float *W1, *b1, *W2, *b2, *W3, *b3, *S; } Net;
 typedef struct { int out, in, gate; float c, c0, t, sign; } Rule;   /* out += c*in + c0  if sign*(gate-t)>0 */
 typedef struct Reflex {
@@ -62,13 +63,20 @@ typedef struct Reflex {
     float *sdx, *ascale, *amu, *asd;
     int nrule; Rule rule[64];
     int has_model;
+    /* learned on the job: corrections on top of the loaded weights, which stay as the last good copy */
+    float *Df, *bf, *Dp, *bp;    /* model last layer (h*nv, nv), policy last layer (h*na, na) */
+    float elive, ebase; long relapses;
 } Reflex;
 Reflex *reflex_load(const char *path, const World *w);
 int reflex_rules(Reflex *r, const char *path, const World *w);
 void reflex_act(const Reflex *r, const float *x, const float *Vin, float *a);
 /* predicted next state channels for n actions from one state; the state is encoded once */
-void reflex_predict(const Reflex *r, const float *x, int n, const float *const *a, float *out /* n*nv */);
+void reflex_predict(const Reflex *r, const float *x, int n, const float *const *a, float *out /* n*NP */);
 float reflex_odd(const Reflex *r, const float *x, const float *a); /* how far from anything it trained on */
+
+void reflex_learn_model(Reflex *r, const float *x, const float *a, const float *y, float rate, float fade);
+void reflex_learn_policy(Reflex *r, const float *x, const float *Vin, float rate); /* one step up V through its own model */
+void reflex_forget(Reflex *r);
 
 static inline float V_of(const float *V, const float *x, int nv) {
     float s = 0;
@@ -79,12 +87,15 @@ static inline float V_of(const float *V, const float *x, int nv) {
 /* ---- a level ---- */
 typedef struct {
     int ratio;                   /* ticks of the world below per tick of mine */
+    int far;                     /* judge a next state by where my parent's own world model says it leads */
     int judges, hold;            /* how many score, how long a driver keeps the wheel */
     float margin;                /* how much better a challenger must score */
     float fade;                  /* trust memory: weight of the newest grade */
     float doubt, local;          /* score penalties: judges disagree / action is unfamiliar */
     float misstol, wakeat;       /* error that breaks a bet, miss rate that wakes the mind */
     float contrast;              /* how much telling actions apart counts in trust */
+    float learn, plearn;         /* live learning rates: world model, policy */
+    int remember;                /* keep what was learned across resets */
     int cooldown;                /* ticks between wakes */
     int solo;                    /* >=0: always run this reflex, no arbiter (ablation) */
     int nojudge;                 /* own model judges own proposal (ablation) */
@@ -108,7 +119,8 @@ typedef struct Level {
     long ticks, misses, wakes, switches; int sincewake;
     long drove[HH_MAXR];
     Ring ring;
-    struct Level *child;         /* same as below when below is a level */
+    struct Level *child, *parent; int oracle; /* oracle: my most trusted world model, which my child borrows */
+    double said, did;            /* V gain the judges promised, V gain that came */
     double ns_think; double ns_max;
     /* exploration, used only while collecting */
     int explore; Rng rng; float xsig, xhold, xoff[HH_MAXA]; int xleft; float xmask;
