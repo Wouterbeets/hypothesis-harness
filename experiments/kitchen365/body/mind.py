@@ -39,6 +39,7 @@ class Mind(Works):
 def make(env, horizon, on_step, seed): b = Mind(env, horizon, on_step, seed); b.remember(); return b
 def act(b, name):
     if name not in TASKS: raise Miss("no plan for this task yet")
+    b.wait(8)                # things are still dropping onto their places
     TASKS[name](b, b.env)
 @task("PickPlaceCounterToStove", "PickPlaceSinkToCounter")
 def _(b, e): b.pick("obj"); b.place(b.inside("container"), drop=True)

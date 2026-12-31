@@ -70,19 +70,42 @@ class Hands(Body):
         C = {}
         for x in sorted(out, key=lambda x: x[0]): C.setdefault(0 if x[2][2, 2] < -.85 else 1 if x[2][2, 2] < -.4 else 2, []).append(x)
         return [x for _, _, x in sorted(((i * (1 + .6 * k), k, x) for k, L in C.items() for i, x in enumerate(L)), key=lambda t: t[:2])]
+    def hand_free(s, p, R, ignore=None, wide=.08, pen=.003, tag=None):
+        """cheap look before the arm is asked: would the hand alone fit at this pose? (the rest of the robot is ignored)"""
+        F = s.__dict__.setdefault("_float", {})
+        if wide not in F:
+            hb = np.array([b for b in range(s.m.nbody) if s.m.body(b).name.startswith("gripper0") or s.m.body(b).name == "robot0_right_hand"]); hg = np.where(np.isin(s.m.geom_bodyid, hb))[0]
+            k = mujoco.MjData(s.m2); k.qpos[:] = s.d.qpos; k.qpos[s.fq] = [wide / 2, -wide / 2]; mujoco.mj_kinematics(s.m2, k); mujoco.mj_comPos(s.m2, k)
+            c, C = k.site_xpos[s.site], k.site_xmat[s.site].reshape(3, 3); rel = lambda x, X: ((x - c) @ C, np.einsum("ji,njk->nik", C, X.reshape(-1, 3, 3)))
+            F[wide] = hb, hg, rel(k.xpos[hb], k.xmat[hb]), rel(k.xipos[hb], k.ximat[hb]), rel(k.geom_xpos[hg], k.geom_xmat[hg])
+        hb, hg, X, I, G = F[wide]; d = s.d2; w = lambda r: (r[0] @ R.T + p, np.einsum("ij,njk->nik", R, r[1]).reshape(-1, 9))
+        d.xpos[hb], d.xmat[hb] = w(X); d.xipos[hb], d.ximat[hb] = w(I); d.geom_xpos[hg], d.geom_xmat[hg] = w(G)
+        H = s.hits(None, lambda a, b: not s.hand[a] or (ignore is not None and ignore(a, b)), pen)
+        if H and tag is not None: k = 'hand|' + s.m.body(s.m.geom_bodyid[H[0][1]]).name; tag[k] = tag.get(k, 0) + 1
+        return not H
+    def nope(s, tag, H=None):
+        """count why poses are turned down, for the notes"""
+        no = s.__dict__.setdefault("no", {})
+        if H: tag += " " + s.m.body(s.m.geom_bodyid[H[0][0]]).name.split("_", 1)[-1] + "|" + s.m.body(s.m.geom_bodyid[H[0][1]]).name
+        no[tag] = no.get(tag, 0) + 1
     def grasp_ok(s, body, p, R, back=.09, deep_ok=.002):
         """in the scratch copy: can the open hand be here, and in front of here?"""
-        s.d2.qpos[s.fq] = [.04, -.04]; g0 = s.root[body]
+        s.d2.qpos[s.fq] = [.04, -.04]; g0 = s.root[body]; bad = s.nope
         q = s.ik(p, R)
-        if q is None: return None
+        if q is None: return bad("ik")
         ig = lambda a, b: s.root[s.m.geom_bodyid[b]] == g0 and s.hand[a]
-        if s.hits(q, ig, pen=.003): return None
+        H = s.hits(q, ig, pen=.003)
+        if H: return bad("at", H)
         for a, b, x in s.hits(q):
-            if ig(a, b) and x < -deep_ok: return None
+            if ig(a, b) and x < -deep_ok: return bad("hand in thing")
         z = R[:, 2]; qp = s.ik(p - z * back, R, q)
-        if qp is None or s.hits(qp, None, pen=.003) or np.abs(qp - q).max() > 1.2: return None
+        if qp is None or np.abs(qp - q).max() > 1.2: return bad("before ik")
+        H = s.hits(qp, None, pen=.003)
+        if H: return bad("before", H)
         qm = s.ik(p - z * back * .5, R, q)
-        if qm is None or s.hits(qm, ig, pen=.003): return None
+        if qm is None: return bad("mid ik")
+        H = s.hits(qm, ig, pen=.003)
+        if H: return bad("mid", H)
         return q, qp
     # ---- where to stand
     def stands(s, pt, dist=(.55, .68, .8, .92), n=24, yaws=(0, .35, -.35), maxn=14, facing=None, q=None):
@@ -111,37 +134,43 @@ class Hands(Body):
         for k in range(tries):
             try: return s._pick(name, body, bad, prefer, maxw, here, lift, filt, budget)
             except Miss as e:
-                s.note(miss=f"pick {name}", why=str(e), k=k); s.detach(); s.grip = -1.0
+                s.snap("pick_" + str(e)[:10].replace(' ', '_')); s.note(miss=f"pick {name}", why=str(e), k=k); s.detach(); s.grip = -1.0
                 if s.eef()[0][2] < s.d.xpos[body][2] + .15:
                     p, R = s.eef(); s.go(p - R[:, 2] * .08, v=.03, settle=2)
                 if k == tries - 1: raise
     def _pick(s, name, body, bad, prefer, maxw, here, lift, filt, budget):
         t0 = time.time(); p0 = s.d.xpos[body].copy(); cur = s.base4(); best = None
-        st = ([cur] if here else []) + s.stands(p0); tested = 0
+        st = ([cur] if here else []) + s.stands(p0); tested = 0; s.no = {}; mine = lambda a, b: s.root[s.m.geom_bodyid[b]] == s.root[body]
         for b in st:
-            f = np.array([np.cos(b[2]), np.sin(b[2])]); n = 0
+            f = np.array([np.cos(b[2]), np.sin(b[2])]); n = m = 0
             G = sorted(((sc + 1.0 * sum(np.linalg.norm(p - x) < .025 and R[:, 2] @ Z > .8 for x, Z in bad), p, R, w) for sc, p, R, w in s.grasps(body, prefer=prefer, toward=f, maxw=maxw)), key=lambda x: x[0]); G = s.mixed(G)
             s.sync(); s.put_base(b)
             for sc, p, R, w in G:
                 if filt and not filt(p, R): continue
                 o = s.d2.site_xpos[s.org]
                 if not .2 < np.linalg.norm(p - o) < .86: continue
+                m += 1
+                if m > 500: break
+                if not s.hand_free(p, R, mine, tag=s.no) or not s.hand_free(p - R[:, 2] * .09, R, tag=s.no) or not s.hand_free(p - R[:, 2] * .045, R, mine, tag=s.no): continue
                 n += 1; ok = s.grasp_ok(body, p, R)
                 if ok: best = (b, p, R, ok, w, sc); break
-                if n > 70: break
+                if n > 50: break
             tested += n
             if best or time.time() - t0 > budget: break
-        if not best: raise Miss(f"no grasp of {name} ({tested} tested from {len(st)} places)")
+        if not best: raise Miss(f"no grasp of {name} ({tested} tested from {len(st)} places) {sorted(s.no.items(), key=lambda x: -x[1])[:5]}")
         b, p, R, (q, qp), w, sc = best; z = R[:, 2]; s.note(pick=name, w=round(w, 3), down=round(-z[2], 2), move=round(float(np.linalg.norm(b[:2] - cur[:2])), 2), plan_s=round(time.time() - t0, 1))
         if s.goto(b):
             s.sync(); ok = s.grasp_ok(body, p, R)
             if ok: q, qp = ok
         bad.append((p, z)); s.grip = -1.0
-        s.reach(p - z * .09, R, q=qp); s.go(p, R, v=.02, tol=.006, settle=10); s.gripper(True, 9)
-        if s.width() < .0015 and w > .006 or not s.touch(body): raise Miss("closed on nothing")
+        s.reach(p - z * .09, R, q=qp); sh = s.d.xpos[body] - p0
+        if .003 < np.linalg.norm(sh) < .05: p = p + sh          # it moved since the plan was made
+        a = s.err(p - z * .09, R); s.go(p, R, v=.02, tol=.005, settle=26); s.sync()
+        sit = f"(before {a[0]:.3f} {a[1]:.2f}, at {((s.eef()[0] - p) @ R).round(3).tolist()} {s.err(p, R)[1]:.2f}, elbow {np.abs(s.q() - q).max():.2f}, thing moved {np.linalg.norm(s.d.xpos[body] - p0):.3f}, touching {s.touching()})"; s.gripper(True, 9)
+        if s.width() < .0015 and w > .006 or not s.touch(body): raise Miss("closed on nothing " + sit)
         s.attach(body); z0 = s.d.xpos[body][2]; e, E = s.eef()
         s.go(e + [0, 0, lift], E, v=.02, tol=.02, settle=6)
-        if s.d.xpos[body][2] - z0 < lift * .4 or not s.touch(body): raise Miss("slipped while lifting")
+        if s.d.xpos[body][2] - z0 < lift * .4 or not s.touch(body): raise Miss(f"slipped while lifting, width {s.width():.3f} " + sit)
         s.held["name"] = name; s.held["R0"] = None; bad.pop(); return True
     def touch(s, body):
         n = s.d.ncon; g = s.d.contact.geom[:n]; r = s.root[s.m.geom_bodyid]; o = r[g] == s.root[body]; h = s.hand[g]
