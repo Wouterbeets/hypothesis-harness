@@ -77,3 +77,13 @@ except ImportError: pass
 try: import plans_seen
 except ImportError as e:
     if e.name != 'plans_seen': raise
+from plans_seen import move, spot
+from plans_unseen import surface
+@task("PickPlaceDrawerToCounter")
+def _(b, e): move(b, "obj", lambda: surface(b, e.counter, e.drawer.pos, reach=.8, margin=.08))
+@task("CoffeeSetupMug")
+def _(b, e): m = e.coffee_machine; f = b.facing(m); move(b, "obj", lambda: [spot(b, m.naming_prefix + "receptacle_place_site")], drop=True, facing=f, pick=dict(prefer=(np.cos(f), np.sin(f), -.25)))
+@task("CloseBlenderLid")
+def _(b, e):
+    lid = b.m.body(f"{e.blender.blender_lid.name}_main").id; b.start_R[lid] = b.pose(lid)[1]; g = np.asarray(e.blender.get_lid_closed_pos(e)); low = b.points(lid)[0][:, 2].min() - b.d.xpos[lid][2]
+    b.pick("blender lid", body=lid); b.place([(g[0], g[1], g[2] + low)], drop=True, away=.2)

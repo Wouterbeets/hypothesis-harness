@@ -56,12 +56,15 @@ class Hands(Body):
                 r = P - c; up = -(r @ z); side = np.abs(r @ np.cross(y, z)) < .02      # what stands between the palm and the grip
                 d0 = min(.012, PALM - (up[side].max() if side.any() else 0))
                 low = P[:, 2].min() + .004 if floor else -9                                             # tips stay off whatever it lies on
-                x_ = np.cross(y, z); lat = (r @ x_)[(np.abs(r @ z) < .012) & (np.abs(r @ y) < w / 2 + .006)]; end = 0 if len(lat) and lat.max() > .008 and lat.min() < -.008 else .5
+                x_ = np.cross(y, z); al = N @ y; pad = (np.abs(r @ x_) < .009) & (np.abs(r @ z) < .010) & (np.abs(r @ y) < w / 2 + .004); grip = 1.0
+                for sd in (1, -1):                       # how much of each finger pad would lie flat on the thing
+                    k_ = pad & (al * sd > .9); grip = min(grip, 0 if k_.sum() < 3 else min(np.ptp(r[k_] @ x_), np.ptp(r[k_] @ z)) / .013)
+                lat = (r @ x_)[(np.abs(r @ z) < .012) & (np.abs(r @ y) < w / 2 + .006)]; end = 0 if len(lat) and lat.max() > .008 and lat.min() < -.008 else .5
                 for deep in (d0, d0 - .010):
                     tip = c + z * (deep + TIP)
                     if tip[2] < low and z[2] < -.3: deep -= (low - tip[2]) / -z[2]
                     if deep < -.007: continue            # the tips must really reach past the contact
-                    sc = near * np.linalg.norm(c - com) / max(ext, .05) + .5 * (1 - z @ prefer) + 4 * max(0, w - .06) + (.4 if w < .006 else 0) + end + 2.5 * slant + 6 * max(0, .012 - deep) + 25 * max(0, .002 - deep) + rng.random() * .25
+                    sc = near * np.linalg.norm(c - com) / max(ext, .05) + .5 * (1 - z @ prefer) + 4 * max(0, w - .06) + (.4 if w < .006 else 0) + end + .8 * (1 - grip) + 2.5 * slant + 6 * max(0, .012 - deep) + 25 * max(0, .002 - deep) + rng.random() * .25
                     out.append((sc, c + z * deep, frame(z, y if rng.random() < .5 else -y), w))
         return s.mixed(out)
     @staticmethod
@@ -110,28 +113,37 @@ class Hands(Body):
     # ---- where to stand
     def stands(s, pt, dist=(.55, .68, .8, .92), n=24, yaws=(0, .35, -.35), maxn=14, facing=None, q=None):
         cur = s.base(); out = []; keep = s.d2.qpos.copy(); s.sync(); h = float(np.clip(pt[2] - 1.12, 0, .33)) if len(pt) > 2 else 0.0; h = h if h > .05 else 0.0
-        s.d2.qpos[s.aq] = s.q0 if q is None else q
+        s.d2.qpos[s.aq] = s.tuck_pose()[2] if q is None else q
         for r in dist:
             for a in np.arange(n) * 2 * np.pi / n:
                 if facing is not None and abs(wrap(a - facing)) > 1.0: continue
                 for dy in yaws:
                     b = np.array([pt[0] - r * np.cos(a), pt[1] - r * np.sin(a), wrap(a + dy)])
                     out.append((np.linalg.norm(b[:2] - cur[:2]) + .35 * abs(wrap(b[2] - cur[2])) + .5 * abs(r - .68) + .3 * abs(dy), b))
-        good = []
+        good = []; tight = []
         for c, b in sorted(out, key=lambda x: x[0]):
             if any(np.linalg.norm(b[:2] - x[:2]) < .04 and abs(wrap(b[2] - x[2])) < .1 for x, t in s.__dict__.setdefault('nogo', []) if s.t - t < 400): continue
-            if s.nav_free(b): good.append(np.array([*b, h]))
+            if s.nav_free(b, -.015): good.append(np.array([*b, h]))          # the base stops 2 cm off: keep that much room
+            elif s.nav_free(b): tight.append(np.array([*b, h]))
             if len(good) >= maxn: break
-        s.d2.qpos[:] = keep; return good
+        s.d2.qpos[:] = keep; return (good + tight)[:maxn]
+    def tuck_pose(s):
+        """the carrying pose of the hand (world) and of the arm; something in the hand keeps its tilt, so nothing is spilled"""
+        o, O = s.origin(); p, R = o + O @ s.home[0], O @ s.home[1]
+        if not s.held or s.held.get("maybe"): return p, R, s.q0.copy()
+        if s.__dict__.get("_tuck", (None,))[0] == s.t: k = s._tuck[1]; return o + O @ k[0], O @ k[1], k[2].copy()
+        e, E = s.eef(); s.sync(); keep = s.d2.qpos.copy(); best = None
+        for dx, dz in ((0, 0), (0, .1), (.08, 0), (.08, .15), (-.05, .05), (.15, .1)):
+            for a in (0, .5, -.5, 1, -1, 1.5, -1.5, 2.2, -2.2, 3):
+                x = p + O @ [dx, 0, dz]; Q = rz(a) @ E; q = s.ik(x, Q)
+                if q is not None and s.free(q, None, pen=.002): best = (O.T @ (x - o), O.T @ Q, q); break
+            if best: break
+        s.d2.qpos[:] = keep; mujoco.mj_kinematics(s.m2, s.d2); best = best or (O.T @ (e - o), O.T @ E, s.q()); s._tuck = (s.t, best); return o + O @ best[0], O @ best[1], best[2].copy()
     def tuck(s):
         """hand back to its carrying pose"""
-        o, O = s.origin(); p, R = o + O @ s.home[0], O @ s.home[1]
+        p, R, q = s.tuck_pose()
         if s.err(p, R)[0] < .03: return
-        if s.held and s.held.get("load"):          # full: same place in front of the body, but keep it level
-            for up in (0, .08, .16):
-                try: return s.reach(p + [0, 0, up], s.eef()[1], v=.035, budget=2, tol=.03)
-                except Miss as e: s.note(level=str(e)[:80])
-        try: s.reach(p, R, q=s.q0.copy(), v=.05, budget=2, tol=.03)
+        try: s.reach(p, R, q=q, v=.05, budget=2, tol=.03)
         except Miss: s.go(s.eef()[0] + [0, 0, .06], v=.04, settle=2); s.go(p, R, v=.04, settle=4)
     def pinch(s, part, n=20):
         """close the fingers by feel: tips that rub on something else cannot close, so give way a little"""
@@ -161,7 +173,7 @@ class Hands(Body):
         t0 = time.time(); p0 = s.d.xpos[body].copy(); cur = s.base4(); best = None
         B = s.pose(body)[1]; st = ([cur] if here else []) + s.stands(p0); tested = 0; s.no = {}; mine = lambda a, b: s.root[s.m.geom_bodyid[b]] == s.root[body]; plan_b = there = tight = None; nthen = ntight = 0
         if then: budget *= 2; s._there = [np.asarray(x, float) for x in then[0]]
-        for b in st + [np.array([*x[:3], h]) for h in (.18, .32) for x in st[:7]]:            # if nothing works at the usual height, try from higher up
+        for b in st + [np.array([*x[:3], h]) for h in (.18, 0.0, .32) for x in st[:7] if abs(x[3] - h) > .07]:            # if nothing works at the usual height, try from higher up
             f = np.array([np.cos(b[2]), np.sin(b[2])]); n = m = 0
             G = sorted(((sc + sum(2 * (np.linalg.norm(p - (B @ x + p0)) < .02) + (np.linalg.norm(p - (B @ x + p0)) < .045) * (abs(R[:, 0] @ B @ y) > .8) for x, y in bad), p, R, w) for sc, p, R, w in s.grasps(body, prefer=prefer, toward=f, maxw=maxw)), key=lambda x: x[0]); G = s.mixed(G)
             s.sync(); s.put_base(b)
@@ -172,7 +184,7 @@ class Hands(Body):
                 m += 1
                 if m > (500 if not then else 1500): break
                 if not s.hand_free(p, R, mine, tag=s.no) or not s.hand_free(p - R[:, 2] * .09, R, tag=s.no) or not s.hand_free(p - R[:, 2] * .045, R, mine, tag=s.no): continue
-                if then and not s.hand_there(body, p, R, **then[1]): continue
+                if then and not s.hand_there(body, p, R, **then[1]): s.no['hand would not fit there'] = s.no.get('hand would not fit there', 0) + 1; continue
                 n += 1; ok = s.grasp_ok(body, p, R)
                 if ok and not s.drivable(b): s.no['no way there'] = s.no.get('no way there', 0) + 1; break
                 if ok: s.sync(); s.put_base(b)
@@ -182,7 +194,7 @@ class Hands(Body):
                 if ok:
                     best = (b, p, R, ok, w, sc)
                     if not then: break
-                    plan_b = plan_b or best; nthen += 1; s.attach(body, (p, R)); there = there or s.stands(np.mean([x[:3] for x in then[0]], 0), facing=then[1].get("facing"), q=s.q0)
+                    plan_b = plan_b or best; nthen += 1; s.attach(body, (p, R)); s.held['maybe'] = True; there = there or s.stands(np.mean([x[:3] for x in then[0]], 0), facing=then[1].get("facing"))
                     fit = s._fit(then[0], [b] + there[:6], n=6, budget=3, **then[1]); s.detach(); s.sync(); s.put_base(b)
                     if fit[0]: break
                     best = None
@@ -196,6 +208,10 @@ class Hands(Body):
         b, p, R, (q, qp), w, sc = best; z = R[:, 2]; s.note(pick=name, w=round(w, 3), down=round(-z[2], 2), move=round(float(np.linalg.norm(b[:2] - cur[:2])), 2), plan_s=round(time.time() - t0, 1))
         if s.goto(b):
             s.sync(); ok = s.grasp_ok(body, p, R)
+            for k in range(40):          # the base never stops exactly where planned: look for a grasp close to the planned one
+                if ok: break
+                D = exp(s.rng.normal(0, .06 + .005 * k, 3)); ok = s.grasp_ok(body, p, D @ R)
+                if ok: R = D @ R; z = R[:, 2]
             if ok: q, qp = ok
             else:
                 n = 0; f = np.array([np.cos(s.base()[2]), np.sin(s.base()[2])]); s.sync()       # stopped a little off: look again from where it really stands
@@ -272,25 +288,33 @@ class Hands(Body):
         t0 = time.time(); h = s.held
         if not h: raise Miss("hand is empty")
         body = h["body"]; P, _ = s.cloud(body); R0 = s.upright(body) if R0 is None else R0; cur = s.base4(); spots = [np.asarray(x, float) for x in spots]
-        c = np.mean([x[:3] for x in spots], 0); st = ([cur] if here else []) + s.stands(c, facing=facing, q=s.q0, dist=dist)
+        c = np.mean([x[:3] for x in spots], 0); st = ([cur] if here else []) + s.stands(c, facing=facing, dist=dist)
         p, R = s.eef(); X, Q = s.pose(body); h["p"], h["R"] = R.T @ (X - p), R.T @ Q             # refresh how the thing sits in the hand
         best, why, ntest = s._fit(spots, st, 24 if not drop else 50, budget, R0, yaws, gap, over, ignore, drop)
-        if not best: best, why, n = s._fit(spots, [np.array([*x[:3], h_]) for h_ in (.18, .32) for x in st[:7]], 24, budget, R0, yaws, gap, over, ignore, drop); ntest += n
+        if not best: best, why, n = s._fit(spots, [np.array([*x[:3], h_]) for h_ in (.18, 0.0, .32) for x in st[:7] if abs(x[3] - h_) > .07], 24, budget, R0, yaws, gap, over, ignore, drop); ntest += n
         if not best: raise Miss(f"no way to place ({ntest} tested from {len(st)} places) {sorted(why.items(), key=lambda x: -x[1])[:3]}")
         b, e, E, q, (pu, qu) = best; s.note(place=h.get("name"), move=round(float(np.linalg.norm(b[:2] - cur[:2])), 2), plan_s=round(time.time() - t0, 1))
         if s.goto(b):
             if not s.touch(body): s.snap("dropped"); s.detach(); raise Miss("dropped on the way")
             fit = s._fit(spots, [s.base4()], 60, 5, R0, yaws, gap, over, ignore, drop)[0]      # the wheels stop a little off: fit again from where it really stands
             if fit: b, e, E, q, (pu, qu) = fit
-        s._lost.append((e, E)); s.reach(pu, E, q=qu, ignore=ignore); s.go(e, E, v=.02, tol=.008, settle=12); want = e + E @ h["p"]
+        want = e + E @ h["p"]
+        s._lost.append((e, E)); s.reach(pu, E, q=qu, ignore=ignore); s.go(e, E, v=.02, tol=.008, settle=12, stop=lambda: s.landed() and s.err(e, E)[0] < .02); a = s.err(e, E)
         if not s.touch(body): s.snap("lost"); s.detach(); raise Miss("lost it before setting it down")
+        if a[0] > .03 or a[1] > .2: s.go(pu, E, v=.02, settle=4); raise Miss(f"not where it should be let go (off {a[0]:.2f} {a[1]:.2f})")
         d = want - s.d.xpos[body]; d[2] = 0
         if .012 < np.linalg.norm(d) < .10: s.go(e + d, E, v=.015, tol=.008, settle=10)        # it shifted in the hand: aim the thing, not the hand
         if let: s.release(away); s.note(set_down=(s.d.xpos[body] - want).round(3).tolist(), shifted=round(float(np.linalg.norm(d)), 3))
         return True
+    def landed(s):
+        """the held thing stands on something"""
+        n = s.d.ncon; g = s.d.contact.geom[:n]; r = s.root[s.m.geom_bodyid]; o = r[g] == s.root[s.held["body"]]; w = ~s.robot[g] & ~np.isin(r[g], [s.root[x] for x in s.held["load"]]); return bool(((o[:, 0] & w[:, 1] & ~o[:, 1]) | (o[:, 1] & w[:, 0] & ~o[:, 0])).any())
     def release(s, away=.30):
-        body = s.held["body"] if s.held else None; s.gripper(False, 6); s.detach(); p, E = s.eef(); z = E[:, 2]
-        s.go(p - z * .10, E, v=.03, settle=3)
+        body = s.held["body"] if s.held else None; T = s.eef()
+        for _ in range(4): s.step(T)             # stop pressing before letting go
+        s.gripper(False, 6); s.detach(); p, E = s.eef(); z = E[:, 2]
+        d = .10 if body is None else float(np.clip(((p - s.points(body)[0]) @ z).max() + TIP + .025, .06, .28))     # all the way off it, however deep the hand reached around it
+        s.go(p - z * d, E, v=.03, settle=3)
         if body is not None and away: s.leave(body, away)
     def leave(s, body, away=.30):
         """get the hand clear of a thing"""

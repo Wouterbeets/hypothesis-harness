@@ -30,7 +30,7 @@ class Body:
         s.lo, s.hi = m.jnt_range[[J(f"robot0_joint{i}").id for i in range(1, 8)]].T; s.lo = s.lo + .05; s.hi = s.hi - .05
         s.q0 = np.array(env.robots[0].init_qpos)
         s.ctl = env.robots[0].composite_controller.part_controllers["right"]
-        s.grip = -1.0; s.held = None; s.look = None
+        s.grip = -1.0; s.held = None; s.tip = .35; s.look = None
         # scratch model: only robot-vs-world contacts, with a margin
         import copy
         s.m2 = m2 = copy.copy(m); s.d2 = mujoco.MjData(m2)
@@ -96,20 +96,25 @@ class Body:
         if s.ctl.goal_pos is None: return s.eef()
         o, O = s.origin(); return o + O @ np.array(s.ctl.goal_pos), O @ np.array(s.ctl.goal_ori)
     def gripper(s, close, n=8):
-        T = s.target_now(); s.grip = 1.0 if close else -1.0
-        for i in range(n): s.step(T)
+        """close (or open) until the fingers stand still, at least n steps unless they stop sooner"""
+        T = s.target_now(); s.grip = 1.0 if close else -1.0; still = 0
+        for i in range(n if n < 5 else 16):
+            w = s.width(); s.step(T); still = still + 1 if abs(s.width() - w) < .0008 else 0
+            if i > (3 if close else 7) and still > 2: break
     def go(s, p, R=None, v=.04, tol=.01, rtol=.08, settle=12, base=None, stop=None):
         """straight line of the hand; returns the remaining distance"""
-        p0, R0 = s.target_now(); R = R0 if R is None else R; w = log(R @ R0.T); L = np.linalg.norm(p - p0); A = np.linalg.norm(w)
-        n = max(1, int(np.ceil(max(L / v, A / .15))))
+        p0, R0 = s.target_now(); R = R0 if R is None else R; w = log(R @ R0.T); L = np.linalg.norm(p - p0); A = np.linalg.norm(w); calm = 0 if not s.held else 2 if s.held["load"] else 1; v = min(v, (9, .025, .012)[calm])      # calm hands when carrying, calmer still when something lies in it
+        n = max(1, int(np.ceil(max(L / v, A / (.15, .07, .04)[calm]))))
         for i in range(1, n + 1):
-            f = i / n; s.step((p0 + (p - p0) * f, exp(w * f) @ R0))
+            f = i / n; f = f * f * (3 - 2 * f) if calm and n > 6 else f; s.step((p0 + (p - p0) * f, exp(w * f) @ R0))
             if stop and stop(): return s.err(p, R)[0]
-        I = np.zeros(3)
+        I = np.zeros(3); x = s.eef()[0]; still = False
         for _ in range(settle):
             e = s.err(p, R)
-            if e[0] < tol and e[1] < rtol: break
-            I = np.clip(I + .25 * (p - s.eef()[0]), -.025, .025); s.step((p + I, R))
+            if e[0] < tol and e[1] < rtol and (still or tol > .012): break
+            y = s.eef()[0]; m = np.linalg.norm(y - x); x = y; still = m < .0025       # correct only the error that stays, not the lag of a moving arm
+            if m < .005: I = np.clip(I + .25 * (p - y), -.025, .025)
+            s.step((p + I, R))
             if stop and stop(): break
         return s.err(p, R)[0]
     def err(s, p, R): e, E = s.eef(); return np.linalg.norm(e - p), np.linalg.norm(log(R @ E.T))
@@ -220,10 +225,6 @@ class Body:
                 if np.linalg.norm(f - Q2[j]) > .05: B.append((f, j))
             k = 1 - k
         return None
-    def level(s, cos=.85):
-        """a vessel with something in it must not be tipped (scratch pose against the pose it has now)"""
-        if not s.held or not s.held.get("load"): return True
-        b = s.held["body"]; now = (s.d2.xmat[b].reshape(3, 3) @ s.d.xmat[b].reshape(3, 3).T)[2, 2]; return now > cos
     def shadow(s, path, ig):
         """where the joints would really go if only the hand is led along this path: (elbow error at the end, poses in contact)"""
         s.sync(); pts = []; n = 0; q = path[0]
@@ -251,6 +252,39 @@ class Body:
             if k % 6 == 0: was = x
             s.step(pts[-1])
         return s.err(*pts[-1])[0]
+    def level(s, cos=None):
+        """in the scratch copy: something with a load must stay about level"""
+        if not s.held or not s.held.get("load"): return True
+        b = s.held["body"]; return float(s.d2.xmat[b].reshape(3, 3)[:, 2] @ s.d.xmat[b].reshape(3, 3)[:, 2]) > (np.cos(s.tip) if cos is None else cos)
+    def walk(s, q, pts, ig):
+        """would the real arm, whose elbow goes where the controller lets it, follow these hand poses freely? returns the last arm pose or None"""
+        p, R = pts[0]
+        for P, Q in pts[1:]:
+            w = log(Q @ R.T); n = max(1, int(np.ceil(max(np.linalg.norm(P - p) / .05, np.linalg.norm(w) / .25))))
+            for i in range(1, n + 1):
+                k = s.ik(p + (P - p) * i / n, exp(w * i / n) @ R, q, it=12, tol=(.012, .06), pull=.03)
+                if k is None or np.abs(k - q).max() > .9 or not s.free(k, ig, pen=.004) or not s.level(): return None
+                q = k
+            p, R = P, Q
+        return q
+    def ways(s, qa, p, R, ig, budget, qb):
+        """hand poses that lead from here to there: straight, over the top, by the carrying pose, or found by growing trees; each is first walked in the scratch copy"""
+        s.set_q(qa); a = s.fk(); o, O = s.d2.site_xpos[s.org].copy(), s.d2.site_xmat[s.org].reshape(3, 3).copy(); h = (o + O @ s.home[0], O @ s.home[1] if not s.held else a[1]); up = lambda x, z: np.array([x[0], x[1], max(x[2], z)])
+        g = (np.asarray(p, float), R); T = [[a, g]]; zt = max(a[0][2], g[0][2])
+        for d in (.08, .2): T.append([a, (up(a[0], zt + d), a[1]), (up(g[0], zt + d), R), g])
+        for w in (.3, .7) if s.held else (): m = a[0] + (g[0] - a[0]) * w; T.append([a, (up(a[0], zt + .06), a[1]), (up(o + (m - o) * [.75, .75, 1], zt + .12), exp(log(R @ a[1].T) * w) @ a[1]), (up(g[0], zt + .06), R), g])
+        T += [[a, (h[0], a[1]), h, g], [a, h, (up(g[0], h[0][2]), R), g]]
+        for t in T:
+            q = s.walk(qa, t, ig)
+            if q is not None and np.abs(q - qb).max() < .5: return t[1:]
+        for _ in range(3 if s.held and s.held["load"] else 0):
+            path = s.rrt(qa, qb, ig, budget)
+            if path is None: break
+            t = []
+            for x, y in zip(path[:-1], path[1:]):
+                n = max(1, int(np.ceil(np.abs(y - x).max() / .15)))
+                for i in range(1, n + 1): s.set_q(x + (y - x) * i / n); t.append(s.fk())
+            if s.walk(qa, [a] + t, ig) is not None: return t
     def reach(s, p, R, ignore=None, v=.045, budget=3.0, q=None, tol=.015, again=True):
         """collision-free move of the hand to a pose, base still"""
         s.sync(); qa = s.q(); qb = s.ik(p, R) if q is None else q
@@ -258,23 +292,36 @@ class Body:
         s.sync()
         if not s.free(qb, ignore, pen=.004): raise Miss(f"goal blocked {s.why(qb, ignore)[:3]}")
         start = {(a, b) for a, b, _ in s.hits(qa)}; ig = lambda a, b: (a, b) in start or (ignore is not None and ignore(a, b))
-        path = best = None
-        # the controller follows the hand, not the joints: take a way whose shadow stays free and ends with this elbow, by the carrying pose if need be
-        for via in (None, s.q0, *[s.q0 + s.rng.normal(0, .35, 7) for _ in range(6)]):
-            if via is None: path = s.rrt(qa, qb, ig, budget)
-            else:
-                via = np.clip(via, s.lo, s.hi); s.sync()
-                if not s.free(via, ig, pen=.004): continue
-                u = s.rrt(qa, via, ig, budget); w = u and s.rrt(via, qb, ig, budget); path = w and u + w[1:]
-            if path is None: continue
-            off, n = s.shadow(path, ig); c = n + 3 * (off > .5)
-            if best is None or c < best[0] - (via is not None): best = (c, path, off, n)
-            if best[0] == 0: break
-        if best is None: raise Miss("no path")
-        path = best[1]
-        if best[0]: s.note(shadow=best[3], elbow=round(best[2], 2))
-        if best[3] > 5 and best[2] > 1 and again: raise Miss("no path the elbow can follow")
-        e = s.follow(path, v=v if not best[0] else .022, tol=tol)          # near a pose the elbow dislikes, go slowly
+        for s.tip in (.35, .65):         # hand-made ways first
+            pts = s.ways(qa, p, R, ig, budget, qb)
+            if pts or not (s.held and s.held["load"]): break
+        if pts:
+            for P, Q in pts[:-1]: s.go(P, Q, v=v, settle=0)
+            e = s.go(*pts[-1], v=v, tol=tol, settle=15)
+            for _ in range(14):              # let the elbow arrive too
+                if np.abs(s.q() - qb).max() < .15: break
+                s.step(pts[-1])
+            e = s.err(p, R)[0]
+        elif s.held and s.held["load"]: raise Miss("no level path")
+        else:
+            path = best = None
+            # the controller follows the hand, not the joints: take a way whose shadow stays free and ends with this elbow, by the carrying pose if need be
+            for via in (None, s.q0, *[s.q0 + s.rng.normal(0, .35, 7) for _ in range(6)]):
+                if via is None: path = s.rrt(qa, qb, ig, budget)
+                else:
+                    via = np.clip(via, s.lo, s.hi); s.sync()
+                    if not s.free(via, ig, pen=.004): continue
+                    u = s.rrt(qa, via, ig, budget); w = u and s.rrt(via, qb, ig, budget); path = w and u + w[1:]
+                if path is None: continue
+                off, n = s.shadow(path, ig); c = n + 3 * (off > .5)
+                if best is None or c < best[0] - (via is not None): best = (c, path, off, n)
+                if best[0] == 0: break
+            if best is None: raise Miss("no path")
+            path = best[1]
+            if best[0]: s.note(shadow=best[3], elbow=round(best[2], 2))
+            if best[3] > 5 and best[2] > 1 and again: raise Miss("no path the elbow can follow")
+            e = s.follow(path, v=v if not best[0] else .022, tol=tol)          # near a pose the elbow dislikes, go slowly
+        if s.held and not s.touch(s.held["body"]): raise Miss("lost it on the way")
         if e > .05 and again:            # the elbow went another way than planned: plan again from here
             p0, R0 = s.eef(); s.go(p0 - R0[:, 2] * .05 + [0, 0, .03], v=.03, settle=3); return s.reach(p, R, ignore, v, budget, qb, tol, again=False)
         if e > .05: raise Miss(f"arm stopped {e:.2f} m short, touching {s.touching()}, elbow off {np.abs(s.q() - qb).max():.2f}")
@@ -322,7 +369,7 @@ class Body:
         c = s.base(); k = (s.t, *np.round(b[:3], 2), s.held is None); M = s.__dict__.setdefault("_way", {})
         if np.linalg.norm(b[:2] - c[:2]) < .02 and abs(wrap(b[2] - c[2])) < .03: return True
         if k not in M:
-            keep = s.d2.qpos.copy(); M[k] = s.drive_path(np.asarray(b[:3], float), budget=budget, q=s.q0) is not None; s.d2.qpos[:] = keep; mujoco.mj_kinematics(s.m2, s.d2)
+            keep = s.d2.qpos.copy(); M[k] = s.drive_path(np.asarray(b[:3], float), budget=budget, q=s.tuck_pose()[2]) is not None; s.d2.qpos[:] = keep; mujoco.mj_kinematics(s.m2, s.d2)
             if not M[k]: s.__dict__.setdefault("nogo", []).append((np.asarray(b[:3], float), s.t))
         return M[k]
     def goto(s, b):
@@ -343,7 +390,7 @@ class Body:
             for _ in range(400):
                 b = s.base(); e = g[:2] - b[:2]; ey = wrap(g[2] - b[2]); c, k = np.cos(b[2]), np.sin(b[2]); n = np.linalg.norm(e)
                 if n < (tol[0] if last else .05) and abs(ey) < (tol[1] if last else .1): break
-                v = np.array([c * e[0] + k * e[1], -k * e[0] + c * e[1]]) * 4; v = np.where(np.abs(v) > .03, v + .25 * np.sign(v), v); v = v / max(1, np.abs(v).max() / (.6 if s.held else 1))   # the wheels stick below 0.25
+                v = np.array([c * e[0] + k * e[1], -k * e[0] + c * e[1]]) * 4; v = np.where(np.abs(v) > .03, v + .25 * np.sign(v), v); v = v / max(1, np.abs(v).max() / (1 if not s.held else .35 if s.held["load"] else .6))   # the wheels stick below 0.25
                 v_ = v = v_ + np.clip(v - v_, -.15, .15) if s.held else v          # no jerks with a load
                 w = np.clip(ey * 4 + .06 * np.sign(ey), -1, 1)
                 if s.held: w = w_ = w_ + np.clip(np.clip(w, -.5, .5) - w_, -.08, .08)      # a load swings out at arm's length: turn gently too

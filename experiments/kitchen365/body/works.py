@@ -47,8 +47,10 @@ class Works(Hands):
                     if n < .2: continue
                     z /= n; y = U[i] if s.rng.random() < .5 else np.cross(z, U[i]); out.append((.5 + .6 * (1 - r[i] / rm) + s.rng.random() * .4, P[i] - U[i] * .013 + z * s.rng.uniform(-.004, .012), frame(z, y), True, "hook"))
         if "hold" in kinds:
-            hg = [g for g in geoms if "handle" in s.m.geom(g).name or "handle" in s.m.body(s.m.geom_bodyid[g]).name] or geoms
-            for sc, p, R, w in s.grasps(body, k=k, prefer=(*(f * .9), -.25), maxw=.072, geoms=hg, near=0.0, floor=False):
+            hg = [g for g in geoms if "handle" in s.m.geom(g).name or "handle" in s.m.body(s.m.geom_bodyid[g]).name] or geoms       # the handle, or failing that any edge that can be pinched
+            for x0, gs in [(0, hg)] + ([(.5, geoms)] if len(hg) < len(geoms) and not turn else []):
+              for sc, p, R, w in s.grasps(body, k=k, prefer=(*(f * .9), -.25), maxw=.072, geoms=gs, near=0.0, floor=False):
+                sc += x0
                 a = np.linalg.norm(s.arm_of(j, p[None])[0]) if s.m.jnt_type[j] != 2 else rm
                 if turn and s.m.jnt_type[j] != 2:       # a knob: turn it about its own axis
                     ax = s.d.xaxis[j]; off = np.linalg.norm(np.cross(ax, p - s.d.xanchor[j])); out.append((sc + 20 * off + 1.5 * (1 - abs(R[:, 2] @ ax)), p, R, False, "hold"))
