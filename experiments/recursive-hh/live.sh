@@ -9,5 +9,7 @@ for r in $(seq $4 $5); do
   done; wait
   for d in $(seq 0 $((N-1))); do mkdir -p $O.old/l$d; cp $O/l$d/* $O.old/l$d/; mv $O.new/l$d/*.rfx $O.new/l$d/skill.txt $O/l$d/; done
   [ -z "$NOAUD" ] && ./hh $L audition -depth $N $U | tee $D/r$r/audition.log | grep incumbent
-  echo "round $r at ${SECONDS}s"; ./hh $L push -depth $N $P | grep -v 'wrong shape'
+  # nothing to lose: while the best team still falls early in life, do not hold on to it (WILD=0 turns this off). Injected reflexes keep their place
+  [ -z "$NOAUD" ] && [ "${WILD:-1}" != 0 ] && [ -z "$(ls $O/l0 | grep -E 'rule|walker')" ] && awk '/audition l/{v=$7} END{exit !(v<0.4)}' $D/r$r/audition.log && rm -f $O/l*/first.txt $O/l*/champ.rfx && echo "team let go"
+  echo "round $r at ${SECONDS}s"; ./hh $L push -depth $N $P | grep -v 'wrong shape' || true
 done
