@@ -80,7 +80,7 @@ def _(b, e):
     b.press([b.m.geom(m.naming_prefix + n).id for n in m._start_button_names], lambda: m.get_state()["turned_on"]); b.tuck()
 @task("ScrubCuttingBoard")
 def _(b, e):
-    low = b.points(b.obj("sponge"))[0][:, 2].min(); high = lambda p, R: (p + R[:, 2] * .011)[2] > low + .012      # the sponge must stick out below the fingers
+    low = b.points(b.obj("sponge"))[0][:, 2].min(); high = lambda p, R: (p + R[:, 2] * .011)[2] > low + .012 and R[2, 2] < -.88      # the sponge must stick out below the fingers
     try: b.pick("sponge", maxw=.066, filt=high, tries=3)
     except Miss: b.pick("sponge", maxw=.066)
     c = b.obj("cutting_board"); P, _ = b.points(c); u = np.linalg.svd((P - P.mean(0))[:, :2], full_matrices=False)[2][0]
@@ -88,10 +88,10 @@ def _(b, e):
     d = np.array([*R[:2, 1], 0]); d = d / np.linalg.norm(d); G = set(b.geoms(c)); S = set(b.geoms(b.obj("sponge"))); down = 0
     on = lambda: any(x in G and y in S or x in S and y in G for x, y in b.d.contact.geom[:b.d.ncon])
     side = np.array([-d[1], d[0], 0]); rub = lambda: any(x in G and b.hand[y] or y in G and b.hand[x] for x, y in b.d.contact.geom[:b.d.ncon])
-    for a in [0] * 8 + [*np.linspace(0, 6 * np.pi, 170)]:       # press by feel; sweep across the closing direction, else the fingers slide sideways and it no longer counts as held
+    for a in [0] * 8 + [*np.linspace(0, 12 * np.pi, 330)]:       # press by feel; sweep across the closing direction, else the fingers slide sideways and it no longer counts as held
         down = min(.05, down + .003) if not on() and not rub() else down - .001 if rub() else down
         b.step((p + d * .075 * np.sin(a) + side * .012 * np.sin(2 * a) - [0, 0, down], R))
-        if e.board_contact_timer > 7: break
+        if e.board_contact_timer >= 6 and np.linalg.norm(np.ptp(np.array(e.board_contact_positions), 0)) > .11: break
     b.note(down=round(down, 3), fingers=b.d.qpos[b.fq].round(3).tolist())
     b.note(marks=e.board_contact_timer, at=[x.round(3).tolist() for x in e.board_contact_positions][:8]); b.release()
 @task("StackBowlsCabinet")

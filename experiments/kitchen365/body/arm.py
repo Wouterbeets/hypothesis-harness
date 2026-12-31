@@ -188,7 +188,7 @@ class Body:
         x = Rot.from_matrix(R @ h["R"]).as_quat(); s.d2.qpos[a + 3:a + 7] = x[[3, 0, 1, 2]]; mujoco.mj_kinematics(s.m2, s.d2)
     # ---- planning
     def rrt(s, qa, qb, ignore=None, budget=3.0, step=.12):
-        t0 = time.time(); chk = lambda q: s.free(q, ignore, pen=.004)
+        t0 = time.time(); chk = lambda q: s.free(q, ignore, pen=.004) and s.level()
         def line(a, b):
             n = int(np.ceil(np.abs(b - a).max() / step)); last = a
             for i in range(1, n + 1):
@@ -220,6 +220,10 @@ class Body:
                 if np.linalg.norm(f - Q2[j]) > .05: B.append((f, j))
             k = 1 - k
         return None
+    def level(s, cos=.85):
+        """a vessel with something in it must not be tipped (scratch pose against the pose it has now)"""
+        if not s.held or not s.held.get("load"): return True
+        b = s.held["body"]; now = (s.d2.xmat[b].reshape(3, 3) @ s.d.xmat[b].reshape(3, 3).T)[2, 2]; return now > cos
     def shadow(s, path, ig):
         """where the joints would really go if only the hand is led along this path: (elbow error at the end, poses in contact)"""
         s.sync(); pts = []; n = 0; q = path[0]
@@ -229,7 +233,7 @@ class Body:
         for P, Q in pts:
             x = s.ik(P, Q, q, it=12, tol=(.01, .06), pull=.03)         # the elbow follows only softly
             if x is None: n += 1; continue
-            q = x; n += bool(s.hits(q, ig, pen=.006))
+            q = x; n += bool(s.hits(q, ig, pen=.006)) or not s.level(.75)
         x = s.ik(*pts[-1], q); q = q if x is None else x; return float(np.abs(q - path[-1]).max()), n
     def follow(s, path, v=.045, tol=.015, settle=15):
         """drive the hand along the planned joint path"""

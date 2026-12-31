@@ -127,6 +127,10 @@ class Hands(Body):
         """hand back to its carrying pose"""
         o, O = s.origin(); p, R = o + O @ s.home[0], O @ s.home[1]
         if s.err(p, R)[0] < .03: return
+        if s.held and s.held.get("load"):          # full: same place in front of the body, but keep it level
+            for up in (0, .08, .16):
+                try: return s.reach(p + [0, 0, up], s.eef()[1], v=.035, budget=2, tol=.03)
+                except Miss as e: s.note(level=str(e)[:80])
         try: s.reach(p, R, q=s.q0.copy(), v=.05, budget=2, tol=.03)
         except Miss: s.go(s.eef()[0] + [0, 0, .06], v=.04, settle=2); s.go(p, R, v=.04, settle=4)
     def pinch(s, part, n=20):
