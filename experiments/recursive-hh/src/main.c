@@ -201,7 +201,7 @@ static void push(Stack *all, int c, char **v) {
                 if (!pushed) { float th = 6.2831853f * (i + 0.5f) / N; float J_[2] = { J[k] * cosf(th), J[k] * sinf(th) }; b->pat = at; b->pjx = J_[0]; b->pjy = J_[1]; pushed = 1; }
                 float t0 = b->time; top->up.step(&top->up, s->root);
                 float v = V_of(s->root, top->x, b->w.nv); cost -= v * (b->time - t0);
-                if (bill) for (int z = 0; z < b->w.nv; z++) { float d = top->x[z] - s->root[z], q = s->root[b->w.nv + z] * d * d * (b->time - t0);
+                if (bill) for (int z = 0; z < b->w.nv; z++) { float d = top->x[z] - s->root[z], q = s->root[b->w.nv + z] * miss_of(d) * (b->time - t0);
 #pragma omp atomic
                     owed[z] += q; }
             }
@@ -243,7 +243,7 @@ static float lives(Stack *all, int l, int solo, float proof, int N, int c, char 
             if (!pushed) { float J_[2] = { j * cosf(th), j * sinf(th) }; b->pat = at; b->pjx = J_[0]; b->pjy = J_[1]; pushed = 1; }
             float t0 = b->time; top->up.step(&top->up, s->root); k -= fmax(-30, V_of(s->root, top->x, b->w.nv)) * (b->time - t0);
         }
-        life += fmin(1, b->time / secs); { float q = (k + 30 * fmax(0, secs - b->time)) / secs; cost += q; each[e] = -q; } if (l >= 0) s->lv[l].c.solo = -1; if (bs) *bs = -1;
+        life += fmin(1, b->time / secs); { float q = (k + 25 * fmax(0, secs - b->time)) / secs; cost += q; each[e] = -q; } if (l >= 0) s->lv[l].c.solo = -1; if (bs) *bs = -1;
     }
     if (rival && done < N && better(rival, each, done)) break;     /* already lost: do not waste more lives on it */
     }
@@ -293,6 +293,35 @@ static void audition(Stack *all, int nt, int c, char **v) {
         if (win) { bs = s; memcpy(E, F, 4 * N); }
     }
     if (T) { printf("incumbent team:"); for (int l = 0; l < L; l++) { printf(" %s", all[0].lv[l].r[all[0].lv[l].first]->name); crown(&all[0].lv[l], all[0].lv[l].first, all[0].lv[l].c.proof); } printf("  score %.3f\n", bs); }
+}
+
+/* A mind writes the shape of a reflex, the loop finds the numbers: a small evolution strategy over the constants of one
+ * .mind file, scored on the same lives an audition uses, fresh ones every generation. The result is a new .mind file. */
+static void tune(Stack *all, int nt, int c, char **v) {
+    int l = optf(c, v, "at", 0), G = optf(c, v, "gens", 30), P = optf(c, v, "pop", 12), N = optf(c, v, "n", 40), at = -1; const char *who = opt(c, v, "who", ""), *as = opt(c, v, "as", "tuned"); Level *q = &all[0].lv[l];
+    for (int t = 0; t < nt; t++) for (int i = 0; i < all[0].n; i++) all[t].lv[i].c.quick = 1;
+    for (int i = 1; i < q->nr; i++) if (q->r[i]->mind && !strcmp(q->r[i]->name, who)) at = i;
+    if (at < 0) { fprintf(stderr, "no mind reflex called %s at level %d\n", who, l); return; }
+    int R = q->r[at]->nrule, D = 2 * R; double m[128], sd[128], m0[128], ps[128] = {0}; Rng r = { (uint64_t)optf(c, v, "rng", 1) * 9973 };
+    for (int i = 0; i < R; i++) { m[2 * i] = q->r[at]->rule[i].c; m[2 * i + 1] = q->r[at]->rule[i].c0; } double sig = optf(c, v, "sig", 0.3f);
+    for (int i = 0; i < D; i++) { m0[i] = m[i]; sd[i] = fmax(fabs(m[i]), l ? 0.25 : 0.05); }
+#define PUT(z) for (int t = 0; t < nt; t++) for (int i = 0; i < R; i++) { all[t].lv[l].r[at]->rule[i].c = (z)[2 * i]; all[t].lv[l].r[at]->rule[i].c0 = (z)[2 * i + 1]; }
+    int mu = P / 2; double w[64], W = 0, W2 = 0; for (int i = 0; i < mu; i++) W += w[i] = log(mu + 0.5) - log(i + 1); for (int i = 0; i < mu; i++) { w[i] /= W; W2 += w[i] * w[i]; }
+    double mueff = 1 / W2, cs = (mueff + 2) / (D + mueff + 5), cc = fmin(0.5, (D + 2) / 3.0 * 2 / ((D + 1.3) * (D + 1.3) + mueff) * mueff / 2), damp = 1 + cs, chi = sqrt(D) * (1 - 1.0 / (4 * D)); float up, *E = malloc(4 * N * 8), *F = malloc(4 * N * 8);
+    char sdt[32], *a[64]; int ca = 0; for (int i = 0; i < c && i < 60; i++) a[ca++] = v[i]; a[ca++] = "-seed"; a[ca++] = sdt;
+    for (int g = 0; g < G; g++) {
+        double Z[64][128], X[128]; float S[64]; int o[64]; snprintf(sdt, sizeof sdt, "%d", 20000 + g);
+        for (int p = 0; p < P; p++) { for (int i = 0; i < D; i++) { Z[p][i] = p & 1 ? -Z[p - 1][i] : rng_n(&r); X[i] = m[i] + sig * sd[i] * Z[p][i]; } PUT(X); S[p] = lives(all, l, at, 1e9f, N, ca, a, &up, F, NULL); o[p] = p; }
+        for (int i = 0; i < P; i++) for (int j = i + 1; j < P; j++) if (S[o[j]] > S[o[i]]) { int t = o[i]; o[i] = o[j]; o[j] = t; }
+        double n = 0; for (int i = 0; i < D; i++) { double z = 0, z2 = 0; for (int k = 0; k < mu; k++) { z += w[k] * Z[o[k]][i]; z2 += w[k] * Z[o[k]][i] * Z[o[k]][i]; } m[i] += sig * sd[i] * z; ps[i] = (1 - cs) * ps[i] + sqrt(cs * (2 - cs) * mueff) * z; n += ps[i] * ps[i]; sd[i] *= sqrt(1 - cc + cc * z2); }
+        sig *= exp(fmin(1, cs / damp * (sqrt(n) / chi - 1))); double av = 0; for (int p = 0; p < P; p++) av += S[p] / P;
+        if (g % 5 == 0 || g == G - 1) { printf("generation %d  mean %.3f  best %.3f  step %.3f\n", g, av, S[o[0]], sig); fflush(stdout); }
+    }
+    snprintf(sdt, sizeof sdt, "%d", 777); PUT(m0); float b = lives(all, l, at, 1e9f, 4 * N, ca, a, &up, E, NULL); PUT(m); float e = lives(all, l, at, 1e9f, 4 * N, ca, a, &up, F, NULL);
+    printf("%s at %s: %.3f before, %.3f after\n", who, q->name, b, e);
+    char p[700]; snprintf(p, sizeof p, "%s/%s.mind", q->dir, as); FILE *f = fopen(p, "w"); if (!f) return; const World *B = q->below; fprintf(f, "onto %s\n", q->r[q->r[at]->onto]->name);
+    for (int i = 0; i < R; i++) { const Rule *z = &q->r[at]->rule[i]; fprintf(f, "%s += %.4f * %s + %.4f", B->aname[z->out], m[2 * i], B->xname[z->in], m[2 * i + 1]); if (z->gate >= 0) fprintf(f, " if %s %c %.4f", B->xname[z->gate], z->sign < 0 ? '<' : '>', z->t); fprintf(f, "\n"); }
+    fclose(f);
 }
 
 static void report(Stack *all, int nt) {
@@ -371,6 +400,7 @@ int main(int c, char **v) {
     if (!strcmp(v[2], "collect")) collect(all, c, v);
     else if (!strcmp(v[2], "live")) live(all, c, v);
     else if (!strcmp(v[2], "audition")) { audition(all, nt, c, v); return 0; }
+    else if (!strcmp(v[2], "tune")) { tune(all, nt, c, v); return 0; }
     else if (!strcmp(v[2], "mind")) mind(&all[0], c, v);
     else if (!strcmp(v[2], "push")) push(all, c, v);
     else if (!strcmp(v[2], "run")) run(&all[0], c, v);

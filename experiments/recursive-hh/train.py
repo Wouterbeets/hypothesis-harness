@@ -113,7 +113,7 @@ if isv or ns:
 def lean(r): return torch.stack([LEAN[r[k], int(who[k].argmax())] if ns and who[k].any() else torch.zeros(r.shape[1], na) for k in range(K)])   # at the bottom: the injected proposal it corrects
 ascale = ascale.expand(K, 1, na).clone()
 if not isv: ascale[who.any(1)] = 0.4
-def cost(V, y): return (V[..., nv:2 * nv] * (y - V[..., :nv]) ** 2).sum(-1)
+def cost(V, y): return (V[..., nv:2 * nv] * 2 * ((1 + (y - V[..., :nv]) ** 2).sqrt() - 1)).sum(-1)
 UP = []
 for u in A.up or []:                         # everyone above, nearest first
     fs = sorted(glob.glob(u + '/r*.rfx'))

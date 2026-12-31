@@ -14,7 +14,7 @@ static const char lipa[5][HH_NAME] = { "cop_x", "cop_y", "goal_x", "goal_y", "go
 static const float *lip_obs(World *w) {
     Lip *s = w->self;
     for (int i = 0; i < 2; i++) { s->x[i] = s->c[i] / 0.1f; s->x[2 + i] = s->v[i] / 0.3f; s->x[4 + i] = s->p[i] / 0.05f; }
-    s->x[6] = s->down ? 4 : 0;
+    s->x[6] = s->down ? 10 : 0;
     return s->x;
 }
 static void lip_step(World *w, const float *a) {
@@ -112,7 +112,7 @@ static void g1_look(G1 *s) {
     for (int i = 0; i < 3; i++) { e[i] = pw[i]; e[3 + i] = -R[6 + i]; }
     for (int i = 0; i < NVG + CTX; i++) { x[i] = x[i] > 10 ? 10 : x[i] < -10 ? -10 : x[i]; if (s->b.sense > 0) x[i] += s->b.sense * rng_n(&s->noise); }
     s->down = com[2] - mz < 0.50 || T[8] < 0.7 || !isfinite(com[2]);
-    x[20] = s->down ? 4 : 0;                      /* falling over is a thing a level can see coming */
+    x[20] = s->down ? 10 : 0;                      /* falling over is a thing a level can see coming */
 }
 static const float *g1_obs(World *w) { return ((G1 *)w->self)->x; }
 static int g1_dead(World *w) { return ((G1 *)w->self)->down; }
@@ -179,7 +179,7 @@ static Body *g1_open(void) {
     s->b.w = (World){ NXG, NVG, NJ, 0, g1x, g1a, s, g1_obs, g1_step, g1_dead };
     s->b.w.about = "A 33 kg humanoid, 1.3 m tall, that gets shoved. x is forward, y is left, all in the robot's own heading. "
         "Units of 1.0: height 10 cm off the usual, lean 0.2 rad, com (centre of mass relative to the feet) and cop 10 cm, vel 0.3 m/s, spin 1 rad/s, step_x 20 cm between the feet, step_y 10 cm, "
-        "load 1 = twice the usual share, goal_x/goal_y (where the target is, seen from me) 40 cm, goal_yaw 0.5 rad, q 0.3 rad, dq 3 rad/s. down is 4 when it has fallen. "
+        "load 1 = twice the usual share, goal_x/goal_y (where the target is, seen from me) 40 cm, goal_yaw 0.5 rad, q 0.3 rad, dq 3 rad/s. down is 10 when it has fallen. "
         "The bottom level leans on an injected walking controller that steps at 1.25 Hz and obeys a wished speed: g.vel_x * w.vel_x (same for vel_y, spin_z), up to about 2.7, 1.7 and 1.0 units. With no wished speed it brakes to a standstill. "
         "An injected stander holds still very well but only survives small shoves.";
     s->b.sub = 1; s->b.tick = M->opt.timestep; s->b.mass = M->body_subtreemass[1]; s->b.reset = g1_reset; s->b.push = g1_push; s->b.trace = g1_trace; s->b.goal = g1_goal;

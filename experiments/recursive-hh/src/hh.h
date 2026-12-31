@@ -3,13 +3,14 @@
  * A World has a state and takes an action. A Level bets on its World, acts on it,
  * grades every bet, and is itself a World for the level above. The action a Level
  * takes from above is a V: "what good looks like", g and w over the first nv channels,
- *     V(x) = - sum_i w_i (x_i - g_i)^2 ,
+ *     V(x) = - sum_i w_i m(x_i - g_i) ,   m(d) = d^2 when small, 2|d| when large,
  * plus a bet on who should drive: one number per slot, where slots are the injected reflexes below.
  * A broken bet ends my tick early, so whoever is above me looks again at once.
  * The bottom world is a body and takes motor commands. Nothing else differs by level.
  */
 #ifndef HH_H
 #define HH_H
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 
@@ -94,9 +95,11 @@ void reflex_learn_model(Reflex *r, const float *x, const float *a, const float *
 void reflex_learn_policy(Reflex *r, const float *x, const float *Vin, const float *base, float rate); /* one step up V through its own model */
 void reflex_forget(Reflex *r);
 
+/* how bad a miss is: d^2 when small, 2|d| when large, so one far-off wish cannot drown everything else */
+static inline float miss_of(float d) { return 2 * (sqrtf(1 + d * d) - 1); }
 static inline float V_of(const float *V, const float *x, int nv) {
     float s = 0;
-    for (int i = 0; i < nv; i++) { float d = x[i] - V[i]; s -= V[nv + i] * d * d; }
+    for (int i = 0; i < nv; i++) { s -= V[nv + i] * miss_of(x[i] - V[i]); }
     return s;
 }
 

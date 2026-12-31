@@ -201,7 +201,7 @@ void reflex_learn_policy(Reflex *r, const float *x, const float *Vin, const floa
     /* forward, then dV/da back through the model */
     BUF(z1, 512); BUF(z2, 512); BUF(h2, 512); BUF(o, HH_MAXX + 16); float gy[HH_MAXX] = {0}, g2[512] = {0}, g1[512] = {0}, ge[HH_MAXA] = {0}, ga[HH_MAXA];
     model_fwd(r, x, a, z1, z2, h2, o); affine(r->Df, h2, r->f.h, NP(r->nx), o);
-    for (int i = 0; i < nv; i++) { float y = x[i] + r->sdx[i] * (o[i] + r->bf[i]); gy[i] = -2 * V[nv + i] * (y - V[i]) * r->sdx[i]; }
+    for (int i = 0; i < nv; i++) { float y = x[i] + r->sdx[i] * (o[i] + r->bf[i]); gy[i] = -2 * V[nv + i] * (y - V[i]) / sqrtf(1 + (y - V[i]) * (y - V[i])) * r->sdx[i]; }
     int M = r->f.h; back(r->f.W3, gy, M, NP(r->nx), g2); back(r->Df, gy, M, NP(r->nx), g2); for (int i = 0; i < M; i++) g2[i] *= dhs(z2[i]);
     back(r->f.W2, g2, M, M, g1); for (int i = 0; i < M; i++) g1[i] *= dhs(z1[i]);
     back(r->f.W1 + (size_t)r->nx * pad(M), g1, r->nea, M, ge); back(r->f.S + (size_t)r->nx * pad(NP(r->nx)), gy, r->nea, NP(r->nx), ge);
