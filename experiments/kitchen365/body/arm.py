@@ -211,6 +211,17 @@ class Body:
                 if np.linalg.norm(f - Q2[j]) > .05: B.append((f, j))
             k = 1 - k
         return None
+    def shadow(s, path, ig):
+        """where the joints would really go if only the hand is led along this path: (elbow error at the end, poses in contact)"""
+        s.sync(); pts = []; n = 0; q = path[0]
+        for a, b in zip(path[:-1], path[1:]):
+            k = max(1, int(np.ceil(np.abs(b - a).max() / .15)))
+            for i in range(1, k + 1): s.set_q(a + (b - a) * i / k); pts.append(s.fk())
+        for P, Q in pts:
+            x = s.ik(P, Q, q, it=14, tol=(.01, .06))
+            if x is None: n += 1; continue
+            q = x; n += bool(s.hits(q, ig, pen=.006))
+        x = s.ik(*pts[-1], q); q = q if x is None else x; return float(np.abs(q - path[-1]).max()), n
     def follow(s, path, v=.045, tol=.015, settle=15):
         """drive the hand along the planned joint path"""
         pts = []
@@ -220,8 +231,11 @@ class Body:
             for i in range(1, n + 1): s.set_q(a + (b - a) * i / n); pts.append(s.fk())
         for P, R in pts[:-1]: s.go(P, R, v=v, settle=0)
         e = s.go(*pts[-1], v=v, tol=tol, settle=settle)
-        for _ in range(14):              # let the elbow arrive too
-            if np.abs(s.q() - path[-1]).max() < .15: break
+        was = 9
+        for k in range(48):              # let the elbow arrive too: it is pulled softly, a second or two
+            x = np.abs(s.q() - path[-1]).max()
+            if x < .15 or k > 12 and k % 6 == 0 and x > was - .03: break
+            if k % 6 == 0: was = x
             s.step(pts[-1])
         return s.err(*pts[-1])[0]
     def reach(s, p, R, ignore=None, v=.045, budget=3.0, q=None, tol=.015, again=True):
@@ -231,29 +245,38 @@ class Body:
         s.sync()
         if not s.free(qb, ignore, pen=.004): raise Miss(f"goal blocked {s.why(qb, ignore)[:3]}")
         start = {(a, b) for a, b, _ in s.hits(qa)}; ig = lambda a, b: (a, b) in start or (ignore is not None and ignore(a, b))
-        path = s.rrt(qa, qb, ig, budget)
-        if path is None: raise Miss("no path")
+        path = best = None
+        for _ in range(4):               # the controller follows the hand, not the joints: prefer a path whose shadow stays free and ends with this elbow
+            path = s.rrt(qa, qb, ig, budget)
+            if path is None: break
+            off, n = s.shadow(path, ig)
+            if best is None or n + 3 * (off > .5) < best[0]: best = (n + 3 * (off > .5), path, off, n)
+            if best[0] == 0: break
+        if best is None: raise Miss("no path")
+        path = best[1]
+        if best[0]: s.note(shadow=best[3], elbow=round(best[2], 2))
         e = s.follow(path, v=v, tol=tol)
         if e > .05 and again:            # the elbow went another way than planned: plan again from here
             p0, R0 = s.eef(); s.go(p0 - R0[:, 2] * .05 + [0, 0, .03], v=.03, settle=3); return s.reach(p, R, ignore, v, budget, qb, tol, again=False)
         if e > .05: raise Miss(f"arm stopped {e:.2f} m short, touching {s.touching()}, elbow off {np.abs(s.q() - qb).max():.2f}")
         return e
     # ---- driving
-    def nav_free(s, b, pen=.003):
+    def nav_free(s, b, pen=.003, ignore=None):
         s.put_base(b)
         if s.held: s._carry()
-        return s.free(pen=pen)
+        return s.free(None, ignore, pen)
     def drive_path(s, goal, res=.08, nyaw=16, budget=6.0):
         cur = s.base(); t0 = time.time(); s.sync(); Y = 2 * np.pi / nyaw
-        if not s.nav_free(goal): return None
+        start = {(a, b) for a, b, _ in s.hits()}; ig = lambda a, b: (a, b) in start      # what touches already may slide off
+        if not s.nav_free(goal, .003, ig): s.note(goal_blocked=s.why(None, ig)[:3]); return None
         def straight(a, b):
             n = int(np.ceil(max(np.linalg.norm(b[:2] - a[:2]) / .04, abs(wrap(b[2] - a[2])) / .08, 1)))
-            return all(s.nav_free([*(a[:2] + (b[:2] - a[:2]) * i / n), a[2] + wrap(b[2] - a[2]) * i / n], .004) for i in range(1, n + 1))
+            return all(s.nav_free([*(a[:2] + (b[:2] - a[:2]) * i / n), a[2] + wrap(b[2] - a[2]) * i / n], .004, ig) for i in range(1, n + 1))
         if straight(cur, goal): return [goal]
         pose = lambda k: np.array([goal[0] + k[0] * res, goal[1] + k[1] * res, goal[2] + k[2] * Y])
-        start = (*np.round((cur[:2] - goal[:2]) / res).astype(int), int(round(wrap(cur[2] - goal[2]) / Y)) % nyaw)
+        first = (*np.round((cur[:2] - goal[:2]) / res).astype(int), int(round(wrap(cur[2] - goal[2]) / Y)) % nyaw)
         H = lambda k: np.hypot(k[0], k[1]) * res * 2 + min(k[2], nyaw - k[2]) * Y
-        seen = {start: 0.0}; par = {start: None}; Q = [(H(start), start)]; ok = {start: True}
+        seen = {first: 0.0}; par = {first: None}; Q = [(H(first), first)]; ok = {first: True}
         mv = [(i, j, 0) for i in (-1, 0, 1) for j in (-1, 0, 1) if i or j] + [(0, 0, 1), (0, 0, -1)]
         while Q and time.time() - t0 < budget:
             _, k = heapq.heappop(Q)
@@ -269,7 +292,7 @@ class Body:
             for dx, dy, dk in mv:
                 n = (k[0] + dx, k[1] + dy, (k[2] + dk) % nyaw); c = seen[k] + np.hypot(dx, dy) * res * 2 + abs(dk) * Y
                 if c < seen.get(n, 1e9) - 1e-9:
-                    if n not in ok: ok[n] = s.nav_free(pose(n))
+                    if n not in ok: ok[n] = s.nav_free(pose(n), .003, ig)
                     if ok[n]: seen[n] = c; par[n] = k; heapq.heappush(Q, (c + 1.3 * H(n), n))
         return None
     def goto(s, b):
@@ -284,16 +307,18 @@ class Body:
         """base to world (x, y, yaw), hand kept still relative to the base"""
         goal = np.asarray(goal, float); path = path or s.drive_path(goal)
         if path is None: raise Miss("no way to drive there")
-        L = s.eef_local() if s.ctl.goal_pos is None else (np.array(s.ctl.goal_pos), np.array(s.ctl.goal_ori)); best = 9; still = 0
+        L = s.eef_local() if s.ctl.goal_pos is None else (np.array(s.ctl.goal_pos), np.array(s.ctl.goal_ori)); v_ = np.zeros(2); still = 0
         for i, g in enumerate(path):
             last = i == len(path) - 1
             for _ in range(400):
                 b = s.base(); e = g[:2] - b[:2]; ey = wrap(g[2] - b[2]); c, k = np.cos(b[2]), np.sin(b[2]); n = np.linalg.norm(e)
                 if n < (tol[0] if last else .05) and abs(ey) < (tol[1] if last else .1): break
-                v = np.array([c * e[0] + k * e[1], -k * e[0] + c * e[1]]) * 4; v = np.where(np.abs(v) > .03, v + .25 * np.sign(v), v); v = v / max(1, np.abs(v).max())   # the wheels stick below 0.25
+                v = np.array([c * e[0] + k * e[1], -k * e[0] + c * e[1]]) * 4; v = np.where(np.abs(v) > .03, v + .25 * np.sign(v), v); v = v / max(1, np.abs(v).max() / (.6 if s.held else 1))   # the wheels stick below 0.25
+                v_ = v = v_ + np.clip(v - v_, -.15, .15) if s.held else v          # no jerks with a load
                 w = np.clip(ey * 4 + .06 * np.sign(ey), -1, 1)
                 s.step(None, (*v, w), torso=0 if lift is None else np.clip((lift - s.lift_h()) * 20, -1, 1))
                 nb = s.base(); still = still + 1 if np.linalg.norm(nb[:2] - b[:2]) < .002 and abs(wrap(nb[2] - b[2])) < .003 else 0
+                if still > 12 and last and n < .045 and abs(ey) < .07: break
                 if still > 12: s.note(stuck="base", at=nb.round(3).tolist(), goal=g.round(3).tolist(), touch=s.touching()); raise Miss("base stuck")
         for _ in range(2): s.step(None)
     def torso(s, h):

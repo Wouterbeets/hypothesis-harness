@@ -36,6 +36,7 @@ class Mind(Works):
     def settle(s):
         """the plan is finished: wait a little for the world to agree"""
         for _ in range(30): s.wait(1)
+        s.note(finished_but={n: [round(float(np.linalg.norm(s.eef()[0] - s.d.xpos[b])), 2), *s.d.xpos[b].round(2).tolist()] for n, b in s.env.obj_body_id.items()})
 def make(env, horizon, on_step, seed): b = Mind(env, horizon, on_step, seed); b.remember(); return b
 def act(b, name):
     if name not in TASKS: raise Miss("no plan for this task yet")
