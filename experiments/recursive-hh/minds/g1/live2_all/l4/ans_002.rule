@@ -1,0 +1,3 @@
+onto rest
+# faster and slower forward both lost. Falls follow pressure on the right (cop_y<0, load_r): lean the walk left only, x untouched
+g.vel_y += 0 * height + 0.4

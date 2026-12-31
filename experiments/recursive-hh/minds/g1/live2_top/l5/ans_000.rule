@@ -1,0 +1,4 @@
+# the known lone-top winner: small forward and left trim
+onto rest
+g.vel_x += 0 * height + 0.42
+g.vel_y += 0 * height + 0.2

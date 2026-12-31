@@ -131,7 +131,7 @@ static void g1_step(World *w, const float *a) {
     for (int n = 0; n < s->b.sub; n++) {
         due(&s->b); f[0] = f[1] = 0; if (s->left > 0) { f[0] = s->F[0]; f[1] = s->F[1]; s->left--; }
         mj_step(M, d); s->b.time += s->b.tick;
-        if (s->b.film && s->b.time >= s->b.frame) { s->b.trace(&s->b, s->b.film); s->b.frame += 0.02f; }
+        while (s->b.film && s->b.time >= s->b.frame) { s->b.trace(&s->b, s->b.film); s->b.frame += 0.02f; }
     }
     mj_kinematics(M, d); mj_comPos(M, d); mj_comVel(M, d); mj_subtreeVel(M, d);
     if (s->b.tour > 0) {                           /* a tour: every target reached is followed by another, for as long as it lasts */
@@ -167,7 +167,7 @@ static void g1_goal(Body *b, float dx, float dy, float yaw) {
     G1 *s = b->w.self; const double *c = s->d->subtree_com + 3, *R = s->d->xmat + 9 * s->pelvis; double w = atan2(R[3], R[0]);
     s->gx = c[0] + cos(w) * dx - sin(w) * dy; s->gy = c[1] + sin(w) * dx + cos(w) * dy; s->gyaw = w + yaw; g1_look(s);
 }
-static void g1_trace(Body *b, FILE *f) { G1 *s = b->w.self; fwrite(s->d->qpos, 8, M->nq, f); }
+static void g1_trace(Body *b, FILE *f) { G1 *s = b->w.self; fwrite(s->d->qpos, 8, M->nq, f); if (b->film2) { double z[4] = { s->gx, s->gy, b->reached, b->falls }; fwrite(z, 8, 4, b->film2); } }
 
 static void g1_model(void) {
     char err[500]; const char *p = getenv("HH_G1"); if (!p) p = "assets/g1_feet.xml";

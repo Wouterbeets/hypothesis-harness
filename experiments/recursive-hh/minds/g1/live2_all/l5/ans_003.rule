@@ -1,0 +1,4 @@
+onto rest
+# dropping the posture weights cost 8.6: the motors do listen to posture goals. Keep all weights,
+# ask for a 4 cm lower body against shoves and the broken joints
+g.height += 0 * height + -0.4

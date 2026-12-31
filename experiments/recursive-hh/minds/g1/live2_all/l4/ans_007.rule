@@ -1,0 +1,4 @@
+onto rest
+# a left turn was ruinous (-5.3), so the turn axis matters most on this body: try a faint right turn instead
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + -0.12

@@ -1,0 +1,5 @@
+onto rest
+# forward piece alone: keep the speed-up to 0.7 units; sideways untouched; a bit slower where a robot succeeds rarely
+g.vel_x += 0 * height + 0.8 if goal_x > 0.7
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+g.vel_x += 0 * height + -0.3 if pace < 1.5

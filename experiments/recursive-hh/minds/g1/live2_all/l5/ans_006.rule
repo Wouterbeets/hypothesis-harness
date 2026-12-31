@@ -1,0 +1,6 @@
+onto rest
+# big posture goals fall off a cliff (-6.4), small forward ones hinted +0.15: keep the small one.
+# new: left hip runs backwards, right knee is weak on every robot now: carry the weight 3 cm to the right
+g.com_x += 0 * height + 0.3
+g.lean_x += 0 * height + 0.2
+g.com_y += 0 * height + -0.3

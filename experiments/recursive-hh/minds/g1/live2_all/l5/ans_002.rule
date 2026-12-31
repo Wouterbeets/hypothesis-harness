@@ -1,0 +1,7 @@
+onto rest
+# speed bias either way does not win. A fast walker cannot keep com over the feet or lean at zero:
+# stop asking for it, keep height and the way to the target
+w.com_x += 0 * height + -1
+w.com_y += 0 * height + -1
+w.lean_x += 0 * height + -0.7
+w.lean_y += 0 * height + -0.7

@@ -1,0 +1,8 @@
+onto rest
+# 003 again without the spin piece (which was terrible): gentler backwards, faster on long sideways trips
+g.vel_x += 0 * height + 0.8 if goal_x > 0.7
+g.vel_x += 0 * height + -0.4 if goal_x < -0.7
+g.vel_y += 0 * height + 0.6 if goal_y > 0.7
+g.vel_y += 0 * height + -0.6 if goal_y < -0.7
+g.vel_y += 0 * height + 0.3 if goal_y > 2.5
+g.vel_y += 0 * height + -0.3 if goal_y < -2.5

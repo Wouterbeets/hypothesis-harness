@@ -1,0 +1,6 @@
+onto rest
+# opposite of 004 (which lost 0.48): a damaged body with low pace gets a forward push, not a brake
+g.vel_x += 0 * height + 0.6 if pace < 1.5
+# a body doing well keeps the sideways push of 000 in effect only for far targets
+g.vel_y += 0 * height + 0.6 if goal_y > 3
+g.vel_y += 0 * height + -0.6 if goal_y < -3

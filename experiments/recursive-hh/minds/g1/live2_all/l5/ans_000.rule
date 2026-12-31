@@ -1,0 +1,4 @@
+onto rest
+# steady forward preference, the lone top mind's earlier winner
+g.vel_x += 0 * height + 0.42
+g.vel_y += 0 * height + 0.2

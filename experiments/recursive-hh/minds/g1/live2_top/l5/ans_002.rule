@@ -1,0 +1,4 @@
+# speed trims lost both ways, so leave speed alone and ask for posture: lower and leaning a little into the walk
+onto rest
+g.height += 0 * height + -0.5
+g.lean_x += 0 * height + 0.4

@@ -1,0 +1,8 @@
+onto rest
+# 003 (+0.6, best so far) plus a new piece: ask the walker to turn against unwanted spin, which is 2.8x larger before falls
+g.vel_x += 0 * height + 0.8 if goal_x > 0.7
+g.vel_x += 0 * height + -0.8 if goal_x < -0.7
+g.vel_y += 0 * height + 0.6 if goal_y > 0.7
+g.vel_y += 0 * height + -0.6 if goal_y < -0.7
+w.spin_z += 0 * height + 1
+g.spin_z += -0.4 * spin_z + 0

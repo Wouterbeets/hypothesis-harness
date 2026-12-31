@@ -11,12 +11,12 @@
 #include <stdatomic.h>
 #include <sys/stat.h>
 typedef struct { int l; char path[300]; int only; int undo; } Swap;                /* level, reflex file; only: just that robot (a live bet), undo: back to the reflex before */
-typedef struct { Stack s; int id; int seen, trial[12]; double wall0; pthread_t th; long ticks[12]; } Bot;
+typedef struct { Stack s; int id; int seen, trial[12]; double wall0; pthread_t th; long ticks[12]; float *was[12]; double t0[12]; long f0[12]; } Bot;
 static struct {
     int R, L, minds, stop, nshadow, hurt_on; float minutes, speed, tour, push, hurtat, asecs, tick[12]; int alives; uint64_t seed; char box[300]; double wall0;
     Bot *bot; Stack *sh; Swap swap[1024]; atomic_int nswap; pthread_mutex_t mu; FILE *log;
     int asked[12], open_[12], woke[12], kind[12][3]; char hist[12][6000]; char inc[12][300]; float *base; int based;
-    long won[12], lost[12];
+    long won[12], lost[12]; double *sum[12]; long cnt[12][2];     /* evidence per level: what my channels said before a fall, and before no fall */
 } T;
 static double tour_now(void) { return (omp_get_wtime() - T.wall0); }
 static void tour_say(const char *lvl, const char *what, const char *more) {       /* the log: minute, level, event, detail */
@@ -36,6 +36,27 @@ static void tour_apply(Bot *o) {
         q->first = k; q->c.proof = 1e9f;
     }
 }
+/* every level keeps its own statistics at its own pace: which of my channels, read at the start of a tick, came before a fall? */
+static float tour_far(int l) { return fmaxf(1, T.tick[l]); }
+static void tour_watch(Bot *o) {
+    Body *b = o->s.b;
+    for (int l = 0; l < T.L; l++) {
+        Level *q = &o->s.lv[l]; int nx = q->below->nx; if (o->was[l] && b->time - o->t0[l] < tour_far(l)) continue;
+        if (!o->was[l]) o->was[l] = calloc(nx, 4);
+        else { int fell = b->falls > o->f0[l]; pthread_mutex_lock(&T.mu); T.cnt[l][fell]++; double *z = T.sum[l]; for (int i = 0; i < nx; i++) { double x = o->was[l][i]; z[4 * i + 2 * fell] += x; z[4 * i + 2 * fell + 1] += x * x; } pthread_mutex_unlock(&T.mu); }
+        memcpy(o->was[l], q->x, 4 * nx); o->t0[l] = b->time; o->f0[l] = b->falls;
+    }
+}
+static void tour_evidence(int l, const Level *q, FILE *f) {
+    long n0 = T.cnt[l][0], n1 = T.cnt[l][1]; if (n0 < 10 || n1 < 10) return; int nx = q->below->nx; char used[2048] = { 0 };
+    fprintf(f, "\n## What I have seen from my own channels, all robots so far\nI looked every %.0f s. A fall followed within that time %ld times, no fall %ld times (%.0f%%). Channels that differed most beforehand:\nchannel  mean before a fall  mean before no fall  difference in standard errors\n", tour_far(l), n1, n0, 100.0 * n1 / (n0 + n1));
+    for (int k = 0; k < 14; k++) {
+        int m = -1; double best = 2.5, bz = 0;
+        for (int i = 0; i < nx && i < 2048; i++) { if (used[i]) continue; double *z = T.sum[l] + 4 * i, a = z[0] / n0, b = z[2] / n1, va = z[1] / n0 - a * a, vb = z[3] / n1 - b * b, t = (b - a) / sqrt(va / n0 + vb / n1 + 1e-9); if (fabs(t) > best) best = fabs(t), bz = t, m = i; }
+        if (m < 0) break; used[m] = 1; double *z = T.sum[l] + 4 * m; fprintf(f, "%s  %.2f  %.2f  %+.1f\n", q->below->xname[m], z[2] / n1, z[0] / n0, bz);
+    }
+    int d = 0; for (int i = 0; i < nx && i < 2048; i++) { double *z = T.sum[l] + 4 * i, a = z[1] / n0, b = z[3] / n1; if (a > 0.05 && b > 1.3 * a && d++ < 12) fprintf(f, "%s%s %.1fx", d == 1 ? "Channels that were larger in either direction before a fall (mean square, fall over no fall): " : ", ", q->below->xname[i], b / a); } if (d) fprintf(f, "\n");
+}
 static void tour_letter(Bot *o, Level *q, const char *why) {
     int l = q->depth; Level *to = q; if (T.minds == 1) { l = T.L - 1; to = &o->s.lv[l]; }
     pthread_mutex_lock(&T.mu); if (!strstr(why, "nothing broke")) T.woke[q->depth]++, T.kind[q->depth][strstr(why, "wrong") ? 0 : strstr(why, "reach") ? 1 : 2]++;
@@ -45,6 +66,7 @@ static void tour_letter(Bot *o, Level *q, const char *why) {
             if (to != q) snprintf(to->wake_why, sizeof to->wake_why, "%s", why);
             if (to != q) fprintf(f, "(blamed: level %s. You are the only mind of this robot, at the top.)\n", q->name);
             level_letter(to, T.tick[l], f); long re = 0, fa = 0; double t = 0; for (int i = 0; i < T.R; i++) { Body *b = T.bot[i].s.b; re += b->reached; fa += b->falls; t += b->time / 60; }
+            tour_evidence(l, to, f);
             fprintf(f, "\n## How the robots are doing\nminute %.1f, robot %d of %d. All robots so far: %.2f targets and %.2f falls per minute. This robot: %ld targets, %ld falls.\n", o->s.b->time / 60, o->id, T.R, re / t, fa / t, o->s.b->reached, o->s.b->falls);
             int d = 0; Level *z = &o->s.lv[0]; for (int j = 0; j < z->below->na; j++) { float of, h = level_wire(z, j, &of); if (h != 1 || of) fprintf(f, "%s %s*%.2f%+.2f", d++ ? "" : "The bottom level has noticed that some actions arrive changed:", z->below->aname[j], h, of); } if (d) fprintf(f, "\n");
             fprintf(f, "\n## Who drives at each level now\n"); for (int i = T.L - 1; i >= 0; i--) fprintf(f, "%s (tick %.2f s): %s\n", o->s.lv[i].name, T.tick[i], o->s.lv[i].r[o->s.lv[i].first]->name);
@@ -56,7 +78,7 @@ static void tour_letter(Bot *o, Level *q, const char *why) {
     pthread_mutex_unlock(&T.mu);
 }
 static void tour_hook(Body *b) {
-    Bot *o = b->hookarg; tour_apply(o);
+    Bot *o = b->hookarg; tour_apply(o); if (T.minds) tour_watch(o);
     for (int l = 0; l < T.L; l++) if (o->s.lv[l].wake_flag) { o->s.lv[l].wake_flag = 0; tour_letter(o, &o->s.lv[l], o->s.lv[l].wake_why); }
     for (int l = 0; l < T.L; l++) if (T.tick[l] > 4 && o->s.lv[l].ticks != o->ticks[l]) { o->ticks[l] = o->s.lv[l].ticks; if (!T.open_[T.minds == 1 ? T.L - 1 : l] && T.minds && (T.minds == 2 || l == T.L - 1)) tour_letter(o, &o->s.lv[l], "nothing broke, a tick of mine is over: a slow level may place a new bet"); }
     if (T.speed > 0) { double ahead = b->time / T.speed - (tour_now()); if (ahead > 0.02) { struct timespec z = { (time_t)ahead, (long)((ahead - (time_t)ahead) * 1e9) }; nanosleep(&z, NULL); } }
@@ -129,6 +151,8 @@ static void tour(const char *ladder, int depth, char **over, int nover, int c, c
     }
     T.L = T.bot[0].s.n; snprintf(p, sizeof p, "mkdir -p %s", T.box); if (system(p)) return; snprintf(p, sizeof p, "%s/log.tsv", T.box); T.log = fopen(p, "w"); if (!T.log) { perror(p); return; }
     for (int l = 0; l < T.L; l++) { T.tick[l] = T.bot[0].s.tick[l]; Level *q = &T.bot[0].s.lv[l]; snprintf(p, sizeof p, "mkdir -p %s/%s", T.box, q->name); if (system(p)) return; if (q->r[q->first]->mind) snprintf(T.inc[l], 300, "%s/%s.mind", q->dir, q->r[q->first]->name); }
+    for (int l = 0; l < T.L; l++) T.sum[l] = calloc(4 * T.bot[0].s.lv[l].below->nx, sizeof(double));
+    const char *tr = opt(c, v, "trace", NULL); if (tr) { T.bot[0].s.b->film = fopen(tr, "wb"); snprintf(p, sizeof p, "%s.aux", tr); T.bot[0].s.b->film2 = fopen(p, "wb"); }   /* robot 0 on film */
     T.wall0 = omp_get_wtime();
     for (int i = 0; i < T.R; i++) { Bot *o = &T.bot[i]; o->id = i; for (int l = 0; l < 12; l++) o->trial[l] = -1; o->s.b->hook = NULL; tour_start(&o->s, T.seed * 104729 + i, T.hurtat); o->s.b->hook = tour_hook; o->s.b->hookarg = o; pthread_create(&o->th, NULL, tour_bot, o); }
     pthread_t mail; if (T.minds) pthread_create(&mail, NULL, tour_mailman, NULL);
@@ -140,6 +164,7 @@ static void tour(const char *ladder, int depth, char **over, int nover, int c, c
     }
     for (int i = 0; i < T.R; i++) pthread_join(T.bot[i].th, NULL);
     snprintf(p, sizeof p, "%s/robots.tsv", T.box); FILE *g = fopen(p, "w"); for (int i = 0; g && i < T.R; i++) { Body *b = T.bot[i].s.b; fprintf(g, "%d\t%.4f\t%.4f\n", i, b->reached * 60 / b->time, b->falls * 60 / b->time); } if (g) fclose(g);
+    if (tr) { fclose(T.bot[0].s.b->film); fclose(T.bot[0].s.b->film2); T.bot[0].s.b->film = T.bot[0].s.b->film2 = NULL; }
     T.stop = 1; snprintf(p, sizeof p, "touch %s/stop", T.box); if (system(p)) return;
     snprintf(p, sizeof p, "%s/final.txt", T.box); f = fopen(p, "w"); for (int l = 0; f && l < T.L; l++) fprintf(f, "%s %s %s\n", T.bot[0].s.lv[l].name, T.won[l] ? strrchr(T.inc[l], '/') + 1 : "-", T.won[l] ? T.inc[l] : "-"); if (f) fclose(f);
     if (T.minds) pthread_join(mail, NULL);

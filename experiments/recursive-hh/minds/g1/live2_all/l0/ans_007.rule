@@ -1,0 +1,10 @@
+# idea: earn more targets instead of saving falls: tip the trunk toward a target that is far ahead or behind
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+waist_pitch += 0 * height + 0.2 if goal_x > 1.5
+waist_pitch += 0 * height + -0.15 if goal_x < -1.5

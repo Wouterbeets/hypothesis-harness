@@ -1,0 +1,4 @@
+# side shifts lost both ways. Mass ahead of the feet was free at 0.3: take a big step there, with the slight crouch
+onto rest
+g.height += 0 * height + -0.2
+g.com_x += 0 * height + 0.9

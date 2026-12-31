@@ -1,0 +1,3 @@
+# where the mass sits hardly matters (0.3 to 0.9 all flat). Height wants to be a bit lower: stop caring about height, let the knees give
+onto rest
+w.height += 0 * height + -1

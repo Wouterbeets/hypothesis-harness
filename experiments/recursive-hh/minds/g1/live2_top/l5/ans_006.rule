@@ -1,0 +1,4 @@
+# caring about spin cost 6: the motors take extra cares badly. So care about LESS: free the centre of mass while walking, keep height and lean
+onto rest
+w.com_x += 0 * height + -1
+w.com_y += 0 * height + -1

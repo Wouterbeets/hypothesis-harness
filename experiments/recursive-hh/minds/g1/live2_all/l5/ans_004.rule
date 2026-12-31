@@ -1,0 +1,5 @@
+onto rest
+# height target does nothing; com and lean are what the motors listen to.
+# most targets lie ahead: carry the weight a little forward (3 cm), trunk 2 degrees forward
+g.com_x += 0 * height + 0.3
+g.lean_x += 0 * height + 0.2

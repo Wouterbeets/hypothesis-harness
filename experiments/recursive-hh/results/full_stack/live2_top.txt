@@ -1,0 +1,7 @@
+top: 6.51 targets and 2.69 falls a minute, over 480 robot minutes
+l5: blamed 83 times (V wrong 25, out of reach 58, fell short 0), letters 25, rewrites won 0, lost 25, driving: rest
+l4: blamed 22 times (V wrong 12, out of reach 10, fell short 0), letters 0, rewrites won 0, lost 0, driving: rest
+l3: blamed 457 times (V wrong 0, out of reach 457, fell short 0), letters 0, rewrites won 0, lost 0, driving: rest
+l2: blamed 305 times (V wrong 0, out of reach 305, fell short 0), letters 0, rewrites won 0, lost 0, driving: l2_003
+l1: blamed 82 times (V wrong 82, out of reach 0, fell short 0), letters 0, rewrites won 0, lost 0, driving: n2
+l0: blamed 92 times (V wrong 0, out of reach 0, fell short 92), letters 0, rewrites won 0, lost 0, driving: l0_019

@@ -1,0 +1,6 @@
+onto rest
+# 003 with brisker backwards (007 showed gentler backwards plus faster sideways hurts) and milder sideways
+g.vel_x += 0 * height + 0.8 if goal_x > 0.7
+g.vel_x += 0 * height + -1.1 if goal_x < -0.7
+g.vel_y += 0 * height + 0.4 if goal_y > 0.7
+g.vel_y += 0 * height + -0.4 if goal_y < -0.7

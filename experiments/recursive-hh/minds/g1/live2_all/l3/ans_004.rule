@@ -1,0 +1,5 @@
+onto rest
+# only when this body has been doing badly: cancel most of the forward hurry l2 adds
+g.vel_x += 0 * height + -0.7 if pace < 1
+# and while it does well, hurry
+g.vel_x += 0 * height + 0.3 if pace > 2.5

@@ -1,0 +1,3 @@
+# leaning back by 0.25 lost 1.06; if that is a slope and not a peak, a small forward lean alone wins
+onto rest
+g.lean_x += 0 * height + 0.2

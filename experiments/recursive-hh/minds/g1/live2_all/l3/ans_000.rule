@@ -1,0 +1,4 @@
+onto rest
+# far sideways targets: walk sideways faster, l1 caps it at 0.9 of 1.7
+g.vel_y += 0 * height + 0.6 if goal_y > 3
+g.vel_y += 0 * height + -0.6 if goal_y < -3

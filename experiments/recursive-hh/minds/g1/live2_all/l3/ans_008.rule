@@ -1,0 +1,3 @@
+onto rest
+# mirror of 007, which lost 0.88: wish a bit to the left while pace shows damage
+g.vel_y += 0 * height + 0.4 if pace < 2

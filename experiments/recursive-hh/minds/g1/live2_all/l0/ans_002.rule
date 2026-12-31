@@ -1,0 +1,9 @@
+# idea: ankles as they won; the trunk also counters yaw spin, which is 5.7x larger before falls
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+waist_yaw += -0.2 * spin_z + 0

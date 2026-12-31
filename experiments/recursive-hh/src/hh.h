@@ -62,7 +62,7 @@ typedef struct Body {
     float pat, pjx, pjy;                          /* a push waiting for its moment (pat <= 0: none), so its timing does not depend on who is watching */
     float rain, rat, rmin, rspan; Rng rrng;       /* a rain of random pushes up to `rain` N s, every rmin..rmin+rspan seconds */
     float hurt[16], hurtat;                       /* damage: from hurtat on, action i is worth (1 + hurt[i]) of what was asked; -2 reverses it */
-    FILE *film; float frame;                      /* poses, 50 a second, for tools/film.py */
+    FILE *film, *film2; float frame;                      /* poses, 50 a second, for tools/film.py */
     float tour, pace; long reached, falls; Rng trng; /* tour > 0: one target after another, about that many metres apart */
     void (*revive)(struct Body *);
     void (*hook)(struct Body *); void *hookarg;   /* called after every command: pacing, mail, and new reflexes on a running ladder */

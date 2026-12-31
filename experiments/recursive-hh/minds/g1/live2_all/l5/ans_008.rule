@@ -1,0 +1,5 @@
+onto rest
+# weight sideways loses both ways: centred is right. Speed was only tried on healthy joints, where less was neutral.
+# with a backwards hip and a weak knee, less speed should save more falls than it costs targets
+g.vel_x += 0 * height + -0.4
+g.com_x += 0 * height + 0.2

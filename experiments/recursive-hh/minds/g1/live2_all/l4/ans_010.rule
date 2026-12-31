@@ -1,0 +1,4 @@
+onto rest
+# +0.54 then +0.62, both just short of the bar: one more step the same way, mostly left
+g.vel_x += 0 * height + -0.4
+g.vel_y += 0 * height + 0.5

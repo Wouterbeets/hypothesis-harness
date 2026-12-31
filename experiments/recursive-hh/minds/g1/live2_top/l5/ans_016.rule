@@ -1,0 +1,5 @@
+# not caring about height gave +0.21. Go on: care only half about lean as well, so the legs answer to the walk first
+onto rest
+w.height += 0 * height + -1
+w.lean_x += 0 * height + -0.5
+w.lean_y += 0 * height + -0.5

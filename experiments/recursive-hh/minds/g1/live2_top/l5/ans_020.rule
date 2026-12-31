@@ -1,0 +1,4 @@
+# asking a slower pace lost a little: ask for a higher one, together with the best so far (height freed)
+onto rest
+w.height += 0 * height + -1
+g.pace += 0 * height + 2.5

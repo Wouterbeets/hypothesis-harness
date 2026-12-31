@@ -1,0 +1,4 @@
+onto rest
+# spin_z is what differs most before falls (1.4x): ask the walker to turn against a lasting spin
+w.spin_z += 0 * height + 1
+g.spin_z += -0.6 * spin_z + 0

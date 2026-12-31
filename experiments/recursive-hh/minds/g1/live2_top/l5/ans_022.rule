@@ -1,0 +1,5 @@
+# mass behind lost 1. Stack the only three changes that did not lose: lower, softer height care, mass slightly ahead
+onto rest
+w.height += 0 * height + -0.6
+g.height += 0 * height + -0.25
+g.com_x += 0 * height + 0.35

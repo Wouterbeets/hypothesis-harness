@@ -1,0 +1,4 @@
+onto rest
+# 008 scored +0.44 (left good, right bad): hold it whatever the pace, plus a bit of forward
+g.vel_y += 0 * height + 0.4
+g.vel_x += 0 * height + 0.25
