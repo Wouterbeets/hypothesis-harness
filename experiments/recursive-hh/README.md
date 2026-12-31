@@ -153,6 +153,11 @@ with live choice by V at the five upper levels the robot never touched the ball,
 Six minds that share notes, words and rules against six that see only their own level, learning golf from the same start for 25 minutes. Final rules on 32 fresh lives:
 4.29 against 4.11 points a minute (0.18 +- 0.23), one run each. The talking group stopped its empty batteries (0 against 166); the silent group sank slightly more holes and never learned to charge.
 
+### Silent minds with prices (`tour -isolated 1 -prices 1`, `ladders/golf_prices.cfg`, `minds/g1/golf_prices_test`)
+Every level judged at its own parent's prices, the 80 ms level keeps a library of skills. Two runs per group, final rules on 32 fresh lives:
+talking 4.29 and 2.57, silent 4.11 and 2.73, silent with prices 3.01 and 1.76. Runs of one group differ by 1.3 to 1.7, so this shows no gain from prices, not a proven loss.
+None of the 48 answers that set prices was kept. A hand-written price list on run 1's skills gives 3.67 against 3.01 (+0.66 +- 0.21) and 0 empty batteries against 61, so a good list existed and the auditions did not find it.
+
 ### Golf in a gentler wind (0.05 N, from minute 5 of 45; `minds/g1/golfwind_*`)
 Final rules on 16 fresh lives, in the wind: no LLMs 1.94, one at the top 1.89 (-0.05 +- 0.21), at every level 2.64 (+0.71 +- 0.29).
 Without wind the same rules make 7.77, 7.58 and 6.91 (-0.86 +- 0.27), so the adaptation is real but small, and it costs in calm weather.

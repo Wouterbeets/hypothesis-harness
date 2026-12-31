@@ -8,8 +8,10 @@
 2. **"Go and charge now" was not a fitness function.** It was a mode switch: a number the minds agreed on by leaving each other notes. It was also worth little: about +0.5 points a minute, and nothing measurable once the slow turn was there.
 3. **What helped most did travel through V**, the goal a parent hands down: a slow turn towards the hole, worth about +4. But the child obeyed it as a command. It did not use it to choose between reflexes.
 4. **Your isolated version works in a small prototype.** The parent sends only prices, the child picks its own skill, no words. It scored 7.81 against 7.50 for the current stack on the same new lives (+0.31 ± 0.23, so equal). Its skills were cut from the current stack, so it had not yet learned golf by itself.
-5. **Minds that never talk learned golf as well as minds that do:** 4.11 against 4.29 points a minute, a difference within the noise. But only the talking group learned to charge.
-6. **My proposal: make isolation the design.** Only a fitness function goes down, only results come up. That deletes the notes, the words, the shared rule files and the direct bets on a driver.
+5. **Minds that never talk learned golf as well as minds that do.** Two runs each: 3.42 against 3.43 points a minute. So the talking can go.
+6. **New: silent minds with prices did not do better.** Two runs: 3.01 and 1.76, on average 2.39. Runs of the same group differ by more than a point, so this is "no gain seen", not "proven worse".
+7. **The prices work, but the minds could not find them.** They tried 48 answers with prices and not one was kept. When I put my own hand-written price list on top of the skills they had invented, the score rose from 3.01 to 3.67 (+0.66 ± 0.21) and empty batteries fell from 61 to 0.
+8. **My proposal:** keep the levels isolated, keep prices as the only thing that goes down, but fix how a price list is tested before making this the main design (section 10).
 
 ## 1. The story of "go and charge now"
 
@@ -203,8 +205,8 @@ The last row shows that the price really steers. Without a price for the battery
 This is Goodhart's law, and the "greedy V" problem from the 30 December review. A child that looks 8 seconds ahead needs a parent whose prices carry the longer view. That is exactly the job an upper level should have.
 
 **Open questions before a rewrite**
-- Can isolated minds *invent* the skills? For playing the ball, yes (section 9). For charging, not yet.
-- Can a mind write good prices? I needed four tries, with the logs in hand.
+- Can isolated minds *invent* the skills? Yes, for playing the ball and for charging (sections 9 and 10).
+- Can a mind write good prices? I needed four tries, with the logs in hand. The minds failed in 48 tries (section 10).
 - Trust did little here. The plan's version (accurate forecasts) and mine (unbiased forecasts) scored about the same in practice.
 
 ## 9. What the talking was worth
@@ -228,13 +230,57 @@ They got there differently:
 - **The talking minds solved the battery.** All five levels above the motors brought up charging in their first answer, without my hint. In the end the 80 ms mind did it alone and read nobody's words. Notes still carried useful facts, such as "push softer near the hole", but the minds also lost time to a clash: one used a word for a phase, another read the same word as a speed.
 - **The silent minds never solved it.** Five levels tried going to the pad, and every attempt lost its audition. They did play the ball at least as well, and only they won with a change at the motor level.
 
-**What this means for the design:** isolation costs nothing measurable here, but the silent minds had no fitness term for the battery, because V cannot mention it. That is the gap the prices in section 7 fill. The next test is silent minds *with* prices.
+**What this means for the design:** isolation costs nothing measurable here, but the silent minds had no fitness term for the battery, because V cannot mention it. That is the gap the prices in section 7 fill. Section 10 tests silent minds *with* prices.
 
 **Limits**
-- One run per group, so another pair could come out differently.
+- This table is one run per group. Section 10 has the repeat: both groups scored lower, and again the same as each other. In the repeat the silent group also ended with 0 empty batteries, so the idea that only talkers learn to charge did not hold up.
 - Both groups ended below the first golf run (about 8), which found the slow turn at minute 13.7. Here the talking group found it at minute 24.9 and the silent group not at all. One lucky idea matters more than talking.
 - The silent minds were not fully isolated: rewrites were still judged on the overall game score, not on the parent's prices.
 - One mind in the talking group accidentally glimpsed a silent mind's answer. Its rewrite after that lost.
+
+## 10. Silent minds with prices
+
+**The set-up.** Same start, same 25 minutes, six new LLM minds per run, nobody talks. Three things differ from the silent group of section 9:
+- each level is judged on what it earns **at its own parent's prices**, not on the game score
+- a parent can hand down prices for battery, holes and nearness to the ball
+- the 80 ms level keeps a **library of skills**, and picks among them by forecast
+
+I ran it twice, and repeated the other two groups once. Every final rule set then played the same 32 fresh lives of 10 minutes:
+
+| | Run 1 | Run 2 | Average | Empty batteries |
+|---|---|---|---|---|
+| Minds that talk | 4.29 | 2.57 | 3.43 | 0 and 0 |
+| Silent minds | 4.11 | 2.73 | 3.42 | 166 and 0 |
+| Silent minds with prices | 3.01 | 1.76 | 2.39 | 61 and 87 |
+
+Each number is known to about ± 0.15 on these lives. **The runs themselves differ far more:** the same group lands anywhere within 1.3 to 1.7 points. With two runs per group, the gap of 1.0 is roughly as large as chance would give. The safe reading is that prices brought no gain here.
+
+**What went well**
+- In run 1 the 80 ms mind built a library of six skills, and the robot used all of them. Some included their own trips to the pad.
+
+**What failed: the prices themselves**
+- 48 answers contained prices. None was kept, in either run. So every level above played with all prices at zero, and the "price" groups ended up without prices.
+- In run 2 the 80 ms mind replaced its only skill instead of adding new ones. With one skill there is nothing to choose, so prices could do nothing at all.
+
+**Was there a good price list to find?** Yes. I took the skills of run 1 and added my own list from section 8, without changing it:
+
+| Run 1's skills | Points | Empty batteries |
+|---|---|---|
+| With the minds' prices (all zero) | 3.01 | 61 |
+| With my price list | **3.67** (+0.66 ± 0.21) | **0** |
+
+**Why the minds missed it.** Two likely causes, not yet tested one by one:
+- *The test is too coarse.* A price list is judged on 12 to 96 lives of 90 seconds, with an error of 0.3 to 1.0. A gain of 0.66 rarely clears that. The best price answers scored between +0.4 and +0.7 and were still turned down.
+- *The payoff comes later than the test looks.* An empty battery mostly hurts after the 90 seconds are over.
+
+**What I would change next**
+- Test slow levels on longer lives, at least one full battery long.
+- Let a level start with a library of a few different skills, so a price has something to choose between.
+- Then repeat with at least four runs per group, because two are not enough.
+
+**Limits**
+- In run 1 with prices, the 0.64 s mind lost about 20 minutes to a hanging command of its own. That run could have ended higher.
+- My price list was written earlier with hand-cut skills, and I added this check after seeing the results.
 
 ## Appendix: the gentler wind run
 
