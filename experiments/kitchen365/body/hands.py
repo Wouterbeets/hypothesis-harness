@@ -116,9 +116,10 @@ class Hands(Body):
                 if facing is not None and abs(wrap(a - facing)) > 1.0: continue
                 for dy in yaws:
                     b = np.array([pt[0] - r * np.cos(a), pt[1] - r * np.sin(a), wrap(a + dy)])
-                    out.append((np.linalg.norm(b[:2] - cur[:2]) + .35 * abs(wrap(b[2] - cur[2])) + .5 * abs(r - .68) + .1 * abs(dy), b))
+                    out.append((np.linalg.norm(b[:2] - cur[:2]) + .35 * abs(wrap(b[2] - cur[2])) + .5 * abs(r - .68) + .3 * abs(dy), b))
         good = []
         for c, b in sorted(out, key=lambda x: x[0]):
+            if any(np.linalg.norm(b[:2] - x[:2]) < .04 and abs(wrap(b[2] - x[2])) < .1 for x, t in s.__dict__.setdefault('nogo', []) if s.t - t < 400): continue
             if s.nav_free(b): good.append(np.array([*b, h]))
             if len(good) >= maxn: break
         s.d2.qpos[:] = keep; return good
@@ -129,19 +130,21 @@ class Hands(Body):
         try: s.reach(p, R, q=s.q0.copy(), v=.05, budget=2, tol=.03)
         except Miss: s.go(s.eef()[0] + [0, 0, .06], v=.04, settle=2); s.go(p, R, v=.04, settle=4)
     # ---- pick
-    def pick(s, name, tries=4, prefer=(0, 0, -1), maxw=.074, here=True, lift=.10, filt=None, budget=14, body=None):
+    def pick(s, name, tries=4, prefer=(0, 0, -1), maxw=.074, here=True, lift=.10, filt=None, budget=14, body=None, then=None):
+        """then = (spots, options of place): only take it in a way that also lets it be set down there, if such a way is found"""
         body = s.obj(name) if body is None else body; bad = []
         for k in range(tries):
-            try: return s._pick(name, body, bad, prefer, maxw, here, lift, filt, budget)
+            try: return s._pick(name, body, bad, prefer, maxw, here, lift, filt, budget, then)
             except Miss as e:
                 s.snap("pick_" + str(e)[:10].replace(' ', '_')); s.note(miss=f"pick {name}", why=str(e), k=k); s.detach(); s.grip = -1.0
                 if s.eef()[0][2] < s.d.xpos[body][2] + .15:
                     p, R = s.eef(); s.go(p - R[:, 2] * .08, v=.03, settle=2)
                 if k == tries - 1: raise
-    def _pick(s, name, body, bad, prefer, maxw, here, lift, filt, budget):
+    def _pick(s, name, body, bad, prefer, maxw, here, lift, filt, budget, then=None):
         t0 = time.time(); p0 = s.d.xpos[body].copy(); cur = s.base4(); best = None
-        st = ([cur] if here else []) + s.stands(p0); tested = 0; s.no = {}; mine = lambda a, b: s.root[s.m.geom_bodyid[b]] == s.root[body]
-        for b in st:
+        st = ([cur] if here else []) + s.stands(p0); tested = 0; s.no = {}; mine = lambda a, b: s.root[s.m.geom_bodyid[b]] == s.root[body]; plan_b = there = None; nthen = 0
+        if then: budget *= 2
+        for b in st + [np.array([*x[:3], h]) for h in (.18, .32) for x in st[:7]]:            # if nothing works at the usual height, try from higher up
             f = np.array([np.cos(b[2]), np.sin(b[2])]); n = m = 0
             G = sorted(((sc + 1.0 * sum(np.linalg.norm(p - x) < .025 and R[:, 2] @ Z > .8 for x, Z in bad), p, R, w) for sc, p, R, w in s.grasps(body, prefer=prefer, toward=f, maxw=maxw)), key=lambda x: x[0]); G = s.mixed(G)
             s.sync(); s.put_base(b)
@@ -153,10 +156,18 @@ class Hands(Body):
                 if m > 500: break
                 if not s.hand_free(p, R, mine, tag=s.no) or not s.hand_free(p - R[:, 2] * .09, R, tag=s.no) or not s.hand_free(p - R[:, 2] * .045, R, mine, tag=s.no): continue
                 n += 1; ok = s.grasp_ok(body, p, R)
-                if ok: best = (b, p, R, ok, w, sc); break
+                if ok:
+                    best = (b, p, R, ok, w, sc)
+                    if not then: break
+                    plan_b = plan_b or best; nthen += 1; s.attach(body, (p, R)); there = there or s.stands(np.mean([x[:3] for x in then[0]], 0), facing=then[1].get("facing"), q=s.q0)
+                    fit = s._fit(then[0], [b] + there[:6], n=6, budget=3, **then[1]); s.detach(); s.sync(); s.put_base(b)
+                    if fit[0]: break
+                    best = None
+                    if time.time() - t0 > budget: break
                 if n > 50: break
             tested += n
             if best or time.time() - t0 > budget: break
+        if not best and plan_b: best = plan_b; s.note(then=f"none of {nthen} grasps fits the place", why=sorted(fit[1].items(), key=lambda x: -x[1])[:3])
         if not best: raise Miss(f"no grasp of {name} ({tested} tested from {len(st)} places) {sorted(s.no.items(), key=lambda x: -x[1])[:5]}")
         b, p, R, (q, qp), w, sc = best; z = R[:, 2]; s.note(pick=name, w=round(w, 3), down=round(-z[2], 2), move=round(float(np.linalg.norm(b[:2] - cur[:2])), 2), plan_s=round(time.time() - t0, 1))
         if s.goto(b):
@@ -183,24 +194,23 @@ class Hands(Body):
                 s.note(miss="place", why=str(e), k=k)
                 if not s.held or not s.touch(s.held["body"]) or k == tries - 1: raise
                 here = False
-    def _place(s, spots, R0, yaws, gap, away, budget, here, facing, over, ignore, drop, dist, let):
-        t0 = time.time(); h = s.held
-        if not h: raise Miss("hand is empty")
-        body = h["body"]; P, _ = s.cloud(body); R0 = s.upright(body) if R0 is None else R0; cur = s.base4(); spots = [np.asarray(x, float) for x in spots]
-        c = np.mean(spots, 0); st = ([cur] if here else []) + s.stands(c, facing=facing, q=s.q0, dist=dist); best = None
-        # refresh how the thing sits in the hand
-        p, R = s.eef(); X, Q = s.pose(body); h["p"], h["R"] = R.T @ (X - p), R.T @ Q; ntest = 0; why = {}
+    def _fit(s, spots, st, n=24, budget=14, R0=None, yaws=16, gap=.012, over=.10, ignore=None, drop=False, **_):
+        """scratch search: from which place, with which arm pose, can the held thing go to one of the spots? spots may carry a rim height as 4th number"""
+        h = s.held; body = h["body"]; P, _ = s.cloud(body); R0 = s.upright(body) if R0 is None else R0; best = None; ntest = 0; why = {}; t0 = time.time(); cur = s.base4(); Q = s.pose(body)[1]
         for b in st:
             s.sync(); s.put_base(b); o = s.d2.site_xpos[s.org].copy(); C = []
             for sp in spots:
                 for a in np.arange(yaws) * 2 * np.pi / yaws:
-                    Rt = rz(a) @ R0; low = (P @ Rt.T)[:, 2].min(); mid = (P @ Rt.T); mid = (mid.max(0) + mid.min(0)) / 2
-                    for gp in ((gap,) if not drop else (gap, .03, .06, .10)):
-                        X = np.array([sp[0] - mid[0], sp[1] - mid[1], sp[2] - low + gp]) if not drop else np.array([sp[0], sp[1], sp[2] - low + gp])
+                    Rt = rz(a) @ R0; low = (P @ Rt.T)[:, 2].min(); mid = (P @ Rt.T); mid = (mid.max(0) + mid.min(0)) / 2; rim = sp[3] - sp[2] if len(sp) > 3 else 0
+                    for gp in (gap,) if not drop else ((gap, .03, .06, .10) if drop is True else (gap, .04, .08, .12, .16)) + ((rim + .015,) if rim > .10 else ()):
+                        X = np.array([sp[0] - mid[0], sp[1] - mid[1], sp[2] - low + gp]) if drop is not True else np.array([sp[0], sp[1], sp[2] - low + gp])
                         E = Rt @ h["R"].T; e = X - E @ h["p"]; r = np.linalg.norm(e - o)
-                        if r < .86: C.append((np.linalg.norm(log(E.T @ (rz(wrap(b[2] - cur[2])) @ R))) * .3 + abs(r - .55) + 6 * gp, e, E))
-            for sc, e, E in sorted(C, key=lambda x: x[0])[:24 if not drop else 50]:
-                ntest += 1; q = s.ik(e, E)
+                        if r < .86: C.append((np.linalg.norm(log(E.T @ (rz(wrap(b[2] - cur[2])) @ Q @ h["R"].T))) * .3 + abs(r - .55) + 6 * gp, e, E))
+            k = 0
+            for sc, e, E in sorted(C, key=lambda x: x[0])[:n * 12]:
+                if k >= n: break
+                if not s.hand_free(e, E, ignore, .06, .004, why): continue
+                k += 1; ntest += 1; q = s.ik(e, E)
                 if q is None: why["ik"] = why.get("ik", 0) + 1; continue
                 H = s.hits(q, ignore, pen=.004)
                 if H:
@@ -212,6 +222,15 @@ class Hands(Body):
                 if up is None: why["above"] = why.get("above", 0) + 1; continue
                 best = (b, e, E, q, up); break
             if best or time.time() - t0 > budget: break
+        return best, why, ntest
+    def _place(s, spots, R0, yaws, gap, away, budget, here, facing, over, ignore, drop, dist, let):
+        t0 = time.time(); h = s.held
+        if not h: raise Miss("hand is empty")
+        body = h["body"]; P, _ = s.cloud(body); R0 = s.upright(body) if R0 is None else R0; cur = s.base4(); spots = [np.asarray(x, float) for x in spots]
+        c = np.mean([x[:3] for x in spots], 0); st = ([cur] if here else []) + s.stands(c, facing=facing, q=s.q0, dist=dist)
+        p, R = s.eef(); X, Q = s.pose(body); h["p"], h["R"] = R.T @ (X - p), R.T @ Q             # refresh how the thing sits in the hand
+        best, why, ntest = s._fit(spots, st, 24 if not drop else 50, budget, R0, yaws, gap, over, ignore, drop)
+        if not best: best, why, n = s._fit(spots, [np.array([*x[:3], h_]) for h_ in (.18, .32) for x in st[:7]], 24, budget, R0, yaws, gap, over, ignore, drop); ntest += n
         if not best: raise Miss(f"no way to place ({ntest} tested from {len(st)} places) {sorted(why.items(), key=lambda x: -x[1])[:3]}")
         b, e, E, q, (pu, qu) = best; s.note(place=h.get("name"), move=round(float(np.linalg.norm(b[:2] - cur[:2])), 2), plan_s=round(time.time() - t0, 1))
         if s.goto(b):
@@ -255,6 +274,6 @@ class Hands(Body):
         c = s.obj(name) if isinstance(name, str) else name; p = s.d.xpos[c]; h = s.held and s.root[s.held["body"]]; o = []
         for dx, dy in off:
             z, _ = s.ray_down(p[0] + dx, p[1] + dy, s.top(c) + .25, lambda g: s.root[s.m.geom_bodyid[g]] == h)
-            if z is not None: o.append((p[0] + dx, p[1] + dy, z))
+            if z is not None: o.append((p[0] + dx, p[1] + dy, z, s.top(c)))
         return o
     def top(s, body): return s.points(body)[0][:, 2].max()

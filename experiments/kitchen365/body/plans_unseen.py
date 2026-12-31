@@ -6,7 +6,10 @@ from robocasa.models.fixtures import *
 # ---- small helpers, in the plans' own words
 def dist(b, x, y): return float(np.linalg.norm(b.bodypos(b.obj(x))[:2] - b.bodypos(b.obj(y))[:2]))
 def geoms(b, fx): n = set(fx.contact_geoms); return {g for g in range(b.m.ngeom) if b.m.geom(g).name in n}
-def mine(b): h = b.held and b.root[b.held["body"]]; return lambda g: h and b.root[b.m.geom_bodyid[g]] == h
+def mine(b):
+    """what to look through: the thing in the hand (or about to be) and what lies in it"""
+    x = b.held["body"] if b.held else getattr(b, "skip", None); h = set() if x is None else {b.root[y] for y in [x, *(b.held["load"] if b.held else b.load(x))]}
+    return lambda g: b.root[b.m.geom_bodyid[g]] in h
 def on(b, name, avoid=(), frac=.62, most=10):
     """spots on a plate, tray or board, away from what lies on it already"""
     c = b.obj(name); p = b.d.xpos[c]; r = b.env.objects[name].horizontal_radius * frac; A = [b.d.xpos[b.obj(a)][:2] for a in avoid]; o = []
@@ -15,7 +18,7 @@ def on(b, name, avoid=(), frac=.62, most=10):
             if np.hypot(x, y) > r: continue
             z, g = b.ray_down(p[0] + x, p[1] + y, b.top(c) + .25, mine(b))
             if z is None or b.root[b.m.geom_bodyid[g]] != b.root[c]: continue
-            o.append((np.hypot(x, y) - 2 * min([.15] + [np.linalg.norm(p[:2] + (x, y) - a) for a in A]), (p[0] + x, p[1] + y, z)))
+            o.append((np.hypot(x, y) - 2 * min([.15] + [np.linalg.norm(p[:2] + (x, y) - a) for a in A]), (p[0] + x, p[1] + y, z, b.top(c))))
     return [s for _, s in sorted(o, key=lambda t: t[0])][:most]
 def beside(b, name, fx=None, lo=.06, hi=.13, most=24, z=None):
     """free spots in a ring around a thing, on what it stands on"""
@@ -43,10 +46,10 @@ def first(b, *ways):
             b.note(way=i, why=str(e))
             if i == len(ways) - 1: raise
 def move(b, name, spots, tries=3, pick={}, **k):
-    """pick a thing and set it on spots (a function, looked up once it is in the hand); a lost thing is picked again"""
+    """pick a thing the way its goal asks for, and set it on one of the spots (a function, looked up again once it is in the hand); a lost thing is picked again"""
     for i in range(tries):
         try:
-            if not b.held: b.pick(name, **pick)
+            if not b.held: b.skip = b.obj(name); S = spots(); b.skip = None; b.pick(name, then=(S, k) if S else None, **pick)
             S = spots()
             if not S: raise Miss(f"no free spot for {name}")
             b.place(S, **k); return

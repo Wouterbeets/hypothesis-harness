@@ -165,14 +165,23 @@ class Body:
     def why(s, q=None, ignore=None):
         return sorted({(s.m.body(s.m.geom_bodyid[a]).name, s.m.geom(b).name or s.m.body(s.m.geom_bodyid[b]).name) for a, b, _ in s.hits(q, ignore)})
     # ---- carrying
-    def attach(s, body):
-        j = s.m.body_jntadr[body]; p, R = s.eef(); P, Q = s.d.xpos[body], s.d.xmat[body].reshape(3, 3)
-        s.held = dict(body=body, adr=s.m.jnt_qposadr[j], p=R.T @ (P - p), R=R.T @ Q)
+    def attach(s, body, grasp=None):
+        """from now on the scratch copy moves this body with the hand; what lies in or on it comes along. grasp: pretend it is held in this pose of the hand"""
+        j = s.m.body_jntadr[body]; p, R = grasp or s.eef(); P, Q = s.d.xpos[body], s.d.xmat[body].reshape(3, 3)
+        s.held = dict(body=body, adr=s.m.jnt_qposadr[j], p=R.T @ (P - p), R=R.T @ Q, load=s.load(body))
         g = s.geoms(body); s.m2.geom_contype[g] = 1; s.m2.geom_conaffinity[g] = 2; s.m2.geom_margin[g] = .004
+        for x in s.held["load"]: g = s.geoms(x); s.m2.geom_contype[g] = s.m2.geom_conaffinity[g] = 0
         # hand against its own load would always touch: both are "robot" now, so they never collide
+    def load(s, body):
+        """bodies lying in or on a thing"""
+        c = s.d.contact.geom[:s.d.ncon]; r = s.root[s.m.geom_bodyid]; o = []; x0 = s.d.xpos[body]; rad = max(s.m.geom_rbound[g] + np.linalg.norm(s.d.geom_xpos[g][:2] - x0[:2]) for g in s.geoms(body))
+        for b in s.env.obj_body_id.values():
+            if b != body and any({r[i], r[k]} == {s.root[b], s.root[body]} for i, k in c) and np.linalg.norm(s.d.xpos[b][:2] - x0[:2]) < rad and s.d.xpos[b][2] > min(s.d.geom_xpos[g][2] for g in s.geoms(body)) - .01: o.append(b)
+        return o
     def detach(s):
         if s.held:
-            g = s.geoms(s.held["body"]); s.m2.geom_contype[g] = 2; s.m2.geom_conaffinity[g] = 0; s.m2.geom_margin[g] = 0; s.held = None
+            for x in [s.held["body"], *s.held["load"]]: g = s.geoms(x); s.m2.geom_contype[g] = 2; s.m2.geom_conaffinity[g] = 0; s.m2.geom_margin[g] = 0
+            s.held = None
     def geoms(s, body): return np.where((s.root[s.m.geom_bodyid] == s.root[body]) & s.on)[0]
     def _carry(s):
         p, R = s.fk(); h = s.held; a = h["adr"]; s.d2.qpos[a:a + 3] = p + R @ h["p"]
@@ -239,16 +248,17 @@ class Body:
         if e > .05: raise Miss(f"arm stopped {e:.2f} m short, touching {s.touching()}, elbow off {np.abs(s.q() - qb).max():.2f}")
         return e
     # ---- driving
-    def nav_free(s, b, pen=.003):
+    def nav_free(s, b, pen=.003, ignore=None):
         s.put_base(b)
         if s.held: s._carry()
-        return s.free(pen=pen)
+        return s.free(None, ignore, pen)
     def drive_path(s, goal, res=.08, nyaw=16, budget=6.0):
         cur = s.base(); t0 = time.time(); s.sync(); Y = 2 * np.pi / nyaw
         if not s.nav_free(goal): return None
+        s.put_base(cur); s._carry() if s.held else None; touch = {(a, b) for a, b, _ in s.hits()}; near = lambda b: (lambda a, g: (a, g) in touch) if touch and np.linalg.norm(b[:2] - cur[:2]) < .25 else None   # what it already touches must not stop it from leaving
         def straight(a, b):
             n = int(np.ceil(max(np.linalg.norm(b[:2] - a[:2]) / .04, abs(wrap(b[2] - a[2])) / .08, 1)))
-            return all(s.nav_free([*(a[:2] + (b[:2] - a[:2]) * i / n), a[2] + wrap(b[2] - a[2]) * i / n], .004) for i in range(1, n + 1))
+            P = [np.array([*(a[:2] + (b[:2] - a[:2]) * i / n), a[2] + wrap(b[2] - a[2]) * i / n]) for i in range(1, n + 1)]; return all(s.nav_free(x, .004, near(x)) for x in P)
         if straight(cur, goal): return [goal]
         pose = lambda k: np.array([goal[0] + k[0] * res, goal[1] + k[1] * res, goal[2] + k[2] * Y])
         start = (*np.round((cur[:2] - goal[:2]) / res).astype(int), int(round(wrap(cur[2] - goal[2]) / Y)) % nyaw)
@@ -269,7 +279,7 @@ class Body:
             for dx, dy, dk in mv:
                 n = (k[0] + dx, k[1] + dy, (k[2] + dk) % nyaw); c = seen[k] + np.hypot(dx, dy) * res * 2 + abs(dk) * Y
                 if c < seen.get(n, 1e9) - 1e-9:
-                    if n not in ok: ok[n] = s.nav_free(pose(n))
+                    if n not in ok: ok[n] = s.nav_free(pose(n), ignore=near(pose(n)))
                     if ok[n]: seen[n] = c; par[n] = k; heapq.heappush(Q, (c + 1.3 * H(n), n))
         return None
     def goto(s, b):
@@ -283,7 +293,7 @@ class Body:
     def drive(s, goal, tol=(.02, .03), path=None, lift=None):
         """base to world (x, y, yaw), hand kept still relative to the base"""
         goal = np.asarray(goal, float); path = path or s.drive_path(goal)
-        if path is None: raise Miss("no way to drive there")
+        if path is None: s.__dict__.setdefault("nogo", []).append((goal, s.t)); raise Miss("no way to drive there")
         L = s.eef_local() if s.ctl.goal_pos is None else (np.array(s.ctl.goal_pos), np.array(s.ctl.goal_ori)); best = 9; still = 0
         for i, g in enumerate(path):
             last = i == len(path) - 1
