@@ -219,14 +219,14 @@ This is Goodhart's law, and the "greedy V" problem from the 30 December review. 
 | Holes a minute | 1.44 | 1.58 |
 | Empty batteries, all robots | **0** | **166** |
 | Rewrites tried | 25 | 61 |
-| Rewrites won | 6 | 6 |
+| Rewrites won | 6, plus one cut short by the end of the run | 6 |
 | Test lives used | 1,320 | 1,404 |
 
 The difference in points is 0.18 ± 0.23, so **the talking bought no measurable score.** Both started at about −5.5.
 
 They got there differently:
 - **The talking minds solved the battery.** All five levels above the motors brought up charging in their first answer, without my hint. In the end the 80 ms mind did it alone and read nobody's words. Notes still carried useful facts, such as "push softer near the hole", but the minds also lost time to a clash: one used a word for a phase, another read the same word as a speed.
-- **The silent minds never solved it.** Four levels tried trips to the pad, and every attempt lost its audition. They did play the ball at least as well, and only they won with a change at the motor level.
+- **The silent minds never solved it.** Five levels tried going to the pad, and every attempt lost its audition. They did play the ball at least as well, and only they won with a change at the motor level.
 
 **What this means for the design:** isolation costs nothing measurable here, but the silent minds had no fitness term for the battery, because V cannot mention it. That is the gap the prices in section 7 fill. The next test is silent minds *with* prices.
 
