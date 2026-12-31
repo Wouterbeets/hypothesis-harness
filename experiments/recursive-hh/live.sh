@@ -7,7 +7,7 @@ for r in $(seq $4 $5); do
     f="$D/l$d.bin"; for q in $(seq $((r-KEEP+1)) $r); do [ -f $D/r$q/l$d.bin ] && f="$f $D/r$q/l$d.bin"; done
     ( OMP_NUM_THREADS=1 $PY -W ignore train.py $f -o $O.new/l$d --init $O/l$d $up --threads 1 --seed $r $7 > $D/r$r/train$d.log 2>&1 || echo "level $d training failed" ) &
   done; wait
-  for d in $(seq 0 $((N-1))); do mkdir -p $O.old/l$d; cp $O/l$d/* $O.old/l$d/; mv $O.new/l$d/*.rfx $O/l$d/; done
+  for d in $(seq 0 $((N-1))); do mkdir -p $O.old/l$d; cp $O/l$d/* $O.old/l$d/; mv $O.new/l$d/*.rfx $O.new/l$d/skill.txt $O/l$d/; done
   ./hh $L audition -depth $N $U | tee $D/r$r/audition.log | grep incumbent
   echo "round $r at ${SECONDS}s"; ./hh $L push -depth $N $P | grep -v 'wrong shape'
 done

@@ -134,10 +134,10 @@ static void wake(Level *l, const char *why) {
  * the time its parent does, and so on up. Those are bets the levels above already make, so I borrow their
  * world models. Each level thus sees one tick of its own and one of everybody above: a horizon on a log scale. */
 static float worth(Level *l, const float *y) {
-    int nv = l->up.nv, np = NP(l->up.nx), n = 1; float s = V_of(l->Vin, y, nv);
+    int nv = l->up.nv, np = NP(l->up.nx); float n = 1, s = V_of(l->Vin, y, nv);
     if (!l->c.far) return s;
     float x[HH_MAXX] = {0}, z[HH_MAXX]; memcpy(x, y, 4 * np); const float *a = l->Vin;
-    for (Level *p = l->parent; p && p->oracle && p->trust[p->oracle] > 0.05f; p = p->parent) { reflex_predict(p->r[p->oracle], x, 1, &a, z); memcpy(x, z, 4 * np); s += V_of(l->Vin, x, nv); n++; }
+    for (Level *p = l->parent; p && p->oracle && p->trust[p->oracle] > 0.05f; p = p->parent) { reflex_predict(p->r[p->oracle], x, 1, &a, z); memcpy(x, z, 4 * np); float t = p->trust[p->oracle]; t *= t; s += t * V_of(l->Vin, x, nv); n += t; }
     return s / n;
 }
 

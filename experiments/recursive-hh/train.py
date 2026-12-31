@@ -93,6 +93,7 @@ for i in range(A.steps):
 with torch.no_grad():
     r = rows(val); e, q = err(val); y = dx[r] / sdx; c = y.clamp(-3, 3).pow(2).mean(0)
     r2 = 1 - q.clamp(-3, 3).pow(2).mean(1) / c; best = q.pow(2).mean(-1).reshape(K, -1, seg).mean(-1).argmin(0)
+    SKILL = float(r2.max(0).values.clamp(0, 1).mean())
     # can it tell actions apart? shuffle the action, see how much worse it gets
     x = X[r]; sh = enca(U[r][torch.randperm(len(r))], x); w = mdl(torch.cat([phys(x), sh], -1).expand(K, -1, -1)) - y
     print(f'{time.time()-t0:.0f}s rows {n}  model R2 by channel:', ' '.join(f'{v:.2f}' for v in r2.max(0).values), '| mean', ' '.join(f'{v:.3f}' for v in r2.mean(1)),
@@ -114,7 +115,7 @@ def lean(r): return torch.stack([LEAN[r[k], int(who[k].argmax())] if ns and who[
 ascale = ascale.expand(K, 1, na).clone()
 if not isv: ascale[who.any(1)] = 0.4
 def cost(V, y): return (V[..., nv:2 * nv] * 2 * ((1 + (y - V[..., :nv]) ** 2).sqrt() - 1)).sum(-1)
-UP = []
+UP = []; TW = [1.]                        # how much to believe each horizon: a level's word counts by the skill its model showed
 for u in A.up or []:                         # everyone above, nearest first
     fs = sorted(glob.glob(u + '/r*.rfx'))
     if not fs: break
@@ -125,6 +126,9 @@ for u in A.up or []:                         # everyone above, nearest first
             f.readline(); usdx = torch.from_numpy(np.frombuffer(f.read(4 * np_), dtype='<f4').copy()); f.read(4 * (nV + 2 * nE + 8)); upol.fill(k, f); um.fill(k, f)
     for q_ in um.parameters(): q_.requires_grad_(False)
     UP.append((um, usdx, len(fs)))
+    try: TW.append(float(open(u + '/skill.txt').read()) ** 2)
+    except Exception: TW.append(0.2)
+TW = torch.tensor(TW); TW = (TW / TW.sum())[:, None, None]; hz = lambda c: (TW * c).sum(0)
 def lead(y, v):                              # where this leads: at my own next tick, at my parent's, at its parent's, ...
     out = [y[..., :nv]]
     for um, usdx, n_ in UP:
@@ -146,13 +150,13 @@ for i in range(N):
     j = np.random.randint(1, K) if K > 1 else 0             # a colleague checks the promise too
     other = x[..., :np_] + sdx * torch.roll(mdl(torch.roll(xe, j, 0)), -j, 0)
     rest = x[..., :np_] + sdx * mdl(torch.cat([phys(x), enca(torch.cat([v[..., :2 * nv], a[..., 2 * nv:]], -1) if isv else B, x)], -1)); own, other, rest = lead(own, v), lead(other, v), lead(rest, v)
-    c0 = cost(v, rest).mean(0); w = v[..., nv:2 * nv]; s2 = (w * reach ** 2).sum(-1).mean(0); norm = s2 + (s2 * c0).sqrt() + 1e-12
-    gap = ((w * (own - other) ** 2).sum(-1)).mean(0)
+    c0 = hz(cost(v, rest)); w = v[..., nv:2 * nv]; s2 = hz((w * reach ** 2).sum(-1)); norm = s2 + (s2 * c0).sqrt() + 1e-12
+    gap = (hz((w * (own - other) ** 2).sum(-1)))
     odd = F.relu(((e - amu) / asd).abs() - 2).mean(-1)
-    L = ((0.5 * cost(v, own).mean(0) + 0.5 * cost(v, other).mean(0) - c0 + A.doubt * gap) / norm + eff * (o ** 2).sum(-1) + 0.1 * odd).mean(1).sum()
+    L = ((0.5 * hz(cost(v, own)) + 0.5 * hz(cost(v, other)) - c0 + A.doubt * gap) / norm + eff * (o ** 2).sum(-1) + 0.1 * odd).mean(1).sum()
     opt.zero_grad(); L.backward(); torch.nn.utils.clip_grad_norm_(pol.parameters(), 1.0); opt.step(); log.append(L.item() / K)
 print(f'{time.time()-t0:.0f}s policy loss {np.mean(log[:50]):.4f} -> {np.mean(log[-50:]):.4f}  |out| ' + ' '.join(f'{v:.3f}' for v in o.abs().mean((1, 2))) + f' leaning on {who.argmax(1).tolist()}')
-os.makedirs(A.o, exist_ok=True)
+os.makedirs(A.o, exist_ok=True); open(A.o + '/skill.txt', 'w').write(f'{SKILL:.3f}\n')
 for k in range(K):
     with open(f'{A.o}/{A.prefix}{k}.rfx.tmp', 'wb') as f:
         f.write(f'HHR5 {nx} {nv} {na} {isv} {A.hp} {A.hm}\n'.encode())
