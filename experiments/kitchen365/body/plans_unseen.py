@@ -103,7 +103,7 @@ def _(b, e):
     if dist(b, "bowl", "glass1") > dist(b, "bowl", "glass2"): keep, go = "glass1", "glass2"
     else: keep, go = "glass2", "glass1"
     f = b.facing(e.cab)
-    for g in ("glass3", go): move(b, g, lambda: beside(b, keep, e.cab, .09, .14), facing=f)
+    for g in ("glass3", go): move(b, g, lambda: beside(b, keep, e.cab, .09, .14) or beside(b, keep, e.cab, .10, .22), facing=f)
     k = b.d.xpos[b.obj(keep)][:2]; far = lambda: sorted(b.room(e.cab), key=lambda x: -np.linalg.norm(k - x[:2]))[:10]
     if not e._check_success(): move(b, "bowl", far, facing=f)
 @task("HeatKebabSandwich")
