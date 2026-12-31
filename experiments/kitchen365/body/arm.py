@@ -333,7 +333,7 @@ class Body:
         """base to world (x, y, yaw), hand kept still relative to the base"""
         goal = np.asarray(goal, float); path = path or s.drive_path(goal)
         if path is None: s.__dict__.setdefault("nogo", []).append((goal, s.t)); raise Miss("no way to drive there")
-        L = s.eef_local() if s.ctl.goal_pos is None else (np.array(s.ctl.goal_pos), np.array(s.ctl.goal_ori)); v_ = np.zeros(2); still = 0
+        L = s.eef_local() if s.ctl.goal_pos is None else (np.array(s.ctl.goal_pos), np.array(s.ctl.goal_ori)); v_ = np.zeros(2); w_ = 0.0; still = 0
         for i, g in enumerate(path):
             last = i == len(path) - 1
             for _ in range(400):
@@ -342,6 +342,7 @@ class Body:
                 v = np.array([c * e[0] + k * e[1], -k * e[0] + c * e[1]]) * 4; v = np.where(np.abs(v) > .03, v + .25 * np.sign(v), v); v = v / max(1, np.abs(v).max() / (.6 if s.held else 1))   # the wheels stick below 0.25
                 v_ = v = v_ + np.clip(v - v_, -.15, .15) if s.held else v          # no jerks with a load
                 w = np.clip(ey * 4 + .06 * np.sign(ey), -1, 1)
+                if s.held: w = w_ = w_ + np.clip(np.clip(w, -.5, .5) - w_, -.08, .08)      # a load swings out at arm's length: turn gently too
                 s.step(None, (*v, w), torso=0 if lift is None else np.clip((lift - s.lift_h()) * 20, -1, 1))
                 nb = s.base(); still = still + 1 if np.linalg.norm(nb[:2] - b[:2]) < .002 and abs(wrap(nb[2] - b[2])) < .003 else 0
                 if still > 12 and last and n < .10 and abs(ey) < .15: s.note(near_enough=round(float(n), 3), touch=s.touching()); break      # who asked looks again from here

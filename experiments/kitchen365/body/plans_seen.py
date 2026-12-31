@@ -3,6 +3,7 @@ from mind import task
 from arm import Miss, Over, rz, frame, wrap
 from plans_unseen import move, fill, until, in_
 import numpy as np
+import robocasa.utils.object_utils as OU
 
 # ---- helpers
 def spot(b, site, up=.06):
@@ -17,6 +18,9 @@ def burners(b, st):
         room = min([np.linalg.norm(b.points(k)[0][:, :2] - p[:2], axis=1).min() for n, k in b.env.obj_body_id.items() if (not b.held or k != b.held["body"]) and abs(b.d.xpos[k][2] - p[2]) < .2] or [1])
         o.append((-min(room, .2), loc, spot(b, st.burner_sites[loc].get("name"))))
     return [(l, x) for _, l, x in sorted(o, key=lambda t: t[0])]
+def over(b, st, loc, r=.07):
+    """spots on one burner, middle first, a little off if walls or hoods are in the way"""
+    x, y, z = dict(burners(b, st))[loc]; return [(x + i * r, y + j * r, z) for i, j in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (.7, .7), (-.7, .7), (.7, -.7), (-.7, -.7))]
 def light(b, st, loc):
     n = f"{st.naming_prefix}knob_{loc}_joint"; lo, hi = b.m.jnt_range[b.jid(n)]; v = b.jval(b.jid(n)); g = hi if hi - v > v - lo else lo
     b.work(n, v + np.sign(g - v) * min(abs(g - v), .8), tol=.1, turn=True, kinds=("hold",), done=lambda: st.is_burner_on(b.env, loc, th=.45))
@@ -65,7 +69,7 @@ def _(b, e):
     z, _ = b.ray_down(*w[:3]); S = [(w[0] + x, w[1] + y, z, basin(b, e.sink)[0][3]) for x in (0, .02, -.02) for y in (0, .02, -.02)]
     move(b, n, lambda: S, drop="middle", let=False, tries=4); b.wait(40); b.release()
 @task("KettleBoiling")
-def _(b, e): loc = burners(b, e.stove)[0][0]; move(b, "obj", lambda: [dict(burners(b, e.stove))[loc]], drop=True); light(b, e.stove, loc); b.tuck()
+def _(b, e): loc = burners(b, e.stove)[0][0]; move(b, "obj", lambda: over(b, e.stove, loc), drop=True); light(b, e.stove, loc); b.tuck()
 @task("PreSoakPan")
 def _(b, e):
     for n in ("obj1", "obj2"): move(b, n, lambda: basin(b, e.sink), drop="middle")
@@ -76,19 +80,27 @@ def _(b, e):
     b.press([b.m.geom(m.naming_prefix + n).id for n in m._start_button_names], lambda: m.get_state()["turned_on"]); b.tuck()
 @task("ScrubCuttingBoard")
 def _(b, e):
-    b.pick("sponge", maxw=.066); c = b.obj("cutting_board"); P, _ = b.points(c); u = np.linalg.svd((P - P.mean(0))[:, :2], full_matrices=False)[2][0]
-    b.place([(*(P.mean(0)[:2] - u * .07 * sg), P[:, 2].max()) for sg in (1, -1)], gap=.004, let=False); p, R = b.eef()
-    d = np.array([*(P.mean(0)[:2] - p[:2]), 0]); d = d / np.linalg.norm(d); G = set(b.geoms(c)); S = set(b.geoms(b.obj("sponge"))); down = 0
+    low = b.points(b.obj("sponge"))[0][:, 2].min(); high = lambda p, R: (p + R[:, 2] * .011)[2] > low + .012      # the sponge must stick out below the fingers
+    try: b.pick("sponge", maxw=.066, filt=high, tries=3)
+    except Miss: b.pick("sponge", maxw=.066)
+    c = b.obj("cutting_board"); P, _ = b.points(c); u = np.linalg.svd((P - P.mean(0))[:, :2], full_matrices=False)[2][0]
+    b.place([(*(P.mean(0)[:2] + u * k), P[:, 2].max()) for k in (0, .03, -.03)], gap=.004, let=False); p, R = b.eef()
+    d = np.array([*R[:2, 1], 0]); d = d / np.linalg.norm(d); G = set(b.geoms(c)); S = set(b.geoms(b.obj("sponge"))); down = 0
     on = lambda: any(x in G and y in S or x in S and y in G for x, y in b.d.contact.geom[:b.d.ncon])
-    side = np.array([-d[1], d[0], 0])
-    for a in [0] * 8 + [*np.linspace(0, 6 * np.pi, 170)]:       # press by feel, three flat loops over the board
-        down = min(.07, down + .004) if not on() else down
-        b.step((p + d * .07 * (1 - np.cos(a)) + side * .03 * np.sin(a) - [0, 0, down], R))
+    side = np.array([-d[1], d[0], 0]); rub = lambda: any(x in G and b.hand[y] or y in G and b.hand[x] for x, y in b.d.contact.geom[:b.d.ncon])
+    for a in [0] * 8 + [*np.linspace(0, 6 * np.pi, 170)]:       # press by feel; sweep across the closing direction, else the fingers slide sideways and it no longer counts as held
+        down = min(.05, down + .003) if not on() and not rub() else down - .001 if rub() else down
+        b.step((p + d * .075 * np.sin(a) + side * .012 * np.sin(2 * a) - [0, 0, down], R))
         if e.board_contact_timer > 7: break
     b.note(down=round(down, 3), fingers=b.d.qpos[b.fq].round(3).tolist())
     b.note(marks=e.board_contact_timer, at=[x.round(3).tolist() for x in e.board_contact_positions][:8]); b.release()
 @task("StackBowlsCabinet")
-def _(b, e): move(b, "bowl2", lambda: shelf(b, e.cabinet), facing=b.facing(e.cabinet)); fill(b, "bowl1", "bowl2", facing=b.facing(e.cabinet))
+def _(b, e):
+    up = lambda: OU.obj_inside_of(e, "bowl2", e.cabinet); f = b.facing(e.cabinet)
+    try: fill(b, "bowl1", "bowl2"); move(b, "bowl2", lambda: shelf(b, e.cabinet), facing=f)                   # stack them where they stand, carry the stack
+    except Miss as x: b.note(way="one by one", why=str(x))
+    if not up(): move(b, "bowl2", lambda: shelf(b, e.cabinet), facing=f)
+    fill(b, "bowl1", "bowl2", facing=f)
 @task("SetUpCuttingStation")
 def _(b, e): j, c, o = b.joints(e.drawer)[0]; b.work(j, o, done=lambda: abs(b.jval(b.jid(j)) - c) > .85 * abs(o - c)); fill(b, "knife", "receptacle"); fill(b, "meat", "receptacle", avoid=("knife",))
 @task("GetToastedBread")
@@ -115,16 +127,24 @@ def _(b, e):
 @task("SearingMeat")
 def _(b, e):
     pan = lambda: np.linalg.norm(b.d.xpos[b.obj("pan")][:2] - b.d.site(e.stove.burner_sites[e.knob].get("name")).xpos[:2])
-    until(b, lambda: pan() < .12, *[lambda: move(b, "pan", lambda: [dict(burners(b, e.stove))[e.knob]], drop=True)] * 3)
+    until(b, lambda: pan() < .12, *[lambda: move(b, "pan", lambda: over(b, e.stove, e.knob), drop=True)] * 3)
     [move(b, "meat", lambda: b.inside("pan"), drop=True) for _ in range(3) if near(b, "meat", "pan") > .055 or not in_(b, "meat", "pan")]; light(b, e.stove, e.knob); b.tuck()
 @task("PackIdenticalLunches")
 def _(b, e):
-    for i in (0, 1):
-        for n, s in (("vegetable", 1), ("meat", -1)): fill(b, f"{n}{i}", f"tupperware{i}", avoid=(f"vegetable{i}",) if s < 0 else ())
+    B = ("tupperware0", "tupperware1"); has = lambda x, kind: any(in_(b, f"{kind}{i}", x) for i in (0, 1))
+    for k in range(4):                    # whichever can be reached now, into a box that still lacks its kind
+        for n in ("vegetable0", "meat0", "vegetable1", "meat1"):
+            free = [x for x in B if not has(x, n[:-1])]
+            if not free or any(in_(b, n, x) for x in B): continue
+            other = ("meat" if n[0] == "v" else "vegetable")
+            try: fill(b, n, free[0], avoid=[f"{other}{i}" for i in (0, 1) if in_(b, f"{other}{i}", free[0])], n=1)
+            except Miss as x: b.note(later=n, why=str(x)[:120])
+        if all(has(x, y) for x in B for y in ("vegetable", "meat")): return b.tuck()
+    raise Miss("lunches not complete")
 @task("SteamInMicrowave")
 def _(b, e):
     m = e.microwave; fill(b, "vegetable", "bowl")
-    import robocasa.utils.object_utils as OU; until(b, lambda: OU.obj_inside_of(e, "bowl", m), *[lambda: move(b, "bowl", lambda: shelf(b, m, .08), facing=b.facing(m))] * 2)
+    until(b, lambda: OU.obj_inside_of(e, "bowl", m), *[lambda: move(b, "bowl", lambda: shelf(b, m, .08), facing=b.facing(m))] * 2)
     b.door(m, 0.0); b.press(f"{m.name}_start_button", lambda: m.get_state()["turned_on"])
     b.note(closed=bool(m.is_closed(env=e)), veg=bool(in_(b, "vegetable", "bowl")), bowl=bool(OU.obj_inside_of(e, "bowl", m)), on=m.get_state()["turned_on"]); b.tuck()
 @task("StoreLeftoversInBowl")
