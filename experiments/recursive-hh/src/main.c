@@ -338,12 +338,11 @@ static void report(Stack *all, int nt) {
 
 static void run(Stack *s, int c, char **v) {
     float secs = optf(c, v, "secs", 5), j = optf(c, v, "j", 0), th = optf(c, v, "dir", 0) * 0.0174533f, at = optf(c, v, "at", 1), every = optf(c, v, "every", 0.25f); uint64_t seed = optf(c, v, "seed", 1);
-    const char *tr = opt(c, v, "trace", NULL); FILE *f = tr ? fopen(tr, "wb") : NULL; Level *top = &s->lv[s->n - 1]; Body *b = s->b; float next = 0, nt = 0; int pushed = 0;
-    int full = optf(c, v, "full", 0), nv = b->w.nv; stack_reset(s, seed, optf(c, v, "noise", 0.5f));
+    const char *tr = opt(c, v, "trace", NULL); FILE *f = tr ? fopen(tr, "wb") : NULL; Level *top = &s->lv[s->n - 1]; Body *b = s->b; float next = 0; int pushed = 0;
+    int full = optf(c, v, "full", 0), nv = b->w.nv; stack_reset(s, seed, optf(c, v, "noise", 0.5f)); b->film = f; b->frame = 0; { float g = optf(c, v, "goal", 0), t = optf(c, v, "goaldir", 0) * 0.0174533f; if (g > 0) set_goal(s, g * cosf(t), g * sinf(t), 0); }
     while (b->time < secs && !b->w.dead(&b->w)) {
         if (!pushed) { float J_[2] = { j * cosf(th), j * sinf(th) }; b->pat = at; b->pjx = J_[0]; b->pjy = J_[1]; pushed = 1; }
         top->up.step(&top->up, s->root);
-        if (f && b->trace && b->time >= nt) { b->trace(b, f); nt = b->time + 0.02f; }
         if (b->time >= next) {
             next = b->time + every; printf("%6.3f V %8.3f ", b->time, V_of(s->root, top->x, nv));
             int m = full ? nv : nv < 11 ? nv : 11; for (int i = 0; i < m; i++) printf(" %s %.2f", b->w.xname[i], top->x[i]);
@@ -351,6 +350,7 @@ static void run(Stack *s, int c, char **v) {
             printf("\n");
         }
     }
+    if (f && b->w.dead(&b->w)) { float t = b->time, a[HH_MAXA] = {0}; while (b->time < t + 0.8f) b->w.step(&b->w, a); }
     printf("%s at %.2f s\n", b->w.dead(&b->w) ? "DOWN" : "UP", b->time); if (f) fclose(f);
 }
 
