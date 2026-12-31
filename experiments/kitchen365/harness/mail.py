@@ -17,7 +17,7 @@ if __name__ == "__main__":
     if sys.argv[1] == "wait":
         end = time.time() + 60 * float(sys.argv[3] if len(sys.argv) > 3 else 9)
         while time.time() < end:
-            for f in sorted((BOX / sys.argv[2]).glob("*.letter"), key=lambda f: f.stat().st_mtime):
+            for f in sorted((BOX / sys.argv[2]).glob("*.letter"), key=lambda f: f.stat().st_mtime if f.exists() else 0):
                 try: f.rename(f.with_suffix(".taken"))
                 except OSError: continue
                 print(f"LETTER {f.stem}\n" + f.with_suffix(".taken").read_text()); sys.exit(0)
