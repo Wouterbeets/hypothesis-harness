@@ -88,6 +88,16 @@ The second row was stopped a minute early by a time limit. The lone top mind's w
 87 rewrites, none won: 6.55, 6.51 and 6.57 targets a minute for all, top and none. The "all" arm's last minute was not judged by the program, its numbers come from the per-minute file.
 In this run auditions copied what the real robots had learned about their broken joints, and letters carried each level's own fall statistics.
 
+**Three near misses of the second run, replayed on fresh lives** (24 robots × 14 min, damage halfway, against the winners' stack at 6.34 targets and 2.73 falls)
+
+| rewrite | targets/min | falls/min | targets − 2 × falls |
+|---|---|---|---|
+| 80 ms: faster sideways, stop when the feet cross | 6.82 | 2.71 | +0.51 ± 0.27 |
+| 41 s: slower and slightly left | 6.48 | 2.69 | +0.21 ± 0.23 |
+| 10 ms: tip the trunk toward a far target | 6.83 | 2.90 | +0.15 ± 0.25 |
+
+They were judged losers live. The 80 ms one looks real but is not proven at under 2 standard errors, picked from three.
+
 **What this says**
 - Minds at every level beat one mind at the top in the first run, and both beat none. The gain is speed between targets, not fewer falls.
 - The levels at 5 s, 41 s and 5.5 min never won anything in the full stack, in either run. They see stale state, so they can only set constants, and the constants they
