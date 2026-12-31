@@ -52,7 +52,9 @@ def move(b, name, spots, tries=3, pick={}, **k):
             if not b.held: b.skip = b.obj(name); S = spots(); b.skip = None; b.pick(name, then=(S, k) if S else None, **pick)
             S = spots()
             if not S: raise Miss(f"no free spot for {name}")
-            b.place(S, **k); return
+            b.place(S, **k); b.wait(3); X = b.points(b.obj(name))[0]; m = (X.max(0) + X.min(0)) / 2
+            if min(np.linalg.norm(m[:2] - np.asarray(x[:2], float)) + abs(X[:, 2].min() - x[2]) for x in S) > (.10 if not k.get("drop") else .30): raise Miss(f"{name} did not stay there")
+            return
         except Miss as e:
             b.note(miss=f"move {name}", why=str(e), k=i)
             if b.held and not b.touch(b.held["body"]): b.detach(); b.grip = -1.0
@@ -64,11 +66,11 @@ def until(b, ok, *ways):
         try: w()
         except Miss as e: b.note(miss="until", why=str(e))
 def in_(b, a, c): import robocasa.utils.object_utils as OU; return OU.check_obj_in_receptacle(b.env, a, c)
-def fill(b, name, box, avoid=(), n=3, **k):
+def fill(b, name, box, avoid=(), n=3, drop=True, upright=False, **k):
     """a thing into or onto another; looks whether it stayed"""
     for i in range(n):
-        if in_(b, name, box): return
-        move(b, name, lambda: on(b, box, avoid) or b.inside(box), drop=True, **k); b.wait(4)
+        if in_(b, name, box) and (not upright or b.d.xmat[b.obj(name)][8] > .97): return
+        move(b, name, lambda: on(b, box, avoid) or b.inside(box), drop=drop, **k); b.wait(4)
     if not in_(b, name, box): raise Miss(f"{name} is not in {box}")
 def fridge(b, to, part="fridge"):
     f = b.env.fridge
@@ -86,7 +88,7 @@ def _(b, e): fill(b, "croissant", "cutting_board"); fill(b, "jam", "cutting_boar
 def _(b, e): fill(b, "obj2", "container"); fill(b, "obj", "container", ["obj2"]); close(b, e.cab); b.tuck(); state(b, ("obj", "container"), ("obj2", "container"), fx=e.cab)
 @task("WeighIngredients")
 def _(b, e): 
-    for _ in range(3): fill(b, "obj", "digital_scale"); close(b, e.cab); b.tuck(); b.wait(5); state(b, ("obj", "digital_scale"), fx=e.cab)
+    for _ in range(3): fill(b, "obj", "digital_scale", drop=False, upright=True); close(b, e.cab); b.tuck(); b.wait(5); state(b, ("obj", "digital_scale"), fx=e.cab)
 @task("CategorizeCondiments")
 def _(b, e):
     for x, y in (("obj1", "cab_obj1"), ("obj2", "cab_obj2")): move(b, x, lambda: beside(b, y, e.cab), facing=b.facing(e.cab))
@@ -157,7 +159,7 @@ def _(b, e):
         for x in ("hotdog_bun", "sausage"): fill(b, x + i, "plate" + i, [y + i for y in ("hotdog_bun",) if x != y])
 @task("RecycleBottlesByType")
 def _(b, e):
-    for m, k in (("bottle_plastic_middle", "plastic"), ("bottle_glass_middle", "glass"), ("mystery_middle", "glass" if e.choice == "alcohol" else "plastic")):
+    for m, k in 2 * (("bottle_plastic_middle", "plastic"), ("bottle_glass_middle", "glass"), ("mystery_middle", "glass" if e.choice == "alcohol" else "plastic")):
         S = [f"bottle_{k}{i}" for i in (1, 2)]
         if min(dist(b, m, s) for s in S) > .27: move(b, m, lambda: [x for s in S for x in beside(b, s, e.dining_counter, .12, .24)])
 @task("SeparateFreezerRack")

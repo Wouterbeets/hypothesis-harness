@@ -100,7 +100,7 @@ class Body:
         T = s.target_now(); s.grip = 1.0 if close else -1.0; still = 0
         for i in range(n if n < 5 else 16):
             w = s.width(); s.step(T); still = still + 1 if abs(s.width() - w) < .0008 else 0
-            if i > 3 and still > 2: break
+            if i > (3 if close else 7) and still > 2: break
     def go(s, p, R=None, v=.04, tol=.01, rtol=.08, settle=12, base=None, stop=None):
         """straight line of the hand; returns the remaining distance"""
         p0, R0 = s.target_now(); R = R0 if R is None else R; w = log(R @ R0.T); L = np.linalg.norm(p - p0); A = np.linalg.norm(w); calm = 0 if not s.held else 2 if s.held["load"] else 1; v = min(v, (9, .025, .012)[calm])      # calm hands when carrying, calmer still when something lies in it
