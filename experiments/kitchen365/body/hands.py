@@ -139,7 +139,8 @@ class Hands(Body):
                 s.snap("pick_" + str(e)[:10].replace(' ', '_')); s.note(miss=f"pick {name}", why=str(e), k=k); s.detach(); s.grip = -1.0
                 if s.eef()[0][2] < s.d.xpos[body][2] + .15:
                     p, R = s.eef(); s.go(p - R[:, 2] * .08, v=.03, settle=2)
-                if k == tries - 1: raise
+                if k == tries - 1 or str(e).startswith("no grasp") and k: raise
+                if str(e).startswith("no grasp"): then = None
     def _pick(s, name, body, bad, prefer, maxw, here, lift, filt, budget, then=None):
         t0 = time.time(); p0 = s.d.xpos[body].copy(); cur = s.base4(); best = None
         st = ([cur] if here else []) + s.stands(p0); tested = 0; s.no = {}; mine = lambda a, b: s.root[s.m.geom_bodyid[b]] == s.root[body]; plan_b = there = None; nthen = 0
@@ -198,12 +199,13 @@ class Hands(Body):
         return bool(((o[:, 0] & h[:, 1]) | (o[:, 1] & h[:, 0])).any())
     # ---- place: spots are (x, y, z of the surface); the thing is set down upright
     def place(s, spots, R0=None, yaws=16, gap=.012, away=.30, tries=3, budget=14, here=True, tilt=False, facing=None, over=.10, ignore=None, drop=False, dist=(.55, .68, .8, .92), let=True):
+        s._lost = []
         for k in range(tries):
             try: return s._place(spots, R0, yaws, gap, away, budget, here, facing, over, ignore, drop, dist, let)
             except Miss as e:
                 s.note(miss="place", why=str(e), k=k)
                 if not s.held or not s.touch(s.held["body"]) or k == tries - 1: raise
-                here = 'blocked' in str(e)
+                here = 'blocked' in str(e) or 'elbow can' in str(e)
     def _fit(s, spots, st, n=24, budget=14, R0=None, yaws=16, gap=.012, over=.10, ignore=None, drop=False, **_):
         """scratch search: from which place, with which arm pose, can the held thing go to one of the spots? spots may carry a rim height as 4th number"""
         h = s.held; body = h["body"]; P, _ = s.cloud(body); R0 = s.upright(body) if R0 is None else R0; best = None; ntest = 0; why = {}; t0 = time.time(); cur = s.base4(); Q = s.pose(body)[1]
@@ -220,6 +222,7 @@ class Hands(Body):
             for sc, e, E in sorted(C, key=lambda x: x[0])[:n * 25]:
                 if k >= n: break
                 if not s.hand_free(e, E, ignore, .06, .004, why): continue
+                if any(np.linalg.norm(e - x) < .03 and np.trace(E.T @ X) > 2.8 for x, X in s.__dict__.setdefault('_lost', [])): continue
                 k += 1; ntest += 1; q = s.ik(e, E)
                 if q is None: why["ik"] = why.get("ik", 0) + 1; continue
                 H = s.hits(q, ignore, pen=.004)
@@ -258,7 +261,7 @@ class Hands(Body):
             if not s.touch(body): s.snap("dropped"); s.detach(); raise Miss("dropped on the way")
             fit = s._fit(spots, [s.base4()], 60, 5, R0, yaws, gap, over, ignore, drop)[0]      # the wheels stop a little off: fit again from where it really stands
             if fit: b, e, E, q, (pu, qu) = fit
-        s.reach(pu, E, q=qu, ignore=ignore); s.go(e, E, v=.02, tol=.008, settle=12)
+        s._lost.append((e, E)); s.reach(pu, E, q=qu, ignore=ignore); s.go(e, E, v=.02, tol=.008, settle=12)
         if let: s.release(away)
         return True
     def release(s, away=.30):

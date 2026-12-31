@@ -255,15 +255,21 @@ class Body:
         if not s.free(qb, ignore, pen=.004): raise Miss(f"goal blocked {s.why(qb, ignore)[:3]}")
         start = {(a, b) for a, b, _ in s.hits(qa)}; ig = lambda a, b: (a, b) in start or (ignore is not None and ignore(a, b))
         path = best = None
-        for _ in range(4):               # the controller follows the hand, not the joints: prefer a path whose shadow stays free and ends with this elbow
-            path = s.rrt(qa, qb, ig, budget)
-            if path is None: break
-            off, n = s.shadow(path, ig)
-            if best is None or n + 3 * (off > .5) < best[0]: best = (n + 3 * (off > .5), path, off, n)
+        # the controller follows the hand, not the joints: take a way whose shadow stays free and ends with this elbow, by the carrying pose if need be
+        for via in (None, s.q0, *[s.q0 + s.rng.normal(0, .35, 7) for _ in range(3)]):
+            if via is None: path = s.rrt(qa, qb, ig, budget)
+            else:
+                via = np.clip(via, s.lo, s.hi); s.sync()
+                if not s.free(via, ig, pen=.004): continue
+                u = s.rrt(qa, via, ig, budget); w = u and s.rrt(via, qb, ig, budget); path = w and u + w[1:]
+            if path is None: continue
+            off, n = s.shadow(path, ig); c = n + 3 * (off > .5)
+            if best is None or c < best[0] - (via is not None): best = (c, path, off, n)
             if best[0] == 0: break
         if best is None: raise Miss("no path")
         path = best[1]
         if best[0]: s.note(shadow=best[3], elbow=round(best[2], 2))
+        if best[3] > 5 and best[2] > 1 and again: raise Miss("no path the elbow can follow")
         e = s.follow(path, v=v, tol=tol)
         if e > .05 and again:            # the elbow went another way than planned: plan again from here
             p0, R0 = s.eef(); s.go(p0 - R0[:, 2] * .05 + [0, 0, .03], v=.03, settle=3); return s.reach(p, R, ignore, v, budget, qb, tol, again=False)
@@ -323,7 +329,7 @@ class Body:
         if np.linalg.norm(b[:2] - c[:2]) > .02 or abs(wrap(b[2] - c[2])) > .03: s.drive(b[:3], lift=b[3] if len(b) > 3 else None)
         if len(b) > 3: s.torso(b[3])
         return True
-    def drive(s, goal, tol=(.02, .03), path=None, lift=None):
+    def drive(s, goal, tol=(.012, .02), path=None, lift=None):
         """base to world (x, y, yaw), hand kept still relative to the base"""
         goal = np.asarray(goal, float); path = path or s.drive_path(goal)
         if path is None: s.__dict__.setdefault("nogo", []).append((goal, s.t)); raise Miss("no way to drive there")

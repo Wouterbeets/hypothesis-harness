@@ -57,8 +57,11 @@ def _(b, e):
 def _(b, e):
     b.pick("sponge", maxw=.066); c = b.obj("cutting_board"); P, _ = b.points(c); u = np.linalg.svd((P - P.mean(0))[:, :2], full_matrices=False)[2][0]
     b.place([(*(P.mean(0)[:2] - u * .07 * sg), P[:, 2].max()) for sg in (1, -1)], gap=.004, let=False); p, R = b.eef()
-    d = np.array([*(P.mean(0)[:2] - p[:2]), 0]); d = d / np.linalg.norm(d); b.go(p + [0, 0, -.012], R, v=.01, settle=4)
-    for x in (.16, 0): b.go(p + d * x + [0, 0, -.012], R, v=.008, settle=4)
+    d = np.array([*(P.mean(0)[:2] - p[:2]), 0]); d = d / np.linalg.norm(d); G = set(b.geoms(c)); S = set(b.geoms(b.obj("sponge"))); down = 0
+    on = lambda: any(x in G and y in S or x in S and y in G for x, y in b.d.contact.geom[:b.d.ncon])
+    for x in [0] * 8 + [*np.linspace(0, .15, 30), *np.linspace(.15, 0, 30)]:       # press by feel, sweep there and back
+        down = min(.045, down + .004) if not on() else down
+        b.step((p + d * x - [0, 0, down], R))
     b.note(marks=e.board_contact_timer, at=[x.round(3).tolist() for x in e.board_contact_positions][:8]); b.release()
 @task("StackBowlsCabinet")
 def _(b, e): move(b, "bowl2", lambda: b.room(e.cabinet, margin=.1)[:12], facing=b.facing(e.cabinet)); fill(b, "bowl1", "bowl2", facing=b.facing(e.cabinet))
