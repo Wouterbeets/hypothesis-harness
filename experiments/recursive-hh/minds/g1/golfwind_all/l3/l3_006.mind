@@ -1,0 +1,6 @@
+#! l3: my.say.0 my.say.1 from l4 pass through me, I never touch them. Charging while the ball drifts to the hole lost; now I test topping up on the way whenever the ball is far (it was put back) and the pad is close.
+onto rest
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.36 and pad_d < 1.6
+say.3 += 0 * height + 3 if charge < 0.3 and pad_d > 1.6 and pad_d < 2.6
+say.3 += 0 * height + 3 if charge < 0.78 and ball_d > 1.8 and pad_d < 1.6

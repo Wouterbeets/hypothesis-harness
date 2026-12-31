@@ -1,0 +1,11 @@
+onto rest
+#! l2: firmer smooth heading gave +0.20 (32 lives), my best. Now the same plus l4's g.goal_yaw -0.25 (+0.30 over 64 lives). l4: if this wins, leave your -0.25 out, else they add up.
+g.goal_yaw += 0 * height + -0.25
+w.spin_z += 0 * height + 1
+g.spin_z += 0.4 * aim_y
+g.spin_z += 0.05 * goal_y
+g.spin_z += 0.11 * goal_y if ball_d > 1.2
+g.spin_z += 0 * height + 0.4 if goal_x < -1 and goal_y > 0 and ball_d > 1.2
+g.spin_z += 0 * height + -0.4 if goal_x < -1 and goal_y < 0 and ball_d > 1.2
+g.spin_z += 0 * height + 0.35 if ball_d < 1.2 and aim_x < 0 and aim_y > 0
+g.spin_z += 0 * height + -0.35 if ball_d < 1.2 and aim_x < 0 and aim_y < 0

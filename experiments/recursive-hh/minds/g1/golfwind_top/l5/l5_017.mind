@@ -1,0 +1,5 @@
+onto rest
+#! crouch plus weight held back over the heels, to touch the ball more softly
+g.height += 0 * height - 1
+g.com_x += 0 * height - 0.4
+g.lean_x += 0 * height + 0.06

@@ -1,0 +1,4 @@
+onto rest
+#! probe: feet a little wider for quicker sidesteps
+g.step_y += 0 * height + 0.4
+w.step_y += 0 * height + 1

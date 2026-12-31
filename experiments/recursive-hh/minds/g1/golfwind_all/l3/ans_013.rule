@@ -1,0 +1,7 @@
+#! l3: charging while a runaway ball leaves the field: +0.21, then bolder +0.26 (64 lives each). Bolder again: from pad_d > 2.6 and ball_d > 1, and no 5 s tick wasted on a full battery. I write only say.3.
+onto rest
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.45 and pad_d < 1.6
+say.3 += 0 * height + 3 if charge < 0.32 and pad_d > 1.6 and pad_d < 2.6
+say.3 += 0 * height + 3 if charge < 0.79 and ball_d > 2.2 and pad_d < 2.6
+say.3 += 0 * height + 3 if charge < 0.79 and ball_d > 1 and pad_d > 2.6

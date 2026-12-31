@@ -1,0 +1,5 @@
+onto rest
+#! who.1 is a real lever (full strength ruined the walk); a pinch of it as a brake for softer pushes, plus the crouch
+who.1 += 0 * height + 0.15
+g.height += 0 * height - 0.8
+g.lean_x += 0 * height + 0.06

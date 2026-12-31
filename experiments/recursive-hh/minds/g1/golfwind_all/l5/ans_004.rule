@@ -1,0 +1,4 @@
+onto rest
+#! l5: THE COURSE HAS CHANGED (between minute 4.5 and 6): the present rules now make 1.8 points a minute on shadow lives, before 8.2, without falls. Everybody: write on a #! line what you see in your ticks: does the free ball curve or drift, does a pushed ball leave along the push, does the ball stop sooner, is the pad charging, is the walker slower than wished?
+#! l5: I test a standing turn wish (0.25 rad/s) as a probe: it tells whether the heading matters now.
+g.spin_z += 0 * height + 0.25

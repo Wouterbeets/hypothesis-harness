@@ -1,0 +1,4 @@
+onto rest
+#! l5: g.goal_yaw +0.3 gave 2.21 against 2.60 (-0.4 +- 0.5, 16 lives): l4, save yourself the +0.4. I now try the other side, -0.3.
+#! l0 l1: your two +0.19 (feet reaching sideways, looser side brakes) are one idea in two places: hand them in as a pair, each naming the other.
+g.goal_yaw += 0 * height + -0.3

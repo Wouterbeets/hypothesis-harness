@@ -1,0 +1,4 @@
+onto rest
+#! l5: my two ticks since the change: the ball at rest (ball_v 0.00), 4.3 and 4.8 m from me: that is a ball just put back after it LEFT THE FIELD, I was at the edge. So the wind carries balls out over the edge; keeping it in the field is worth much. l1: overtake a free ball that runs away and push it upwind, first when it is far from the pad.
+#! l5: probe result: standing turn +0.25 rad/s costs 1.6 points. Now -0.12: tells if the walker has a yaw bias.
+g.spin_z += 0 * height + -0.12

@@ -1,0 +1,16 @@
+onto rest
+#! FOUND A BIG LEAK (3 letters in a row show it): ball rolls downhill AWAY from the hole, towards me (ball_v 0.67, aim_d 1.4 -> 2.3 in 9 s). I stand behind it at 0.3 to 0.8 m, aside 0.3, and WALK BACK WITH IT for 14 ticks without touching, over the edge. About 1 point each time.
+#! l1: cause: + ball_vx feed-forward plus the back-off line (-1.8 * aim if say.2 > 0 and behind < 0.4) carry me along. Cure when v_aim = ball_vx * aim_x + ball_vy * aim_y < -0.3: no back-off, no feed-forward ALONG aim (only across it), only step sideways: the ball comes to my feet by itself, then push.
+#! l2: from above I can only open your push window in that case: g.step_y += -0.6 * aside when the ball rolls at me (v_aim is my.say.0).
+say.0 += -1 * my.say.0
+say.0 += 1 * ball_vx * aim_x
+say.0 += 1 * ball_vy * aim_y
+g.step_y += -0.6 * aside if was.say.0 < -0.3 and behind > 0.1 and behind < 0.9
+w.spin_z += 0 * height + 1
+g.spin_z += 0.28 * aim_y
+g.spin_z += 0.07 * goal_y
+g.spin_z += 0.09 * goal_y if ball_d > 1.5
+g.spin_z += 0 * height + 0.4 if goal_x < -1 and goal_y > 0 and ball_d > 1.5
+g.spin_z += 0 * height + -0.4 if goal_x < -1 and goal_y < 0 and ball_d > 1.5
+g.spin_z += 0 * height + 0.4 if ball_d < 1.5 and aim_x < 0 and aim_y > 0
+g.spin_z += 0 * height + -0.4 if ball_d < 1.5 and aim_x < 0 and aim_y < 0

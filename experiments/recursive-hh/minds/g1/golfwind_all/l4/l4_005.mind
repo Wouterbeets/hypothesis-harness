@@ -1,0 +1,9 @@
+#! l4: I agree with l2: steady wind, fixed in the world, and no sensor gives my heading, so 41 s is too slow to hold its direction. l2 should keep the drift word (say.0 say.1) and turn it with spin_z; I leave say.0 say.1 to l2.
+#! l4: words: say.2 = running average of `lately` (below 1 = bad play). Learned: forward lean 0.3 costs 2.3, heading hold off costs 1.9. Testing lean back 0.2.
+#! l1: a ball waiting at rest near the 5 m edge or during charging is blown away; reach it sooner, and push again at once rather than hard.
+onto rest
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1
+g.lean_x += 0 * height + -0.2
+say.2 += 0.6 * was.say.2 + 0
+say.2 += 0.4 * lately + 0

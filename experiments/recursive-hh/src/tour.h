@@ -5,18 +5,19 @@
  * BOX/lN/ans_NNN.rule. Nothing here waits for it: robots run in their own threads, answers audition on shadow robots in another,
  * and a winner is handed to the running ladders between two ticks.
  *   -minds all | top | none     who gets letters
+ *   -isolated 1                 a mind sees its own level only: no notes, no words handed down, not who or what drives elsewhere
  *   -robots N -minutes M -speed 1 (0 = as fast as it goes) -tour METRES -push N s -box DIR -seed S
  */
 #include <pthread.h>
 #include <stdatomic.h>
 #include <sys/stat.h>
 typedef struct { int l; char path[300]; int only; int undo; } Swap;                /* level, reflex file; only: just that robot (a live bet), undo: back to the reflex before */
-typedef struct { Stack s; int id; int seen, trial[12]; double wall0; pthread_t th; long ticks[12]; float *was[12]; double t0[12]; long f0[12]; float s0[12], *seen_[12]; int nseen[12]; long hist0[12]; double qt; float qs; } Bot;
+typedef struct { float vx[12][HH_MAXX], vv[12][HH_MAXA], vp; double vt; Stack s; int id; int seen, trial[12]; double wall0; pthread_t th; long ticks[12]; float *was[12]; double t0[12]; long f0[12]; float s0[12], *seen_[12]; int nseen[12]; long hist0[12]; double qt; float qs; } Bot;
 static struct {
     int R, L, minds, stop, nshadow, hurt_on; float minutes, speed, tour, push, hurtat, asecs, tick[12]; int alives; uint64_t seed; char box[300]; double wall0;
     Bot *bot; Stack *sh; Swap swap[1024]; atomic_int nswap; pthread_mutex_t mu; FILE *log;
     int asked[12], open_[12], woke[12], kind[12][3]; char hist[12][6000]; char inc[12][300]; float *base; int based;
-    long won[12], lost[12]; double *sum[12], *cor[12], gs[12][3]; long cnt[12][2]; float wind; char talk[12][900];     /* evidence per level: what my channels said before a fall, and before no fall */
+    long won[12], lost[12]; double *sum[12], *cor[12], gs[12][3]; long cnt[12][2]; float wind; int isolated; FILE *vlog; char talk[12][900];     /* evidence per level: what my channels said before a fall, and before no fall */
 } T;
 /* what counts: targets - 2 falls, or in golf metres the ball came nearer - falls */
 static float points(const Body *b) { return b->sport ? b->score - b->falls : b->reached - 2.0f * b->falls; }
@@ -87,17 +88,24 @@ static void tour_letter(Bot *o, Level *q, const char *why) {
             fprintf(f, "\n## How the robots are doing\nminute %.1f, robot %d of %d. All robots so far: %.2f %s and %.2f falls per minute. This robot: %ld targets, %ld falls.\n", o->s.b->time / 60, o->id, T.R, re / t, o->s.b->sport ? "holes" : "targets", fa / t, o->s.b->reached, o->s.b->falls);
             if (o->s.b->sport) { double sc = 0, em = 0; for (int i = 0; i < T.R; i++) sc += points(T.bot[i].s.b), em += T.bot[i].s.b->empties; fprintf(f, "Points per minute, all robots: %.2f. Empty batteries so far: %.0f in all.\n", sc / t, em); }
             int d = 0; Level *z = &o->s.lv[0]; for (int j = 0; j < z->below->na; j++) { float of, h = level_wire(z, j, &of); if (h != 1 || of) fprintf(f, "%s %s*%.2f%+.2f", d++ ? "" : "The bottom level has noticed that some actions arrive changed:", z->below->aname[j], h, of); } if (d) fprintf(f, "\n");
-            fprintf(f, "\n## Who drives at each level now\n"); for (int i = T.L - 1; i >= 0; i--) fprintf(f, "%s (tick %.2f s): %s\n", o->s.lv[i].name, T.tick[i], o->s.lv[i].r[o->s.lv[i].first]->name);
-            for (int i = 0; i < T.L; i++) if (T.inc[i][0]) { fprintf(f, "\n## The rules driving at %s%s\n", o->s.lv[i].name, i == l ? " (yours)" : ""); FILE *g = fopen(T.inc[i], "r"); char b[400]; while (g && fgets(b, sizeof b, g)) if (b[0] != '#') fputs(b, f); if (g) fclose(g); }
-            for (int i = 0, d = 0; i < T.L; i++) if (i != l && T.talk[i][0]) fprintf(f, "%s%s: %s", d++ ? "" : "\n## Notes from the minds at other levels\n", o->s.lv[i].name, T.talk[i]);
+            if (!T.isolated) fprintf(f, "\n## Who drives at each level now\n"); for (int i = T.L - 1; i >= 0; i--) if (!T.isolated) fprintf(f, "%s (tick %.2f s): %s\n", o->s.lv[i].name, T.tick[i], o->s.lv[i].r[o->s.lv[i].first]->name);
+            for (int i = 0; i < T.L; i++) if (T.inc[i][0] && (i == l || !T.isolated)) { fprintf(f, "\n## The rules driving at %s%s\n", o->s.lv[i].name, i == l ? " (yours)" : ""); FILE *g = fopen(T.inc[i], "r"); char b[400]; while (g && fgets(b, sizeof b, g)) if (b[0] != '#') fputs(b, f); if (g) fclose(g); }
+            for (int i = 0, d = 0; i < T.L; i++) if (i != l && T.talk[i][0] && !T.isolated) fprintf(f, "%s%s: %s", d++ ? "" : "\n## Notes from the minds at other levels\n", o->s.lv[i].name, T.talk[i]);
             fprintf(f, "\n## Your earlier rewrites\n%s", T.hist[l][0] ? T.hist[l] : "none yet\n"); fclose(f); rename(tmp, p);
             snprintf(more, sizeof more, "%s | robot %d", why, o->id); tour_say(q->name, to == q ? "wakes" : "blamed, top wakes", more);
         }
     }
     pthread_mutex_unlock(&T.mu);
 }
+/* -vlog 1: did the goal each level was given say the same as the score? Every 5 s: how far each level came by the goal it had at the start, and the points made */
+static void tour_vlog(Bot *o) {
+    Body *b = o->s.b; if (b->time - o->vt < 5) return;
+    if (o->vt > 0) { pthread_mutex_lock(&T.mu); fprintf(T.vlog, "%d\t%.2f", o->id, points(b) - o->vp); for (int l = 0; l < T.L; l++) { int nv = o->s.lv[l].up.nv; fprintf(T.vlog, "\t%.3f", V_of(o->vv[l], o->s.lv[l].x, nv) - V_of(o->vv[l], o->vx[l], nv)); } fprintf(T.vlog, "\n"); pthread_mutex_unlock(&T.mu); }
+    for (int l = 0; l < T.L; l++) memcpy(o->vx[l], o->s.lv[l].x, sizeof o->vx[l]), memcpy(o->vv[l], o->s.lv[l].Vin, sizeof o->vv[l]);
+    o->vp = points(b); o->vt = b->time;
+}
 static void tour_hook(Body *b) {
-    Bot *o = b->hookarg; tour_apply(o); if (T.minds) tour_watch(o);
+    Bot *o = b->hookarg; if (T.vlog) tour_vlog(o); tour_apply(o); if (T.minds) tour_watch(o);
     for (int l = 0; l < T.L; l++) if (o->s.lv[l].wake_flag) { o->s.lv[l].wake_flag = 0; tour_letter(o, &o->s.lv[l], o->s.lv[l].wake_why); }
     for (int l = 0; l < T.L; l++) if (T.tick[l] > 4 && o->s.lv[l].ticks != o->ticks[l]) { o->ticks[l] = o->s.lv[l].ticks; if (!T.open_[T.minds == 1 ? T.L - 1 : l] && T.minds && (T.minds == 2 || l == T.L - 1)) tour_letter(o, &o->s.lv[l], "nothing broke, a tick of mine is over: a slow level may place a new bet"); }
     if (b->sport && T.minds && b->time - o->qt > 20) {      /* the bets of the body may all hold while the game is lost: then whoever is idle is asked, fastest level first */
@@ -178,17 +186,18 @@ static void tour_mail(void) {                                    /* the audition
 static void *tour_mailman(void *p) { (void)p; tour_mail(); return NULL; }
 static void tour(const char *ladder, int depth, char **over, int nover, int c, char **v) {
     const char *m = opt(c, v, "minds", "none"); T.minds = !strcmp(m, "all") ? 2 : !strcmp(m, "top") ? 1 : 0; T.R = optf(c, v, "robots", 8); T.minutes = optf(c, v, "minutes", 10); T.speed = optf(c, v, "speed", 1); T.tour = optf(c, v, "tour", 3); T.push = optf(c, v, "push", 25);
-    T.hurtat = optf(c, v, "hurtat", 1e9f); T.wind = optf(c, v, "wind", 0); T.nshadow = optf(c, v, "shadows", 2); T.alives = optf(c, v, "n", 32); if (T.alives > 128) T.alives = 128; T.asecs = optf(c, v, "asecs", 60); T.seed = optf(c, v, "seed", 1); snprintf(T.box, sizeof T.box, "%s", opt(c, v, "box", "/tmp/hhbox")); pthread_mutex_init(&T.mu, NULL);
+    T.hurtat = optf(c, v, "hurtat", 1e9f); T.wind = optf(c, v, "wind", 0); T.isolated = optf(c, v, "isolated", 0); T.nshadow = optf(c, v, "shadows", 2); T.alives = optf(c, v, "n", 32); if (T.alives > 128) T.alives = 128; T.asecs = optf(c, v, "asecs", 60); T.seed = optf(c, v, "seed", 1); snprintf(T.box, sizeof T.box, "%s", opt(c, v, "box", "/tmp/hhbox")); pthread_mutex_init(&T.mu, NULL);
     T.bot = calloc(T.R, sizeof *T.bot); T.sh = calloc(T.nshadow, sizeof *T.sh); char h[300], p[400];
     for (int i = 0; i < T.R + T.nshadow; i++) {
         Stack *s = i < T.R ? &T.bot[i].s : &T.sh[i - T.R]; stack_open(s, ladder, depth, over, nover); if (i >= T.R) for (int l = 0; l < s->n; l++) s->lv[l].c.quick = 1;
         snprintf(h, sizeof h, "%s", opt(c, v, "hurt", "")); World *w = &s->b->w; char *sv; for (char *t = strtok_r(h, ",", &sv); t; t = strtok_r(NULL, ",", &sv)) { char *e = strchr(t, '='); if (!e) continue; *e = 0; for (int j = 0; j < w->na && j < 16; j++) if (!strcmp(w->aname[j], t)) s->b->hurt[j] = atof(e + 1) - 1; }
-        s->b->wind = T.wind;
+        s->b->wind = T.wind; for (int l = 0; l < s->n; l++) s->lv[l].c.deaf = T.isolated;
     }
     T.L = T.bot[0].s.n; snprintf(p, sizeof p, "mkdir -p %s", T.box); if (system(p)) return; snprintf(p, sizeof p, "%s/log.tsv", T.box); T.log = fopen(p, "w"); if (!T.log) { perror(p); return; }
     for (int l = 0; l < T.L; l++) { T.tick[l] = T.bot[0].s.tick[l]; Level *q = &T.bot[0].s.lv[l]; snprintf(p, sizeof p, "mkdir -p %s/%s", T.box, q->name); if (system(p)) return; if (q->r[q->first]->mind) snprintf(T.inc[l], 300, "%s/%s.mind", q->dir, q->r[q->first]->name); }
     for (int l = 0; l < T.L; l++) T.sum[l] = calloc(4 * HH_MAXX, sizeof(double)), T.cor[l] = calloc(HH_MAXX, sizeof(double));
     const char *tr = opt(c, v, "trace", NULL); if (tr) { T.bot[0].s.b->film = fopen(tr, "wb"); snprintf(p, sizeof p, "%s.aux", tr); T.bot[0].s.b->film2 = fopen(p, "wb"); }   /* robot 0 on film */
+    if (optf(c, v, "vlog", 0) > 0) { snprintf(p, sizeof p, "%s/vlog.tsv", T.box); T.vlog = fopen(p, "w"); }
     T.wall0 = omp_get_wtime();
     for (int i = 0; i < T.R; i++) { Bot *o = &T.bot[i]; o->id = i; for (int l = 0; l < 12; l++) o->trial[l] = -1; o->s.b->hook = NULL; tour_start(&o->s, T.seed * 104729 + i, T.hurtat); o->s.b->hook = tour_hook; o->s.b->hookarg = o; pthread_create(&o->th, NULL, tour_bot, o); }
     pthread_t mail; if (T.minds) pthread_create(&mail, NULL, tour_mailman, NULL);
@@ -200,9 +209,11 @@ static void tour(const char *ladder, int depth, char **over, int nover, int c, c
     }
     for (int i = 0; i < T.R; i++) pthread_join(T.bot[i].th, NULL);
     snprintf(p, sizeof p, "%s/robots.tsv", T.box); FILE *g = fopen(p, "w"); for (int i = 0; g && i < T.R; i++) { Body *b = T.bot[i].s.b; fprintf(g, "%d\t%.4f\t%.4f\t%.4f\t%ld\n", i, b->reached * 60 / b->time, b->falls * 60 / b->time, points(b) * 60 / b->time, b->empties); } if (g) fclose(g);
+    if (T.vlog) fclose(T.vlog);
+    for (int l = 0; l < T.L; l++) if (level_skills_n(&T.bot[0].s.lv[l])) { snprintf(p, sizeof p, "%s/skills.bin", T.box); FILE *q = fopen(p, "wb"); snprintf(p, sizeof p, "%s/skills.tsv", T.box); FILE *u = fopen(p, "w"); for (int i = 0; i < T.R; i++) { if (q) level_skills_save(&T.bot[i].s.lv[l], q); if (u) level_skills_say(&T.bot[i].s.lv[l], u); } if (q) fclose(q); if (u) fclose(u); }
     if (tr) { fclose(T.bot[0].s.b->film); fclose(T.bot[0].s.b->film2); T.bot[0].s.b->film = T.bot[0].s.b->film2 = NULL; }
     T.stop = 1; snprintf(p, sizeof p, "touch %s/stop", T.box); if (system(p)) return;
     snprintf(p, sizeof p, "%s/final.txt", T.box); f = fopen(p, "w"); for (int l = 0; f && l < T.L; l++) fprintf(f, "%s %s %s\n", T.bot[0].s.lv[l].name, T.won[l] ? strrchr(T.inc[l], '/') + 1 : "-", T.won[l] ? T.inc[l] : "-"); if (f) fclose(f);
     if (T.minds) pthread_join(mail, NULL);
-    for (int l = T.L - 1; l >= 0; l--) printf("%s: blamed %d times (V wrong %d, out of reach %d, fell short %d), letters %d, rewrites won %ld, lost %ld, driving: %s\n", T.bot[0].s.lv[l].name, T.woke[l], T.kind[l][0], T.kind[l][1], T.kind[l][2], T.asked[l] + T.open_[l], T.won[l], T.lost[l], T.bot[T.R - 1].s.lv[l].r[T.bot[T.R - 1].s.lv[l].first]->name);
+    for (int l = T.L - 1; l >= 0; l--) { printf("%s: blamed %d times (V wrong %d, out of reach %d, fell short %d), letters %d, rewrites won %ld, lost %ld, driving: %s |", T.bot[0].s.lv[l].name, T.woke[l], T.kind[l][0], T.kind[l][1], T.kind[l][2], T.asked[l] + T.open_[l], T.won[l], T.lost[l], T.bot[T.R - 1].s.lv[l].r[T.bot[T.R - 1].s.lv[l].first]->name); Level *q = &T.bot[0].s.lv[l]; for (int k = 0; k < q->nr; k++) if (q->drove[k] * 50 > q->ticks) printf(" %s %.0f%%", q->r[k]->name, 100.0 * q->drove[k] / q->ticks); printf("\n"); }
 }

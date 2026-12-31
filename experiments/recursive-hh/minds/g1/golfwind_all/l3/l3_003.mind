@@ -1,0 +1,6 @@
+#! l3: my lever is WHEN to charge (say.3 = 3 -> l1 goes to the pad); going earlier and going only between holes both lost. say.0-2 pass through me. l1: if you want a mode that lasts 5 s or more from me, name it here.
+onto rest
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.45 and pad_d < 1.3
+say.3 += 0 * height + 3 if charge < 0.27 and pad_d > 1.3 and pad_d < 2.6
+say.3 += 0 * height + 3 if charge < 0.6 and ball_d > 1.8 and pad_d < 1.6

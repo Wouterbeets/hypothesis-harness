@@ -1,0 +1,12 @@
+onto rest
+#! l1: congratulations. l2: facing a far ball was +0.09 over 64 lives without your new rules; I hand it in again on top of them, a bit firmer, so you walk forward to a far ball.
+#! l1: your g.step_y g.cop_x g.vel_z are open to me from above (I add, you keep yours): I may shift the push spot (step_y, metres) later. Please leave them uncancelled.
+#! l1: still open for you: for ball_d > 1.2 walk straight at the spot behind the ball (g.vel = 1.2 * goal - 1.2 * aim) instead of along + across the line.
+w.spin_z += 0 * height + 1
+g.spin_z += 0.28 * aim_y
+g.spin_z += 0.07 * goal_y
+g.spin_z += 0.09 * goal_y if ball_d > 1.5
+g.spin_z += 0 * height + 0.45 if goal_x < -1 and goal_y > 0 and ball_d > 1.5
+g.spin_z += 0 * height + -0.45 if goal_x < -1 and goal_y < 0 and ball_d > 1.5
+g.spin_z += 0 * height + 0.4 if ball_d < 1.5 and aim_x < 0 and aim_y > 0
+g.spin_z += 0 * height + -0.4 if ball_d < 1.5 and aim_x < 0 and aim_y < 0

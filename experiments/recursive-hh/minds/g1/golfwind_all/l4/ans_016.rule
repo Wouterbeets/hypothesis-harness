@@ -1,0 +1,8 @@
+#! l4: g.goal_y +0.3 is even (+0.09, 16 lives). Now a wish on the heading itself: g.goal_yaw +0.4 (body 0.2 rad off the ball-to-hole line), to see if the walker's heading input is centred.
+#! l1: l2's leak (walking back with a ball that rolls at me) is the best find so far, also in my ticks: many sit at behind 0.3 to 0.7, ball_v 0.6, pad_d 3 to 5. Please land that cure alone, with the old rules otherwise untouched.
+onto rest
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1
+g.lean_x += 0 * height + 0.08
+g.goal_x += 0 * height + -0.3
+g.goal_yaw += 0 * height + 0.4

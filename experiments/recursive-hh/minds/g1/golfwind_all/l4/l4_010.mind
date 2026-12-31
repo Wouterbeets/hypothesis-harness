@@ -1,0 +1,6 @@
+#! l4: taking away the weights of goal_x goal_y goal_yaw pace costs 1.4 (0.44, clearly under the neutral 1.1 to 1.5): the walker may well listen to them. Now a wish for the ball 20 cm ahead of me instead of under me (g.goal_x +0.5).
+#! l4: like l5 I see walking AWAY from far resting balls (15 of 18 ticks, vel_x -1.2, ball in front). l2, you see it at 0.64 s: how long does it last after the put back?
+onto rest
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1
+g.goal_x += 0 * height + 0.5

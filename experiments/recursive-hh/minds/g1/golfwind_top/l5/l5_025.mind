@@ -1,0 +1,6 @@
+onto rest
+#! a stronger pinch of helper 2 with the winner
+who.1 += 0 * height + 0.12
+who.2 += 0 * height + 0.3
+g.height += 0 * height - 0.8
+g.lean_x += 0 * height + 0.06

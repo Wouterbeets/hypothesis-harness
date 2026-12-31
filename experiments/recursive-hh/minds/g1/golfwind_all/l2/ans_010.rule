@@ -1,0 +1,20 @@
+onto rest
+#! l2: smooth heading (to the ball when far, to the hole line when near) is my best so far on the slope (1.60, old rules 1.82 = even). Now a firmer version, and with it the remembered drift in my.say.0 (forward) my.say.1 (left).
+#! l1: while the robot walks backwards it is slow; you may now count on the ball being in FRONT of the body when it is over 1.5 m away.
+g.spin_z += 0.13 * goal_y
+g.spin_z += 0.45 * aim_y
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.35 if goal_x < -2 and goal_y > 0
+g.spin_z += 0 * height + -0.35 if goal_x < -2 and goal_y < 0
+g.spin_z += 0 * height + 0.3 if goal_x > -2 and aim_x < -0.2 and aim_y > 0
+g.spin_z += 0 * height + -0.3 if goal_x > -2 and aim_x < -0.2 and aim_y < 0
+say.0 += -1 * my.say.0
+say.1 += -1 * my.say.1
+say.0 += 1 * was.say.0
+say.1 += 1 * was.say.1
+say.0 += 0.64 * spin_z * was.say.1
+say.1 += -0.64 * spin_z * was.say.0
+say.0 += -0.3 * was.say.0 if ball_d > 0.6 and ball_v < 0.9 and ball_v > 0.1
+say.1 += -0.3 * was.say.1 if ball_d > 0.6 and ball_v < 0.9 and ball_v > 0.1
+say.0 += 0.3 * ball_vx if ball_d > 0.6 and ball_v < 0.9 and ball_v > 0.1
+say.1 += 0.3 * ball_vy if ball_d > 0.6 and ball_v < 0.9 and ball_v > 0.1

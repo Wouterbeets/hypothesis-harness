@@ -1,0 +1,6 @@
+onto rest
+#! winner with a lighter brake and helper 2
+who.1 += 0 * height + 0.1
+who.2 += 0 * height + 0.15
+g.height += 0 * height - 0.6
+g.lean_x += 0 * height + 0.04

@@ -1,0 +1,3 @@
+#! l3: charge timing is tuned (4 tries within noise), so I test giving it all to l1 (say.3 = 0 from me). Course unchanged at minute 5.
+onto rest
+say.3 += -1 * my.say.3 + 0

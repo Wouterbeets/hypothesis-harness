@@ -12,12 +12,12 @@
 
 typedef struct { Body *b; int n; Level lv[12]; float root[HH_MAXA]; double tick[12]; } Stack;
 static const Cfg dflt = { .ratio = 8, .far = 1, .judges = 5, .hold = 4, .margin = 0.05f, .fade = 0.1f, .doubt = 0.5f, .local = 0.2f,
-    .misstol = 2.0f, .wakeat = 0.5f, .contrast = 0.5f, .honest = 1, .proof = 1, .alarm = 4, .adapt = 0.1f, .amem = 0.9f, .agate = 50, .cooldown = 500, .solo = -1, .nojudge = 0 };
+    .misstol = 2.0f, .wakeat = 0.5f, .contrast = 0.5f, .honest = 1, .proof = 1, .alarm = 4, .adapt = 0.1f, .amem = 0.9f, .agate = 50, .cooldown = 500, .solo = -1, .nojudge = 0, .lambda = 0.5f };
 
 static int setkey(Cfg *c, const char *k, float v) {
 #define I(n) if (!strcmp(k, #n)) { c->n = (int)v; return 1; }
 #define F(n) if (!strcmp(k, #n)) { c->n = v; return 1; }
-    I(ratio) I(far) I(judges) I(hold) F(margin) F(fade) F(doubt) F(local) F(misstol) F(wakeat) F(contrast) F(honest) F(proof) I(audit) I(alarm) F(adapt) F(amem) F(agate) F(learn) F(plearn) I(remember) I(cooldown) I(solo) I(quick) I(nojudge)
+    I(ratio) I(far) I(judges) I(hold) F(margin) F(fade) F(doubt) F(local) F(misstol) F(wakeat) F(contrast) F(honest) F(proof) I(audit) I(alarm) F(adapt) F(amem) F(agate) F(learn) F(plearn) I(remember) I(cooldown) I(solo) I(quick) I(nojudge) I(skills) I(calib) F(lambda)
     return 0;
 }
 

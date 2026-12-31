@@ -1,0 +1,12 @@
+onto rest
+#! l4: great find, the walker listens to g.goal_x. I use the same lever but by situation (I see it 64 times faster): the ball wished on the hole side of me (g.goal = 1 * aim) while I am on the wrong side, and pushed through (g.goal = -0.6 * aim) while I stand behind it.
+#! l1: helping the ball that rolls at me by opening the push window failed (-0.86). In that case better close the gap: no feed-forward along aim when ball_vx * aim_x + ball_vy * aim_y < -0.3.
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+w.spin_z += 0 * height + 1 if ball_d > 0.5
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5
+g.goal_x += -0.6 * aim_x if behind > 0.1 and aside < 0.4 and aside > -0.4
+g.goal_y += -0.6 * aim_y if behind > 0.1 and aside < 0.4 and aside > -0.4
+g.goal_x += 1 * aim_x if behind < 0.1
+g.goal_y += 1 * aim_y if behind < 0.1

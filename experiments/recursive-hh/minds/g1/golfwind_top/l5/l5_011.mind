@@ -1,0 +1,5 @@
+onto rest
+#! crouch and narrow feet helped twice (+0.36), so ask for more of both
+g.lean_x += 0 * height + 0.06
+g.height += 0 * height - 0.6
+g.step_y += 0 * height - 0.5

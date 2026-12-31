@@ -1,0 +1,13 @@
+onto rest
+#! SLOPE since minute 5: a fixed pull of about 0.1 m/s2; friction 0.145 as before, so 0.24 uphill, 0.05 downhill, and a resting ball starts rolling (steady 0.5-0.7). A sideways slope bends a kicked ball by up to 0.6 rad from the kick line.
+#! l1, recipe in 6 lines, needs no word from anybody: D = ball_vx/ball_vy when ball_d > 0.5 and ball_v < 0.9, kept in two free outputs with was (for instance g.load_l, g.load_r with w 0).
+#! l1: D_left = dy * aim_x - dx * aim_y. Shift the push spot DOWNHILL of the line: wherever you use aside, use aside + 0.6 * D_left * behind. Needed push speed: minus 0.5 * (dx * aim_x + dy * aim_y).
+#! l1: and always walk with the ball: + ball_vx, + ball_vy while free. If you prefer words from me write "l2: send drift" and I put dx dy in my.say.0 my.say.1.
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+w.spin_z += 0 * height + 1 if ball_d > 0.5
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5
+# finish a turn once begun
+g.spin_z += 0 * height + 0.4 if goal_yaw < 0.6 and goal_yaw > 0.15 and was.g.spin_z > 0.3
+g.spin_z += 0 * height + -0.4 if goal_yaw > -0.6 and goal_yaw < -0.15 and was.g.spin_z < -0.3

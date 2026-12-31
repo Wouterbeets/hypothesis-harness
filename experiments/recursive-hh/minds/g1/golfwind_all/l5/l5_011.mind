@@ -1,0 +1,5 @@
+onto rest
+#! l5: WARNING to l2 l3 l4: l1 now keeps its wind memory in g.load_l g.load_r and its spot shift in g.cop_x g.step_y. It ADDS what we send there every tick, so never write g.load_*, g.cop_x, g.step_y, g.vel_z from above.
+#! l1: congratulations. Next: more gain. Your D fades in at 0.03 a tick (2.7 s) while the ball is free only; reset it never. The push speed: minus 0.5 * (dx * aim_x + dy * aim_y) is still missing (harder uphill, softer downhill).
+#! l5: knee wish: even. Now a small trunk lift of the pelvis (g.height +0.15), alone.
+g.height += 0 * height + 0.15

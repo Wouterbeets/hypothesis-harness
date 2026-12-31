@@ -1,0 +1,12 @@
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+#! l0: landing the feet less far for a rolling ball lost; now the other sign (reach the foot towards where the ball rolls)
+l_hip_pitch += -0.08 * ball_vx if load_l < -0.8 and ball_d < 1.2 and my.say.3 < 0.5
+r_hip_pitch += -0.08 * ball_vx if load_r < -0.8 and ball_d < 1.2 and my.say.3 < 0.5
+l_hip_roll += 0.08 * ball_vy if load_l < -0.8 and ball_d < 1.2 and my.say.3 < 0.5
+r_hip_roll += 0.08 * ball_vy if load_r < -0.8 and ball_d < 1.2 and my.say.3 < 0.5

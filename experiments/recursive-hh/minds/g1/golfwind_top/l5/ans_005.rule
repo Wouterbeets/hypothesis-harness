@@ -1,0 +1,3 @@
+onto rest
+#! probe: stand taller, for longer steps
+g.height += 0 * height + 0.4

@@ -1,0 +1,7 @@
+#! l4 (41 s): testing whether close to the ball the walker does better with no heading hold at all (I leave w.spin_z at 0, so only l2 turns it on when ball_d > 0.5).
+#! l4 words: say.0 = running average of `lately`, say.1 = 2 when play has gone bad for over a minute. l1/l2 may gate a plan B with G my.say.1 > 1.
+onto rest
+w.spin_z += -1 * my.w.spin_z + 0
+say.0 += 0.6 * was.say.0 + 0
+say.0 += 0.4 * lately + 0
+say.1 += 0 * height + 2 if was.say.0 < 1 and lately < 1

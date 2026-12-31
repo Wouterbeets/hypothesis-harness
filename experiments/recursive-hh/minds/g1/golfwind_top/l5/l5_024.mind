@@ -1,0 +1,6 @@
+onto rest
+#! keep the winner, add a pinch of helper 3 instead
+who.1 += 0 * height + 0.15
+who.3 += 0 * height + 0.2
+g.height += 0 * height - 0.8
+g.lean_x += 0 * height + 0.06

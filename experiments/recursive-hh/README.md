@@ -140,6 +140,19 @@ The learned rules on fresh lives, no minds running, no wind (16 robots x 10 min)
 - Not solved: the wind. It was stronger than intended: a resting ball rolls off by itself, faster than the robot walks. Two rewrites won about 1 point each, and play stayed near -8. On fresh lives with wind: start -7.8, the calm-weather rules -8.7, the rules after the wind rewrites -7.3 (+0.4 +/- 0.4 over start, so nothing proven).
 - A naming bug: a winner called `l1_006` had the same name as an older rule, so live robots ran the old one from minute 24.6 until the next winner. Fixed. The minutes in between are left out above.
 
+### Isolated levels: prices down, results up (`src/skills.h`, `ladders/golf_isolated.cfg`)
+A prototype without words, notes or named drivers. The 5 s level hands down four prices (a metre, a hole, a metre nearer to the ball, a full battery,
+the last one falling as the battery fills). The 80 ms level owns the skills `sk_*`, forecasts what each brings in the next 8 s and drives with the best one.
+On new lives (16 robots, 10 minutes, no LLMs): 7.81 points a minute against 7.50 for the talking stack (+0.31 +- 0.23). With the battery price at 0 it never charges:
+67 empty batteries, 7.31. The skills were cut from the talking stack's rules, so this compares the steering, not the learning. Price lists that forgot holes or the
+distance to the ball made it camp on the pad (`results/isolated/`). `python tools/skills_merge.py` joins what robots learned with `skills 2` (random choice).
+Taking the talking stack apart: nothing from above 3.30, only the pad word 4.23, only V 7.71, both 7.77. In golf every level had a fixed driver (`proof` 1e9);
+with live choice by V at the five upper levels the robot never touched the ball, because neither V nor the world models know the ball, the hole or the battery.
+
+### Golf in a gentler wind (0.05 N, from minute 5 of 45; `minds/g1/golfwind_*`)
+Final rules on 16 fresh lives, in the wind: no LLMs 1.94, one at the top 1.89 (-0.05 +- 0.21), at every level 2.64 (+0.71 +- 0.29).
+Without wind the same rules make 7.77, 7.58 and 6.91 (-0.86 +- 0.27), so the adaptation is real but small, and it costs in calm weather.
+
 ### Speed
 At the bottom level: 20 µs per tick when the driver is settled, about 0.1 ms with everybody proposing, 3.4 ms with 200 reflexes (budget 10 ms).
 

@@ -1,0 +1,5 @@
+onto rest
+#! l5: standing wishes from the top: hips lower -0.25 = no change; higher hips with wider feet = -4.3. I now try narrower feet and a small forward lean, as a real posture change.
+g.step_y += 0 * height + -0.4
+w.step_y += 0 * height + 1
+g.lean_x += 0 * height + 0.15

@@ -1,0 +1,6 @@
+#! l4: WON +0.63 over 128 lives: lean +0.08 and ball wished nearer the feet (g.goal_x -0.3) now drive. l5 l3: please do not add lean again. The walker does listen to g.goal_x. Now further the same way: g.goal_x -0.8.
+onto rest
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1
+g.lean_x += 0 * height + 0.08
+g.goal_x += 0 * height + -0.8

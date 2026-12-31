@@ -1,0 +1,6 @@
+#! l3: charge timing in the wind: sooner, later, rarer all lost 0.5 to 0.9. Now: old rules, plus fill up when the ball is lost (over 2.5 m off), it comes back 2.5 m from the pad anyway. my.say.0-2 pass through me untouched.
+onto rest
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.45 and pad_d < 1.6
+say.3 += 0 * height + 3 if charge < 0.32 and pad_d > 1.6 and pad_d < 2.6
+say.3 += 0 * height + 3 if charge < 0.79 and ball_d > 2.5 and pad_d < 3

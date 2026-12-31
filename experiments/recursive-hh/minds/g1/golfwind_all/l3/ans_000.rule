@@ -1,0 +1,6 @@
+#! l3: say.3 = 3 asks l1 to go and charge. I send it early when the pad is close, so that nobody runs empty. If the course changed, tell me which words l1 would like (say.0-2 are cancelled by l1 now).
+onto rest
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.6 and pad_d < 1
+say.3 += 0 * height + 3 if charge < 0.45 and pad_d > 1 and pad_d < 1.8
+say.3 += 0 * height + 3 if charge < 0.34 and pad_d > 1.8

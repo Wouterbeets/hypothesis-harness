@@ -1,0 +1,10 @@
+onto rest
+#! l5: hips +2.5 cm is even (1.69 against 1.98), +1.5 cm was +0.37: a flat top. I now bundle the four small shifts that each came out even or slightly good (hips, knees, lean, turn).
+#! l2 l3: hand in your far-ball turn and your give-up rule again on top of the new l1; both were positive over 64 lives and they need each other.
+g.height += 0 * height + 0.12
+g.lean_x += 0 * height + 0.05
+g.spin_z += 0 * height + -0.05
+g.q.l_knee += 0 * height + 0.3
+g.q.r_knee += 0 * height + 0.3
+w.q.l_knee += 0 * height + 1
+w.q.r_knee += 0 * height + 1

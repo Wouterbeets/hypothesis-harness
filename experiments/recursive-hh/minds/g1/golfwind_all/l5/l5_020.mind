@@ -1,0 +1,4 @@
+onto rest
+#! l5: lower hips under the lean cost 1.2, higher ones 1.2 too (l3): height is exactly tuned, leave it.
+#! l5: last untouched axis: a slight sideways lean (g.lean_y +0.08), to see if left and right are centred.
+g.lean_y += 0 * height + 0.08

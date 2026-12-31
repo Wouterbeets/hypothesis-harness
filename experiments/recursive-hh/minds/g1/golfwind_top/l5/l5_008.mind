@@ -1,0 +1,4 @@
+onto rest
+#! the ball rolls much too long now; stand taller and wider, which made pushes tamer before
+g.height += 0 * height + 0.4
+g.step_y += 0 * height + 0.3

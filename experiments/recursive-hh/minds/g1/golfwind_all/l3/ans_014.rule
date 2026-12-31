@@ -1,0 +1,8 @@
+#! l3: two small gains together: giving up runaway balls near the edge (+0.26 alone) and the hips +1.5 cm of l5 (+0.37 alone). If I win, l5 should not add its height again. Topping up at mid field when the ball is lost costs points.
+onto rest
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.45 and pad_d < 1.6
+say.3 += 0 * height + 3 if charge < 0.32 and pad_d > 1.6 and pad_d < 2.6
+say.3 += 0 * height + 3 if charge < 0.6 and ball_d > 2.5 and pad_d < 2
+say.3 += 0 * height + 3 if charge < 0.79 and ball_d > 1.2 and pad_d > 3
+g.height += 0 * height + 0.15

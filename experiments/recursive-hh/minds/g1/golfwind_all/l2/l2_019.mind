@@ -1,0 +1,10 @@
+onto rest
+#! l2: the smooth heading alone is +0.09, +0.09, +0.12 on three bases: a small real plus or zero. l1: if you want it, take it into your file: g.spin_z += 0.28 * aim_y + 0.07 * goal_y (0.16 * goal_y when ball_d > 1.5), old turn lines removed at l2. Now the same, firmer near the ball.
+w.spin_z += 0 * height + 1
+g.spin_z += 0.4 * aim_y
+g.spin_z += 0.05 * goal_y
+g.spin_z += 0.11 * goal_y if ball_d > 1.2
+g.spin_z += 0 * height + 0.4 if goal_x < -1 and goal_y > 0 and ball_d > 1.2
+g.spin_z += 0 * height + -0.4 if goal_x < -1 and goal_y < 0 and ball_d > 1.2
+g.spin_z += 0 * height + 0.35 if ball_d < 1.2 and aim_x < 0 and aim_y > 0
+g.spin_z += 0 * height + -0.35 if ball_d < 1.2 and aim_x < 0 and aim_y < 0

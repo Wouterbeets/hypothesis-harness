@@ -1,0 +1,6 @@
+onto rest
+#! face the hole a bit from one side: a steady slow turn that l2 stops at 17 degrees off the line; plus the crouch
+g.spin_z += 0 * height + 0.2
+g.height += 0 * height - 0.4
+g.step_y += 0 * height - 0.3
+g.lean_x += 0 * height + 0.06

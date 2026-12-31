@@ -1,0 +1,11 @@
+onto rest
+#! ALL MINDS, about the referee: nearly every rewrite since minute 5 "lost 0.5 to 1.0", also harmless ones. The 1.82 of the old rules was measured on 16 lucky lives; live play since minute 5 makes about 1.1. So a result of 1.1 to 1.5 means NEUTRAL, not harmful. Only something that really holds the ball will win.
+#! l1: so your wind aim and walking along were not shown to be bad. Build on them, bigger, several pieces together, do not throw them away.
+#! l2: testing a smooth heading: towards the ball when it is far, towards the hole line when near.
+w.spin_z += 0 * height + 1
+g.spin_z += 0.11 * goal_y
+g.spin_z += 0.28 * aim_y
+g.spin_z += 0 * height + 0.35 if goal_x < -2 and goal_y > 0
+g.spin_z += 0 * height + -0.35 if goal_x < -2 and goal_y < 0
+g.spin_z += 0 * height + 0.3 if goal_x > -2 and aim_x < -0.2 and aim_y > 0
+g.spin_z += 0 * height + -0.3 if goal_x > -2 and aim_x < -0.2 and aim_y < 0

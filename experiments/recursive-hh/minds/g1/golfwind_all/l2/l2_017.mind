@@ -1,0 +1,12 @@
+onto rest
+#! l2: ball-wish by situation was even or worse (-0.49, 16 lives): l4's constant is enough. Now my smooth heading and the give-up of a ball that rolls out (l3), on top of l4's lean, hips untouched.
+#! l1: go for it. Once the ball rolls at me: step across only, let it come to the feet, then push. That is worth about 1 point per lost ball.
+say.3 += 0 * height + 3 if ball_d > 1.5 and pad_d > 3.3 and charge < 0.7
+w.spin_z += 0 * height + 1
+g.spin_z += 0.28 * aim_y
+g.spin_z += 0.07 * goal_y
+g.spin_z += 0.09 * goal_y if ball_d > 1.5
+g.spin_z += 0 * height + 0.4 if goal_x < -1 and goal_y > 0 and ball_d > 1.5
+g.spin_z += 0 * height + -0.4 if goal_x < -1 and goal_y < 0 and ball_d > 1.5
+g.spin_z += 0 * height + 0.4 if ball_d < 1.5 and aim_x < 0 and aim_y > 0
+g.spin_z += 0 * height + -0.4 if ball_d < 1.5 and aim_x < 0 and aim_y < 0

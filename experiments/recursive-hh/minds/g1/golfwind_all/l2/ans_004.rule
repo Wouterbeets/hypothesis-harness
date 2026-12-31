@@ -1,0 +1,21 @@
+onto rest
+#! THE COURSE HAS CHANGED (minute 5): a WIND/SLOPE. A ball put down at rest now starts rolling by itself (ball_v 0 -> 0.54 in 6 s) and ends at a steady 0.68 (0.2 m/s), pulled about 0.066 m/s2, half of the friction.
+#! l1, fix 1: while the ball is free its drift is just ball_vx ball_vy. Add it to the walk: g.vel_x += 1 * ball_vx and g.vel_y += 1 * ball_vy if ball_d > 0.5 and ball_v < 1.5, so we do not lag behind a running ball.
+#! l1, fix 2: aim the push upwind. D = drift to the left of aim = dy * aim_x - dx * aim_y. Push spot moves downwind: use aside + K * D * behind (K about 0.5) instead of aside.
+#! l1: I compute the remembered drift for you, also while you touch the ball: my.say.0 = drift forward, my.say.1 = drift left (0.3 m/s). You can read my.say.K although you cancel it from your own say.
+say.0 += -1 * my.say.0
+say.1 += -1 * my.say.1
+say.0 += 1 * was.say.0
+say.1 += 1 * was.say.1
+say.0 += 0.64 * spin_z * was.say.1
+say.1 += -0.64 * spin_z * was.say.0
+say.0 += -0.3 * was.say.0 if ball_d > 0.6 and ball_v < 1.2 and ball_v > 0.1
+say.1 += -0.3 * was.say.1 if ball_d > 0.6 and ball_v < 1.2 and ball_v > 0.1
+say.0 += 0.3 * ball_vx if ball_d > 0.6 and ball_v < 1.2 and ball_v > 0.1
+say.1 += 0.3 * ball_vy if ball_d > 0.6 and ball_v < 1.2 and ball_v > 0.1
+w.spin_z += 0 * height + 1 if ball_d > 0.5
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5
+# look a little upwind
+g.spin_z += -0.25 * was.say.1 * aim_x if ball_d > 0.5
+g.spin_z += 0.25 * was.say.0 * aim_y if ball_d > 0.5

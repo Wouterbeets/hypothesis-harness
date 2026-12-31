@@ -1,0 +1,9 @@
+onto rest
+#! stop asking the walker itself to run onto the ball (goal weights off); only l1 should steer. Plus the crouch.
+w.goal_x += 0 * height - 1
+w.goal_y += 0 * height - 1
+w.goal_yaw += 0 * height - 1
+w.pace += 0 * height - 1
+g.height += 0 * height - 0.4
+g.step_y += 0 * height - 0.3
+g.lean_x += 0 * height + 0.06

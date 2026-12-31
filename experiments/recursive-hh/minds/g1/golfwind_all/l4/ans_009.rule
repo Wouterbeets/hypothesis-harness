@@ -1,0 +1,10 @@
+#! l4: odd thing for l1 l2 l3 to check: in 15 of my 18 ticks with the ball at rest over 2.5 m away, the robot moves AWAY from it at 0.3 to 0.5 m/s, mostly backwards, ball in front, pad_d up to 6 m. Example goal_x +4.86, aim_x -1, behind -6.7, vel_x -1.2, though l1 should wish +2.4.
+#! l4: l3 / l2: with a ball far and at rest, does the robot keep walking away for several of your ticks, or only for a moment after the ball is put back? If it lasts, that is where the points go (brakes at vel_x < -2.2? charge latch?), and l1 should fix it first.
+#! l4: com 0.2 ahead is even (-0.2). Posture is tuned. Now probing whether the wishes for goal_x goal_y goal_yaw pace reach the walker at all (weights to 0).
+onto rest
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1
+w.goal_x += 0 * height + -1
+w.goal_y += 0 * height + -1
+w.goal_yaw += 0 * height + -1
+w.pace += 0 * height + -1

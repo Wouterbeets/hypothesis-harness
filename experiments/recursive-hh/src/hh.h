@@ -137,6 +137,8 @@ typedef struct {
     float adapt, amem, agate;    /* adapt: how strongly I believe my actions arrive as sent (0 = do not even check); amem: forgetting; agate: evidence needed to act on a change */
     int quick;                   /* when the driver is fixed, only two judges bet and nobody else thinks */
     int nojudge;                 /* own model judges own proposal (ablation) */
+    int deaf;                    /* words from above are not heard: say.* is my own scratch memory */
+    int skills, calib; float lambda;   /* isolated prototype, see skills.h: 1 = choose among sk_* reflexes by forecast fitness, 2 = at random, to learn */
 } Cfg;
 
 typedef struct { float *x, *V, *a, *y; int n, cap, at; } Ring;
@@ -168,6 +170,7 @@ typedef struct Level {
     /* exploration, used only while collecting */
     int explore; Rng rng; float xsig, xhold, xoff[HH_MAXA]; int xleft, xwho; float xmask;
     struct { float *buf; int n, cap, left; float keep; float tag; int mute; } tap;  /* rows kept for learning, in runs of 8 */
+    void *skills;
     void *wire;                  /* what I have learned about how my actions really arrive (see level.c) */
     int wake_flag;               /* set when this level's mind is asked for */
     char wake_why[128]; float vow, got, slack, lapse, lapsed, fadeout; /* my last tick: how much V I promised, how much came */
@@ -184,5 +187,6 @@ int level_mind(Level *l, const char *path);       /* add a mind's reflex to a ru
 float level_wire(const Level *l, int j, float *o);
 void level_wire_copy(Level *l, const Level *from);
 void level_letter(const Level *l, double tick, FILE *f);          /* what this level's mind is told when it wakes */
+int level_skills_n(const Level *l); void level_skills_save(const Level *l, FILE *f); void level_skills_say(const Level *l, FILE *f);
 int level_admit(Level *l, const char *path, char *why, int n);    /* load a mind's reflex, test it on the saved window, let it in or not */
 #endif

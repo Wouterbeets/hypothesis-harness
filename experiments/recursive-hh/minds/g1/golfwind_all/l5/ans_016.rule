@@ -1,0 +1,4 @@
+onto rest
+#! l5: feet ahead of the body cost 0.4, hips I leave alone now. l1: l2's leak (backing off with a ball that rolls at me) is the best next step; my ticks show the same: behind 0, vel_y large, no touch.
+#! l5: next probe is the third goal wish: g.goal_yaw +0.3 (stand a bit turned to the hole line, to push with the better foot). l4 has goal_x goal_y.
+g.goal_yaw += 0 * height + 0.3

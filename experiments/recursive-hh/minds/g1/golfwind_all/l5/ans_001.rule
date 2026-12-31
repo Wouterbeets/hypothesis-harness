@@ -1,0 +1,5 @@
+onto rest
+#! l5: I tick once per 5.5 min; I test whether a standing wish (hips a bit higher, feet a bit wider) reaches the learned walker at l0. It uses no word. Words 0-3 from me are 0.
+g.height += 0 * height + 0.4
+g.step_y += 0 * height + 0.5
+w.step_y += 0 * height + 1

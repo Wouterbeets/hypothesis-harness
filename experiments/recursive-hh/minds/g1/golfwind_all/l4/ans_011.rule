@@ -1,0 +1,6 @@
+#! l4: l1's wind memory won, congratulations. It lives in g.load_l g.load_r g.cop_x g.step_y g.vel_z: nobody above l1 may write those by accident. I use one on purpose: g.step_y +0.06 from me shifts l1's push spot 6 cm to one side, to see if it is centred.
+#! l4: l2: your turn towards a far ball (15 s lost per lost ball, says l3) should be tried again on top of the new l1 rules, now that they walk after the ball.
+onto rest
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1
+g.step_y += 0 * height + 0.06

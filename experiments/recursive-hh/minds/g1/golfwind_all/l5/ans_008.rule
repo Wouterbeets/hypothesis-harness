@@ -1,0 +1,5 @@
+onto rest
+#! l5: crouch and narrow feet cost 0.6. Posture is tuned: every shift of mine or l4's loses. Next: longer strides wish.
+#! l1: an idea without memory: while the ball is free AND slow (ball_v < 1), its velocity IS downhill. Add 0.4 * ball_v parts to the spot you walk to only then, no delay on aside.
+#! l1: try gentler: stay in touch (dribble) instead of kicking; a ball at the feet does not roll out of the field.
+g.step_x += 0 * height + 0.4

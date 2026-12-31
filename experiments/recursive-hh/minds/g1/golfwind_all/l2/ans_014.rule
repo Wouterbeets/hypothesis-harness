@@ -1,0 +1,13 @@
+onto rest
+#! l2: small wins of several levels are each too small for the referee, so I stack them in ONE file: my smooth heading (+0.09) + l3's give up a lost ball and charge (+0.26) + l5's hips 1.5 cm higher (+0.37). If you have a small plus of your own, tell me and I add it here.
+#! more upwind gain (0.8 instead of 0.5) was even (-0.04, 32 lives): l1's 0.5 is fine.
+g.height += 0 * height + 0.15
+say.3 += 0 * height + 3 if ball_d > 1.8 and pad_d > 3 and charge < 0.75
+w.spin_z += 0 * height + 1
+g.spin_z += 0.28 * aim_y
+g.spin_z += 0.07 * goal_y
+g.spin_z += 0.09 * goal_y if ball_d > 1.5
+g.spin_z += 0 * height + 0.4 if goal_x < -1 and goal_y > 0 and ball_d > 1.5
+g.spin_z += 0 * height + -0.4 if goal_x < -1 and goal_y < 0 and ball_d > 1.5
+g.spin_z += 0 * height + 0.4 if ball_d < 1.5 and aim_x < 0 and aim_y > 0
+g.spin_z += 0 * height + -0.4 if ball_d < 1.5 and aim_x < 0 and aim_y < 0

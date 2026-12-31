@@ -1,0 +1,3 @@
+onto rest
+#! probe: lean a little forward only, for more speed
+g.lean_x += 0 * height + 0.2
