@@ -1,5 +1,5 @@
 import json,sys,collections
-R=[json.loads(l) for l in open("/home/user/hypothesis-harness/experiments/kitchen365/ledger.jsonl")]
+R=[json.loads(l) for l in open(__file__.rsplit("/",1)[0]+"/ledger.jsonl" if "/" in __file__ else "ledger.jsonl")]
 D=collections.OrderedDict()
 for r in R: D.setdefault(r["task"],[]).append(r)
 print(len(R),"attempts",sum(r["success"] for r in R),"wins",len(D),"tasks",sum(any(x["success"] for x in v) for v in D.values()),"tasks with a win; first tries won",sum(v[0]["success"] for v in D.values()))

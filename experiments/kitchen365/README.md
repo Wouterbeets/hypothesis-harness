@@ -12,6 +12,7 @@ The benchmark is [RoboCasa365](https://robocasa.ai): 365 kitchen tasks, of which
 - `baselines/`: do nothing, random actions, and a SmolVLA runner (its weights could not be downloaded here).
 
 ## Run
+    launch.sh                                                             # a fresh machine: simulator, assets, our body, SmolVLA on the GPU (not run on a GPU yet)
     run.py --tasks target50 --sweep --seeds 1 --jobs 4 --note my-sweep     # one pass, a fresh kitchen for every task
     tally.py my-sweep
 

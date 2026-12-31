@@ -1,0 +1,10 @@
+{"task": "CloseToasterOvenDoor", "seed": 2290, "episode": 0, "success": false, "steps": 501, "left": 1.0, "layout": 21, "style": 52, "at": "2026-12-31T04:41:47Z"}
+{"task": "CloseFridge", "seed": 2190, "episode": 0, "success": false, "steps": 501, "left": 0.0, "layout": 38, "style": 57, "at": "2026-12-31T04:41:50Z"}
+{"task": "OpenDrawer", "seed": 2690, "episode": 0, "success": false, "steps": 501, "left": 1.0, "layout": 40, "style": 33, "at": "2026-12-31T04:42:10Z"}
+{"task": "OpenCabinet", "seed": 2590, "episode": 0, "success": false, "steps": 501, "left": 1.0, "layout": 17, "style": 49, "at": "2026-12-31T04:42:20Z"}
+{"task": "OpenStandMixerHead", "seed": 2790, "episode": 0, "success": false, "steps": 501, "left": 1.0, "layout": 36, "style": 15, "at": "2026-12-31T04:42:32Z"}
+{"task": "SlideDishwasherRack", "seed": 3390, "episode": 0, "success": false, "steps": 501, "left": 1.947, "layout": 35, "style": 21, "at": "2026-12-31T04:42:46Z"}
+{"task": "TurnOffStove", "seed": 3490, "episode": 0, "success": false, "steps": 501, "left": 1.0, "layout": 50, "style": 45, "at": "2026-12-31T04:42:56Z"}
+{"task": "TurnOnElectricKettle", "seed": 3590, "episode": 0, "success": false, "steps": 501, "left": 1.0, "layout": 34, "style": 46, "at": "2026-12-31T04:43:09Z"}
+{"task": "TurnOnMicrowave", "seed": 3690, "episode": 0, "success": false, "steps": 501, "left": 1.0, "layout": 58, "style": 31, "at": "2026-12-31T04:43:18Z"}
+{"task": "TurnOnSinkFaucet", "seed": 3790, "episode": 0, "success": false, "steps": 501, "left": 1.0, "layout": 48, "style": 23, "at": "2026-12-31T04:43:41Z"}

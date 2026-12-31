@@ -8,7 +8,7 @@ Mapping follows LeRobot v0.6.1 envs/robocasa.py and robocasa wrappers/gym_wrappe
 import argparse, fcntl, json, os, subprocess, sys, time
 from pathlib import Path
 H = Path(__file__).resolve().parent; OUT = Path(os.environ.get("RESULTS", H / "results.jsonl"))
-MODEL = Path(os.environ.get("SMOLVLA", "/home/user/vla/model")); REVISION = "f7af588d11e30b0069f200792fb285904b74c80b"
+MODEL = Path(os.environ.get("SMOLVLA", "/home/user/vla/model")); DEV = os.environ.get("DEVICE", "cpu"); REVISION = "f7af588d11e30b0069f200792fb285904b74c80b"
 NEED = ("model.safetensors", "policy_preprocessor_step_5_normalizer_processor.safetensors", "policy_postprocessor_step_0_unnormalizer_processor.safetensors")
 CAMS = ("robot0_agentview_left", "robot0_agentview_right", "robot0_eye_in_hand")   # the checkpoint's own preprocessor renames them camera1, 2, 3
 
@@ -59,10 +59,10 @@ class SmolVLA:
         from lerobot.configs.policies import PreTrainedConfig
         from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
         from lerobot.policies.factory import make_pre_post_processors
-        c = PreTrainedConfig.from_pretrained(MODEL); c.device = "cpu"
+        c = PreTrainedConfig.from_pretrained(MODEL); c.device = DEV
         c.load_vlm_weights = False   # the checkpoint holds the whole network; strict=True below proves nothing is missing
         self.p = SmolVLAPolicy.from_pretrained(MODEL, config=c, strict=True).eval()
-        self.pre, self.post = make_pre_post_processors(c, pretrained_path=str(MODEL), preprocessor_overrides={"device_processor": {"device": "cpu"}})
+        self.pre, self.post = make_pre_post_processors(c, pretrained_path=str(MODEL), preprocessor_overrides={"device_processor": {"device": DEV}})
         self.lang = None; self.every = c.n_action_steps; self.torch = torch; self.think = 0.0; self.p.reset()
     def act(self, env, obs):
         import numpy as np
@@ -74,7 +74,7 @@ class SmolVLA:
             with self.torch.inference_mode(): x = self.p.select_action(self.pre(b))
             self.think += time.time() - t
         else: x = self.p._queues["action"].popleft()   # what select_action does between chunks, without needing pictures
-        return to_env(env, self.post(x)[0].float().numpy().astype(np.float64))
+        return to_env(env, self.post(x)[0].float().cpu().numpy().astype(np.float64))
 
 def make(task, seed, split):
     os.environ.setdefault("MUJOCO_GL", "egl")
