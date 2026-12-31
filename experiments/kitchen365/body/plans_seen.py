@@ -47,7 +47,7 @@ def _(b, e): water(b, e.sink); b.pick("lettuce"); b.place([spot(b, e.sink.water_
 def _(b, e): b.pick("obj"); loc, x = burners(b, e.stove)[0]; b.place([x], drop=True); light(b, e.stove, loc); b.tuck()
 @task("PreSoakPan")
 def _(b, e):
-    for n in ("obj1", "obj2"): b.pick(n); b.place(b.room(e.sink, margin=.12, level=.08)[:12])
+    for n in ("obj1", "obj2"): b.pick(n); b.place(b.room(e.sink, margin=.12, level=.08)[:12], drop='middle')
     water(b, e.sink); b.tuck()
 @task("PrepareCoffee")
 def _(b, e):
@@ -81,7 +81,7 @@ def _(b, e):
 @task("LoadDishwasher")
 def _(b, e):
     d = e.dishwasher; r = d._joint_names["rack"]; r = r if isinstance(r, str) else r[0]
-    for n in ("dish0", "dish1"): b.pick(n); b.place(on_part(b, r)[:12])
+    for n in ("dish0", "dish1"): b.pick(n); b.place(on_part(b, r)[:12], drop='middle')
     b.work(r, b.m.jnt_range[b.jid(r)][0], tol=.03); b.door(d, 0.0, done=lambda: d.is_closed(e, th=.04))
 @task("SearingMeat")
 def _(b, e): b.pick("pan"); b.place([dict(burners(b, e.stove))[e.knob]], drop=True); move(b, "meat", "pan"); light(b, e.stove, e.knob); b.tuck()

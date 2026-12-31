@@ -163,7 +163,7 @@ class Hands(Body):
             s.sync(); ok = s.grasp_ok(body, p, R)
             if ok: q, qp = ok
         bad.append((p, z)); s.grip = -1.0
-        s.reach(p - z * .09, R, q=qp); sh = s.d.xpos[body] - p0
+        s.reach(p - z * .09, R, q=qp); s.go(p - z * .09, R, tol=.005, settle=12); sh = s.d.xpos[body] - p0
         if .003 < np.linalg.norm(sh) < .05: p = p + sh          # it moved since the plan was made
         a = s.err(p - z * .09, R); s.go(p, R, v=.02, tol=.005, settle=26); s.sync()
         sit = f"(before {a[0]:.3f} {a[1]:.2f}, at {((s.eef()[0] - p) @ R).round(3).tolist()} {s.err(p, R)[1]:.2f}, elbow {np.abs(s.q() - q).max():.2f}, thing moved {np.linalg.norm(s.d.xpos[body] - p0):.3f}, touching {s.touching()})"; s.gripper(True, 9)
@@ -195,8 +195,8 @@ class Hands(Body):
             for sp in spots:
                 for a in np.arange(yaws) * 2 * np.pi / yaws:
                     Rt = rz(a) @ R0; low = (P @ Rt.T)[:, 2].min(); mid = (P @ Rt.T); mid = (mid.max(0) + mid.min(0)) / 2
-                    for gp in ((gap,) if not drop else (gap, .03, .06, .10)):
-                        X = np.array([sp[0] - mid[0], sp[1] - mid[1], sp[2] - low + gp]) if not drop else np.array([sp[0], sp[1], sp[2] - low + gp])
+                    for gp in ((gap,) if not drop else (gap, .03, .06, .10) if drop is True else (gap, .04, .08, .12, .16)):
+                        X = np.array([sp[0] - mid[0], sp[1] - mid[1], sp[2] - low + gp]) if drop is not True else np.array([sp[0], sp[1], sp[2] - low + gp])
                         E = Rt @ h["R"].T; e = X - E @ h["p"]; r = np.linalg.norm(e - o)
                         if r < .86: C.append((np.linalg.norm(log(E.T @ (rz(wrap(b[2] - cur[2])) @ R))) * .3 + abs(r - .55) + 6 * gp, e, E))
             for sc, e, E in sorted(C, key=lambda x: x[0])[:24 if not drop else 50]:
