@@ -30,7 +30,7 @@ class Body:
         s.lo, s.hi = m.jnt_range[[J(f"robot0_joint{i}").id for i in range(1, 8)]].T; s.lo = s.lo + .05; s.hi = s.hi - .05
         s.q0 = np.array(env.robots[0].init_qpos)
         s.ctl = env.robots[0].composite_controller.part_controllers["right"]
-        s.grip = -1.0; s.held = None; s.tip = .35; s.look = None
+        s.grip = -1.0; s.held = None; s.tip = .35; s.tight = None; s.look = None
         # scratch model: only robot-vs-world contacts, with a margin
         import copy
         s.m2 = m2 = copy.copy(m); s.d2 = mujoco.MjData(m2)
@@ -255,6 +255,9 @@ class Body:
         """in the scratch copy: something with a load must stay about level"""
         if not s.held or not s.held.get("load"): return True
         b = s.held["body"]; return float(s.d2.xmat[b].reshape(3, 3)[:, 2] @ s.d.xmat[b].reshape(3, 3)[:, 2]) > (np.cos(s.tip) if cos is None else cos)
+    def brush(s, q, ig):
+        """does this pose come too close to something? the pairs in s.tight (close already at one end of the way) may stay close"""
+        return any(x < .002 or s.tight is not None and (a, b) not in s.tight for a, b, x in s.hits(q, ig, pen=.004 if s.tight is None else -.010))
     def walk(s, q, pts, ig):
         """would the real arm, whose elbow goes where the controller lets it, follow these hand poses freely? returns the last arm pose or None"""
         p, R = pts[0]
@@ -262,7 +265,7 @@ class Body:
             w = log(Q @ R.T); n = max(1, int(np.ceil(max(np.linalg.norm(P - p) / .05, np.linalg.norm(w) / .25))))
             for i in range(1, n + 1):
                 k = s.ik(p + (P - p) * i / n, exp(w * i / n) @ R, q, it=12, tol=(.012, .06), pull=.03)
-                if k is None or np.abs(k - q).max() > .9 or not s.free(k, ig, pen=.004) or not s.level(): return None
+                if k is None or np.abs(k - q).max() > .9 or s.brush(k, ig) or not s.level(): return None
                 q = k
             p, R = P, Q
         return q
@@ -290,10 +293,12 @@ class Body:
         if qb is None: raise Miss("no arm pose")
         s.sync()
         if not s.free(qb, ignore, pen=.004): raise Miss(f"goal blocked {s.why(qb, ignore)[:3]}")
-        start = {(a, b) for a, b, _ in s.hits(qa)}; ig = lambda a, b: (a, b) in start or (ignore is not None and ignore(a, b))
-        for s.tip in (.35, .65):         # hand-made ways first
+        start = {(a, b) for a, b, _ in s.hits(qa)}; x0 = s.eef()[0]
+        ig = lambda a, b: (a, b) in start and (s.tight is None or np.linalg.norm(s.d2.site_xpos[s.site] - x0) < .10) or (ignore is not None and ignore(a, b))          # what it touches now it may touch on the first 10 cm only
+        ends = {(a, b) for x in (qa, qb) for a, b, _ in s.hits(x, pen=-.014)}
+        for s.tip, s.tight in ((.35, ends), (.35, None), (.65, None)):         # hand-made ways first, those that keep a good centimetre from everything before the others
             pts = s.ways(qa, p, R, ig, budget, qb)
-            if pts or not (s.held and s.held["load"]): break
+            if pts or s.tight is None and not (s.held and s.held["load"]): break
         if pts:
             for P, Q in pts[:-1]: s.go(P, Q, v=v, settle=0)
             e = s.go(*pts[-1], v=v, tol=tol, settle=15)
@@ -380,6 +385,17 @@ class Body:
         if len(b) > 3: s.torso(b[3])
         return True
     def drive(s, goal, tol=(.012, .02), path=None, lift=None):
+        """base to world (x, y, yaw); when it runs into something it backs away from it and looks for another way"""
+        for k in range(3):
+            try: return s._drive(goal, tol, path, lift)
+            except Miss as e:
+                if str(e) != "base stuck" or k == 2: raise
+                b = s.base(); s.sync(); s.hits(); c = [x.pos[:2].copy() for x in s.d2.contact[:s.d2.ncon] if s.basegeom[x.geom].any()]
+                a = b[:2] - np.mean(c, 0) if c else b[:2] - np.asarray(goal)[:2]; a = a / max(np.linalg.norm(a), 1e-6)
+                try: s._drive([*(b[:2] + a * (.06 + .05 * k)), b[2]], tol=(.03, .1), path=[np.array([*(b[:2] + a * (.06 + .05 * k)), b[2]])])
+                except Miss: pass
+                s.nogo = [x for x in s.__dict__.get("nogo", []) if x[1] != s.t]; path = None
+    def _drive(s, goal, tol=(.012, .02), path=None, lift=None):
         """base to world (x, y, yaw), hand kept still relative to the base"""
         goal = np.asarray(goal, float); path = path or s.drive_path(goal)
         if path is None: s.__dict__.setdefault("nogo", []).append((goal, s.t)); raise Miss("no way to drive there")

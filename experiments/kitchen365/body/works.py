@@ -77,7 +77,7 @@ class Works(Hands):
             if q is None or s.hits(q, ig, pen=.010): break
             ok = i
         s.d2.qpos[adr] = v0; return ok / n
-    def work(s, joint, goal, tol=.03, kinds=("push", "hold", "hook"), turn=False, rounds=5, geoms=None, filt=None, budget=12, done=None, dist=(.5, .62, .75, .9), away=True, lead=.16, need=.99):
+    def work(s, joint, goal, tol=.03, kinds=("push", "hold", "hook"), turn=False, rounds=5, geoms=None, filt=None, budget=12, done=None, dist=(.5, .58, .66, .75, .9), away=True, lead=.16, need=.99):
         """bring a joint to a value. done() can say earlier that it is enough"""
         j = s.jid(joint) if isinstance(joint, str) else joint; G = s.part(j) if geoms is None else list(geoms); bad = []
         if not G: raise Miss(f"nothing to hold on joint {s.m.joint(j).name}")

@@ -109,11 +109,16 @@ class Hands(Body):
         if qm is None: return bad("mid ik")
         H = s.hits(qm, ig, pen=.003)
         if H: return bad("mid", H)
+        for up in (.10, .05, .025):      # and can it be lifted without the arm running into what hangs above?
+            qu = s.ik(p + [0, 0, up], R, q)
+            if qu is None or not s.hits(qu, ig, pen=.004): s.rise = up; break
+        else: return bad("lift", s.hits(qu, ig, pen=.004))
         return q, qp
     # ---- where to stand
-    def stands(s, pt, dist=(.55, .68, .8, .92), n=24, yaws=(0, .35, -.35), maxn=14, facing=None, q=None):
+    def stands(s, pt, dist=(.55, .62, .68, .74, .8, .92), n=24, yaws=(0, .35, -.35), maxn=14, facing=None, q=None):
         cur = s.base(); out = []; keep = s.d2.qpos.copy(); s.sync(); h = float(np.clip(pt[2] - 1.12, 0, .33)) if len(pt) > 2 else 0.0; h = h if h > .05 else 0.0
         s.d2.qpos[s.aq] = s.tuck_pose()[2] if q is None else q
+        up = pt[2] - s.d.site_xpos[s.org][2] + s.lift_h() - h if len(pt) > 2 else 0.0; dist = [r for r in dist if np.hypot(r, up) < .90] or dist       # too far for the arm once the height is counted
         for r in dist:
             for a in np.arange(n) * 2 * np.pi / n:
                 if facing is not None and abs(wrap(a - facing)) > 1.0: continue
@@ -161,14 +166,18 @@ class Hands(Body):
     def pick(s, name, tries=4, prefer=(0, 0, -1), maxw=.074, here=True, lift=.10, filt=None, budget=14, body=None, then=None):
         """then = (spots, options of place): only take it in a way that also lets it be set down there, if such a way is found"""
         body = s.obj(name) if body is None else body; bad = []
+        M = s.__dict__.setdefault("_nograsp", {}); key = (body, s.t, then is None)          # nothing has moved since the last search found nothing: do not search again
+        if M.get(key, 0) > 1: raise Miss(f"no grasp of {name} (looked already)")
         for k in range(tries):
             try: return s._pick(name, body, bad, prefer, maxw, here, lift, filt, budget, then)
             except Miss as e:
                 s.snap("pick_" + str(e)[:10].replace(' ', '_')); s.note(miss=f"pick {name}", why=str(e), k=k); s.detach(); s.grip = -1.0
                 if s.eef()[0][2] < s.d.xpos[body][2] + .15:
                     p, R = s.eef(); s.go(p - R[:, 2] * .08, v=.03, settle=2)
+                if str(e).startswith("no grasp"): key = (body, s.t, then is None); M[key] = M.get(key, 0) + 1
                 if k == tries - 1 or str(e).startswith("no grasp") and k: raise
                 if str(e).startswith("no grasp"): then = None
+
     def _pick(s, name, body, bad, prefer, maxw, here, lift, filt, budget, then=None):
         t0 = time.time(); p0 = s.d.xpos[body].copy(); cur = s.base4(); best = None
         B = s.pose(body)[1]; st = ([cur] if here else []) + s.stands(p0); tested = 0; s.no = {}; mine = lambda a, b: s.root[s.m.geom_bodyid[b]] == s.root[body]; plan_b = there = tight = None; nthen = ntight = 0
@@ -205,7 +214,7 @@ class Hands(Body):
         best = best or (None if plan_b else tight)
         if not best and plan_b: best = plan_b; s.note(then=f"none of {nthen} grasps fits the place", why=sorted(fit[1].items(), key=lambda x: -x[1])[:3])
         if not best: raise Miss(f"no grasp of {name} ({tested} tested from {len(st)} places) {sorted(s.no.items(), key=lambda x: -x[1])[:5]}")
-        b, p, R, (q, qp), w, sc = best; z = R[:, 2]; s.note(pick=name, w=round(w, 3), down=round(-z[2], 2), move=round(float(np.linalg.norm(b[:2] - cur[:2])), 2), plan_s=round(time.time() - t0, 1))
+        b, p, R, (q, qp), w, sc = best; z = R[:, 2]; s.sync(); s.put_base(b); s.grasp_ok(body, p, R); lift = min(lift, s.rise); s.note(pick=name, w=round(w, 3), down=round(-z[2], 2), move=round(float(np.linalg.norm(b[:2] - cur[:2])), 2), plan_s=round(time.time() - t0, 1))
         if s.goto(b):
             s.sync(); ok = s.grasp_ok(body, p, R)
             for k in range(40):          # the base never stops exactly where planned: look for a grasp close to the planned one
@@ -234,7 +243,7 @@ class Hands(Body):
         n = s.d.ncon; g = s.d.contact.geom[:n]; r = s.root[s.m.geom_bodyid]; o = r[g] == s.root[body]; h = s.hand[g]
         return bool(((o[:, 0] & h[:, 1]) | (o[:, 1] & h[:, 0])).any())
     # ---- place: spots are (x, y, z of the surface); the thing is set down upright
-    def place(s, spots, R0=None, yaws=16, gap=.012, away=.30, tries=3, budget=14, here=True, tilt=False, facing=None, over=.10, ignore=None, drop=False, dist=(.55, .68, .8, .92), let=True):
+    def place(s, spots, R0=None, yaws=16, gap=.012, away=.30, tries=3, budget=14, here=True, tilt=False, facing=None, over=.10, ignore=None, drop=False, dist=(.55, .62, .68, .74, .8, .92), let=True):
         s._lost = []
         for k in range(tries):
             try: return s._place(spots, R0, yaws, gap, away, budget, here, facing, over, ignore, drop, dist, let)

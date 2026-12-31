@@ -1,6 +1,7 @@
 """Which reflexes to call, in which order, for which task."""
 from arm import Miss, Over, wrap
 from works import Works
+import time
 import numpy as np
 from robocasa.models.fixtures import *
 TASKS = {}
@@ -19,7 +20,16 @@ class Mind(Works):
         return out
     def door(s, fx, to, names=None, done=None, **k):
         """to: 0 closed, 1 open"""
-        for n, c, o in s.joints(fx, names): s.work(n, c + (o - c) * to, tol=(.03 if to > .5 else .0035) * abs(o - c), done=done, **k)
+        L = s.joints(fx, names); r = k.pop("rounds", 5)
+        for i in range(3):                   # one door can stand in the way of the other: take whichever goes
+            left = []
+            for n, c, o in L:
+                try: s.work(n, c + (o - c) * to, tol=(.03 if to > .5 else .0035) * abs(o - c), done=done, rounds=2 if len(L) > 1 and i < 2 else r, **k)
+                except Miss:
+                    left.append((n, c, o))
+                    if len(L) == 1 or i == 2: raise
+            if not left: return
+            L = left if i else left + [x for x in L if x not in left]
     def room(s, fx, margin=.05, n=(7, 4), region=None, front=0.0, level=.03):
         """free spots inside a fixture, front ones first: (x, y, z)"""
         out = []
@@ -33,6 +43,16 @@ class Mind(Works):
         return [x for _, x in sorted(out, key=lambda t: t[0])]
     def facing(s, fx): return wrap(fx.rot + np.pi / 2)
 
+    def recover(s, k):
+        """after a failure: empty hand, arm folded, a step back"""
+        s.skip = None; s.nogo = []; s._lost = []
+        if s.held:
+            for i in range(12):              # put it down on whatever is below, if anything is near
+                if s.landed(): break
+                p, R = s.target_now(); s.step((p - [0, 0, .015], R))
+            s.release(0)
+        s.grip = -1.0; s.tuck(); b = s.base(); a = b[2] + s.rng.normal(0, .5)
+        s.drive([b[0] - .2 * np.cos(a), b[1] - .2 * np.sin(a), b[2]], tol=(.05, .1))
     def settle(s):
         """the plan is finished: wait a little for the world to agree"""
         for _ in range(30): s.wait(1)
@@ -41,7 +61,16 @@ def make(env, horizon, on_step, seed): b = Mind(env, horizon, on_step, seed); b.
 def act(b, name):
     if name not in TASKS: raise Miss("no plan for this task yet")
     b.wait(8)                # things are still dropping onto their places
-    TASKS[name](b, b.env)
+    t0 = time.time()
+    for k in range(5):                       # as long as there is time, look again at how things stand and go through the plan once more
+        try: TASKS[name](b, b.env); b.settle(); err = None
+        except Miss as e: err = e
+        b.note(again=k + 1, why=str(err)[:120])
+        if b.t > .85 * b.horizon or time.time() - t0 > 420: break
+        if err and k and "no grasp" in str(err) and any(b.d.xpos[x][2] < .25 for x in b.env.obj_body_id.values()): break      # it lies on the floor, out of the arm's reach
+        try: b.recover(k)
+        except Miss as e: b.note(miss="recover", why=str(e)[:120])
+    if err: raise err
 @task("PickPlaceCounterToStove", "PickPlaceSinkToCounter")
 def _(b, e): b.pick("obj"); b.place(b.inside("container"), drop=True)
 @task("PickPlaceToasterToCounter")

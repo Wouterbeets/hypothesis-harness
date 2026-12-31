@@ -39,12 +39,12 @@ def one(a, task, seed):
     b = mind.make(env, H_, film, seed); t1 = time.time(); end = "done"
     try:
         if env._check_success(): end = "true at start"      # nothing was done: never counted as a win
-        else: mind.act(b, task); b.settle()
+        else: mind.act(b, task)
     except Over: end = "over"
     except Miss as e: end = f"miss: {e}"
     except Exception as e: end = f"error: {type(e).__name__}: {e}"; r["trace"] = traceback.format_exc()[-900:]
     import resource; r["rss_gb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20, 1)
-    r.update(success=bool(b.success), steps=b.t, end=end, events=b.events[-40:], real_s=round(time.time() - t1, 1), load_s=round(load, 1), at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+    r.update(success=bool(b.success), steps=b.t, end=end, events=b.events[-60:], real_s=round(time.time() - t1, 1), load_s=round(load, 1), at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
     if a.film and frames: Path(a.film).mkdir(parents=True, exist_ok=True); imageio.mimsave(f"{a.film}/{task}-{seed}-{'ok' if b.success else 'no'}.mp4", frames, fps=10, macro_block_size=8)
     with open(LEDGER, "a") as f: fcntl.flock(f, 2); f.write(json.dumps(r, default=str) + "\n")
     print(json.dumps({k: r[k] for k in ("task", "seed", "success", "steps", "end", "real_s", "rss_gb")}), flush=True)
