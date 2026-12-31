@@ -13,6 +13,7 @@ float rng_n(Rng *r) { float u = rng_f(r) + 1e-7f, v = rng_f(r); return sqrtf(-2 
 
 /* ---- me, as a world for the level above ---- */
 static const float *up_obs(World *w) { return ((Level *)w->self)->x; }
+static void up_raw(const World *w, double *q, double *v, int *nq, int *nqv, double *t) { const World *b = ((const Level *)w->self)->below; if (b->raw) b->raw(b, q, v, nq, nqv, t); else { if (nq) *nq = *nqv = 0; if (t) *t = 0; } }
 static int up_dead(World *w) { Level *l = w->self; return l->below->dead(l->below); }
 static void see(Level *l) {            /* what I pass up: my world's state, and how my own loop is doing */
     const float *o = l->below->obs(l->below);
@@ -59,7 +60,7 @@ void level_init(Level *l, World *below, Level *child, const char *name, Cfg c) {
     static __thread char (*vn)[HH_NAME];
     vn = calloc(NVA(nv), HH_NAME); for (int i = 0; i < HH_SLOT; i++) snprintf(vn[2 * nv + i], HH_NAME, "who.%d", i);
     for (int i = 0; i < nv; i++) { snprintf(vn[i], HH_NAME, "g.%.20s", below->xname[i]); snprintf(vn[nv + i], HH_NAME, "w.%.20s", below->xname[i]); }
-    l->up = (World){ below->nx, nv, NVA(nv), 1, below->xname, (const char (*)[HH_NAME])vn, l, up_obs, up_step, up_dead };
+    l->up = (World){ below->nx, nv, NVA(nv), 1, below->xname, (const char (*)[HH_NAME])vn, l, up_obs, up_step, up_dead }; l->up.raw = up_raw; l->up.xml = below->xml;
     l->up.naux = below->naux; if (hh_words) for (int i = 0; i < 4; i++) snprintf(vn[2 * nv + HH_SLOT - 4 + i], HH_NAME, "say.%d", i);
     Reflex *r = calloc(1, sizeof *r);
     l->slip = 0.05f; strcpy(r->name, "rest"); r->nx = below->nx; r->nv = nv; r->na = below->na; r->is_v = below->is_v;
@@ -70,6 +71,13 @@ void level_init(Level *l, World *below, Level *child, const char *name, Cfg c) {
     l->ring.a = malloc(4ul * l->ring.cap * below->na); l->ring.y = malloc(4ul * l->ring.cap * nv);
 }
 static int byname(const struct dirent **a, const struct dirent **b) { return strcmp((*a)->d_name, (*b)->d_name); }
+/* a mind's reflex in C: `// onto NAME` says whose proposal it starts from, `// back NAME` who acts when it cannot (default: the same) */
+static Reflex *in_c(Level *l, const char *path) {
+    Cell *k = cell_open(path, l->below); if (!k) return NULL;
+    Reflex *r = calloc(1, sizeof *r); *r = *l->r[0]; r->mind = 1; r->nrule = 0; r->cell = k; r->back = -1; r->ontoname[0] = 0; const char *s = strrchr(path, '/'); snprintf(r->name, sizeof r->name, "%.60s", s ? s + 1 : path); *strrchr(r->name, '.') = 0;
+    FILE *f = fopen(path, "r"); char b[400]; while (f && fgets(b, sizeof b, f)) { sscanf(b, "// onto %63s", r->ontoname); sscanf(b, "// skill %31s", hh_skill); } if (f) fclose(f);
+    return r;
+}
 int level_load(Level *l, const char *dir) {
     snprintf(l->dir, sizeof l->dir, "%s", dir);
     struct dirent **e = NULL; int n = scandir(dir, &e, NULL, byname);
@@ -85,6 +93,7 @@ int level_load(Level *l, const char *dir) {
             char p[600]; snprintf(p, sizeof p, "%s/%s", dir, e[i]->d_name);
             Reflex *r = calloc(1, sizeof *r); *r = *l->r[0]; r->mind = 1; snprintf(r->name, sizeof r->name, "%.*s", (int)(ext - e[i]->d_name), e[i]->d_name); if (reflex_rules(r, p, l->below) > 0) l->r[l->nr++] = r;
         }
+        else if (ext && !strcmp(ext, ".c") && l->nr < HH_MAXR) { char p[600]; snprintf(p, sizeof p, "%s/%s", dir, e[i]->d_name); Reflex *r = in_c(l, p); if (r) l->r[l->nr++] = r; }
         else if (ext && !strcmp(ext, ".rule") && l->nr < HH_MAXR) {      /* a rule file on its own is a reflex too: it proposes, but cannot judge */
             char p[600]; snprintf(p, sizeof p, "%s/%.*s.rfx", dir, (int)(ext - e[i]->d_name), e[i]->d_name);
             if (access(p, R_OK)) {
@@ -105,6 +114,7 @@ int level_load(Level *l, const char *dir) {
     for (int i = l->nr - 1; i > 0; i--) if (l->r[i]->has_model) l->first = i;      /* before any audition: something that tries, rather than something that does nothing */
     if (f) { float pr = l->c.proof; if (fscanf(f, "%63s %f", nm, &pr) >= 1) for (int i = 0; i < l->nr; i++) if (!strcmp(l->r[i]->name, nm)) l->first = i; l->c.proof = pr; fclose(f); }
     for (int i = 1; i < l->nr; i++) if (l->r[i]->mind) for (int j = 0; j < l->nr; j++) if (!l->r[j]->mind && !strcmp(l->r[j]->name, l->r[i]->ontoname)) l->r[i]->onto = j;
+    for (int i = 1; i < l->nr; i++) if (l->r[i]->cell) l->r[i]->back = l->first != i && !l->r[l->first]->cell ? l->first : l->r[i]->onto;
     l->driver = l->first; return l->nr - 1;
 }
 void level_look(Level *l) { if (l->child) level_look(l->child); see(l); }      /* the world changed between ticks: look again */
@@ -112,6 +122,7 @@ void level_reset(Level *l) {
     if (l->child) level_reset(l->child);
     memset(l->act, 0, sizeof l->act); l->e0 = 1; l->driver = l->first; l->held = 1 << 20; l->missrate = 0; l->gain = 0; l->xleft = 0; l->sincewake = 1 << 20; l->ring.n = l->ring.at = 0;
     for (int i = 0; i < l->nr; i++) { l->ein[i] = 0.5f; l->ealt[i] = 1; l->trust[i] = l->r[i]->has_model ? 0.5f : 0; if (!l->c.remember) reflex_forget(l->r[i]); if (l->r[i]->mem) memset(l->r[i]->mem, 0, l->r[i]->memsize); }
+    for (int i = 1; i < l->nr; i++) if (l->r[i]->cell) cell_life(l->r[i]->cell, l->tick);
     if (l->wire && !l->c.remember) { free(l->wire); l->wire = NULL; }
     if (l->c.skills) sk_reset(l);
     see(l);
@@ -203,6 +214,19 @@ static void adapt_learn(Level *l, const Reflex *m, const Reflex *m2, const float
 float level_wire(const Level *l, int j, float *o) { const Wire *w = l->wire; *o = w ? w->o[j] : 0; return w ? w->h[j] : 1; }
 void level_wire_copy(Level *l, const Level *from) { if (!from->wire) return; if (!l->wire) l->wire = malloc(sizeof(Wire)); memcpy(l->wire, from->wire, sizeof(Wire)); }
 
+/* a mind's reflex proposes. If it is C and it crashed or is late, the one it stood in for does */
+static void mind_act(Level *l, int i, const float *x, float (*A)[HH_MAXA]) {
+    float base[HH_MAXA]; int me = i;
+    for (int hop = 0; hop < 8; hop++) {
+        const Reflex *r = l->r[me], *on = r->mind ? l->r[r->onto] : r;
+        if (first_pass(on)) memcpy(base, A[r->mind ? r->onto : me], sizeof base); else reflex_act(on, x, l->Vin, leans(l, on), base);
+        if (!r->mind) { memcpy(A[i], base, sizeof base); return; }
+        if (!r->cell) { reflex_act(r, x, l->Vin, base, A[i]); return; }
+        memcpy(A[i], base, sizeof base); if (cell_act(r->cell, x, l->Vin, l->act, A[i])) { reflex_clamp(r, A[i]); return; }
+        l->stood_in++; if (r->back < 0 || r->back == me) { memcpy(A[i], base, sizeof base); return; } me = r->back;
+    }
+}
+
 /* ---- the loop ---- */
 void level_tick(Level *l) {
     double t0 = now_ns();
@@ -217,7 +241,7 @@ void level_tick(Level *l) {
     for (int i = 0; i < R; i++) { ap[i] = A[i]; if (first_pass(l->r[i])) reflex_act(l->r[i], x0, l->Vin, NULL, A[i]); }
     for (int k = 0; k < l->nlean; k++) memcpy(l->lean + k * na, A[l->slotof[k]], 4 * na);
     for (int i = 0; i < R; i++) if (!first_pass(l->r[i]) && !l->r[i]->mind && (!fixed || i == who || i == l->first || (l->r[who]->mind && i == l->r[who]->onto) || (l->r[l->first]->mind && i == l->r[l->first]->onto))) reflex_act(l->r[i], x0, l->Vin, leans(l, l->r[i]), A[i]);
-    for (int i = 0; i < R; i++) if (l->r[i]->mind && (!fixed || i == who || i == l->first)) reflex_act(l->r[i], x0, l->Vin, A[l->r[i]->onto], A[i]);
+    for (int i = 0; i < R; i++) if (l->r[i]->mind && (!fixed || i == who || i == l->first)) mind_act(l, i, x0, A);
 
     int win = l->first, second = l->first;
     int J = 0, jud[16]; float jt[16];
@@ -373,8 +397,9 @@ int level_mind(Level *l, const char *path) {
     if (l->nr >= HH_MAXR) return -1;
     Reflex *r = calloc(1, sizeof *r); *r = *l->r[0]; r->nrule = 0; r->mind = 1; r->ontoname[0] = 0; r->onto = l->r[l->first]->mind ? l->r[l->first]->onto : l->first;
     const char *s = strrchr(path, '/'); snprintf(r->name, sizeof r->name, "%.60s", s ? s + 1 : path); char *d = strrchr(r->name, '.'); if (d) *d = 0;
-    if (reflex_rules(r, path, l->below) <= 0) { free(r); return -1; }
-    if (r->ontoname[0]) { int hit = 0; for (int i = 0; i < l->nr; i++) if (!l->r[i]->mind && !strcmp(l->r[i]->name, r->ontoname)) r->onto = i, hit = 1; if (!hit) { free(r); return -1; } }
+    if (d && !strcmp(strrchr(path, '.'), ".c")) { int on = r->onto; free(r); r = in_c(l, path); if (!r) return -1; r->onto = on; r->back = l->first; cell_life(r->cell, l->tick); }
+    else if (reflex_rules(r, path, l->below) <= 0) { free(r); return -1; }
+    if (r->ontoname[0]) { int hit = 0; for (int i = 0; i < l->nr; i++) if (!l->r[i]->mind && !strcmp(l->r[i]->name, r->ontoname)) r->onto = i, hit = 1; if (!hit) { snprintf(hh_err, sizeof hh_err, "no reflex called %.40s to stand on", r->ontoname); reflex_free(r); return -1; } }
     int k = l->nr; l->r[k] = r; l->trust[k] = 0; l->ein[k] = 1; l->ealt[k] = 1; l->debt[k] = 0; l->owned[k] = 0; l->drove[k] = 0; l->nr++; return k;
 }
 int level_admit(Level *l, const char *path, char *why, int n) {

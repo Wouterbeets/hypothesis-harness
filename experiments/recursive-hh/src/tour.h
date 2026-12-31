@@ -99,7 +99,7 @@ static void tour_letter(Bot *o, Level *q, const char *why) {
                 if (to->c.skills) { fprintf(f, "\n## My library of skills (name, share of the time it was chosen, how unbiased its forecasts are; this robot)\n"); level_skills_say(to, f);
                     for (int i = 0; i < T.nsk; i++) { fprintf(f, "\n### skill %s\n", T.skn[i]); FILE *g = fopen(T.skf[i], "r"); char b[400]; while (g && fgets(b, sizeof b, g)) if (b[0] != '#' && strncmp(b, "skill ", 6)) fputs(b, f); if (g) fclose(g); } }
             }
-            for (int i = 0; i < T.L; i++) if (!to->c.skills && T.inc[i][0] && (i == l || !T.isolated)) { fprintf(f, "\n## The rules driving at %s%s\n", o->s.lv[i].name, i == l ? " (yours)" : ""); FILE *g = fopen(T.inc[i], "r"); char b[400]; while (g && fgets(b, sizeof b, g)) if (b[0] != '#') fputs(b, f); if (g) fclose(g); }
+            for (int i = 0; i < T.L; i++) if (!to->c.skills && T.inc[i][0] && (i == l || !T.isolated)) { fprintf(f, "\n## The rules driving at %s%s\n", o->s.lv[i].name, i == l ? " (yours)" : ""); FILE *g = fopen(T.inc[i], "r"); char b[400]; int inc = g && strstr(T.inc[i], ".c") && !strstr(T.inc[i], ".mind"); while (g && fgets(b, sizeof b, g)) if (inc || b[0] != '#') fputs(b, f); if (g) fclose(g); }
             for (int i = 0, d = 0; i < T.L; i++) if (i != l && T.talk[i][0] && !T.isolated) fprintf(f, "%s%s: %s", d++ ? "" : "\n## Notes from the minds at other levels\n", o->s.lv[i].name, T.talk[i]);
             fprintf(f, "\n## Your earlier rewrites\n%s", T.hist[l][0] ? T.hist[l] : "none yet\n"); fclose(f); rename(tmp, p);
             snprintf(more, sizeof more, "%s | robot %d", why, o->id); tour_say(q->name, to == q ? "wakes" : "blamed, top wakes", more);
@@ -153,7 +153,7 @@ static void tour_shadow(int l, int pick, int from, int n, float *out) {
 }
 /* a line starting with #! in an answer is a word to the other levels' minds */
 static void tour_talk(int l, const char *path) {
-    FILE *f = fopen(path, "r"); char b[400], z[900] = ""; if (!f) return; while (fgets(b, sizeof b, f)) if (b[0] == '#' && b[1] == '!' && strlen(z) + strlen(b) + 1 < sizeof z) strcat(z, b + 2);
+    FILE *f = fopen(path, "r"); char b[400], z[900] = ""; if (!f) return; while (fgets(b, sizeof b, f)) if (((b[0] == '#' && b[1] == '!') || !strncmp(b, "//!", 3)) && strlen(z) + strlen(b) + 1 < sizeof z) strcat(z, b + (b[0] == '#' ? 2 : 3));
     fclose(f); if (z[0]) { pthread_mutex_lock(&T.mu); memcpy(T.talk[l], z, sizeof z); pthread_mutex_unlock(&T.mu); }
 }
 static float tour_gain(const float *a, const float *b, int n, float *se) { double m = 0, q = 0; for (int i = 0; i < n; i++) { double d = b[i] - a[i]; m += d; q += d * d; } m /= n; *se = sqrt(fmax(1e-9, q / n - m * m) / n); return m; }
@@ -179,14 +179,14 @@ static void tour_mail(void) {                                    /* the audition
         int did = 0;
         for (int l = T.L - 1; l >= 0 && !T.stop; l--) {
             char p[400], t[700], name[64]; struct stat st; if (!T.open_[l]) continue;
-            snprintf(p, sizeof p, "%s/%s/ans_%03d.rule", T.box, T.bot[0].s.lv[l].name, T.asked[l]); if (stat(p, &st)) continue;
-            did = 1; snprintf(name, sizeof name, "%s_%03d", T.bot[0].s.lv[l].name, T.asked[l]); { Level *z = &T.bot[0].s.lv[l]; for (int i = 0; i < z->nr; i++) if (!strcmp(z->r[i]->name, name)) { strcat(name, "b"); i = -1; } }      /* never the name of a reflex that is already here */ char q[400]; snprintf(q, sizeof q, "%s/%s/%s.mind", T.box, T.bot[0].s.lv[l].name, name);
+            snprintf(p, sizeof p, "%s/%s/ans_%03d.rule", T.box, T.bot[0].s.lv[l].name, T.asked[l]); const char *ext = "mind"; if (stat(p, &st)) { snprintf(p, sizeof p, "%s/%s/ans_%03d.c", T.box, T.bot[0].s.lv[l].name, T.asked[l]); ext = "c"; if (stat(p, &st)) continue; }
+            did = 1; snprintf(name, sizeof name, "%s_%03d", T.bot[0].s.lv[l].name, T.asked[l]); { Level *z = &T.bot[0].s.lv[l]; for (int i = 0; i < z->nr; i++) if (!strcmp(z->r[i]->name, name)) { strcat(name, "b"); i = -1; } }      /* never the name of a reflex that is already here */ char q[400]; snprintf(q, sizeof q, "%s/%s/%s.%s", T.box, T.bot[0].s.lv[l].name, name, ext);
             snprintf(t, sizeof t, "cp %s %s", p, q); if (system(t)) continue;
             hh_err[0] = 0; tour_talk(l, q); char skill[24] = ""; Skills *old = NULL;
-            int k = -1; for (int i = 0; i < T.nshadow; i++) k = level_mind(&T.sh[i].lv[l], q);
+            int k = -1; hh_skill[0] = 0; for (int i = 0; i < T.nshadow; i++) k = level_mind(&T.sh[i].lv[l], q);
             if (k >= 0 && T.bot[0].s.lv[l].c.skills) {
                 snprintf(skill, sizeof skill, "%s", hh_skill[0] ? hh_skill : ""); if (!skill[0]) snprintf(hh_err, sizeof hh_err, "a line `skill NAME` is missing"); else old = tour_youth(l, k, skill, q);
-                if (!old) { if (skill[0]) snprintf(hh_err, sizeof hh_err, "the library is full, reuse a name"); for (int i = 0; i < T.nshadow; i++) { Level *z = &T.sh[i].lv[l]; free(z->r[k]); z->nr--; z->first = 0; } k = -1; }
+                if (!old) { if (skill[0]) snprintf(hh_err, sizeof hh_err, "the library is full, reuse a name"); for (int i = 0; i < T.nshadow; i++) { Level *z = &T.sh[i].lv[l]; reflex_free(z->r[k]); z->nr--; z->first = 0; } k = -1; }
             }
             if (k < 0) { snprintf(t, sizeof t, "%s: could not be read: %s\n", name, hh_err[0] ? hh_err : "unknown `onto`, or no rules"); }
             else {
@@ -213,7 +213,7 @@ static void tour_mail(void) {                                    /* the audition
                 } else if (win) {
                     for (int i = 0; i < T.nshadow; i++) T.sh[i].lv[l].first = k, T.sh[i].lv[l].c.proof = 1e9f;
                     int w = atomic_load(&T.nswap); T.swap[w] = (Swap){ .l = l, .only = -1 }; snprintf(T.swap[w].path, 300, "%s", q); atomic_store(&T.nswap, w + 1); snprintf(T.inc[l], 300, "%s", q); base = 0; T.won[l]++;
-                } else { T.lost[l]++; if (bold) { int w = atomic_load(&T.nswap); T.swap[w] = (Swap){ .l = l, .only = 0, .undo = 1 }; atomic_store(&T.nswap, w + 1); } for (int i = 0; i < T.nshadow; i++) { Level *z = &T.sh[i].lv[l]; if (z->nr == k + 1) { free(z->r[k]); z->nr--; if (z->c.skills) z->first = ((Skills *)z->skills)->id[0]; } } }
+                } else { T.lost[l]++; if (bold) { int w = atomic_load(&T.nswap); T.swap[w] = (Swap){ .l = l, .only = 0, .undo = 1 }; atomic_store(&T.nswap, w + 1); } for (int i = 0; i < T.nshadow; i++) { Level *z = &T.sh[i].lv[l]; if (z->nr == k + 1) { reflex_free(z->r[k]); z->nr--; if (z->c.skills) z->first = ((Skills *)z->skills)->id[0]; } } }
             }
             pthread_mutex_lock(&T.mu); tour_note(l, t); T.asked[l]++; T.open_[l] = 0; pthread_mutex_unlock(&T.mu); t[strcspn(t, "\n")] = 0; tour_say(T.bot[0].s.lv[l].name, strstr(t, "WON") ? "rewrite won" : "rewrite lost", t);
         }
@@ -231,7 +231,7 @@ static void tour(const char *ladder, int depth, char **over, int nover, int c, c
         s->b->wind = T.wind; for (int l = 0; l < s->n; l++) s->lv[l].c.deaf = T.isolated && !T.prices;
     }
     T.L = T.bot[0].s.n; snprintf(p, sizeof p, "mkdir -p %s", T.box); if (system(p)) return; snprintf(p, sizeof p, "%s/log.tsv", T.box); T.log = fopen(p, "w"); if (!T.log) { perror(p); return; }
-    for (int l = 0; l < T.L; l++) { T.tick[l] = T.bot[0].s.tick[l]; Level *q = &T.bot[0].s.lv[l]; snprintf(p, sizeof p, "mkdir -p %s/%s", T.box, q->name); if (system(p)) return; if (q->r[q->first]->mind) snprintf(T.inc[l], 300, "%s/%s.mind", q->dir, q->r[q->first]->name); }
+    for (int l = 0; l < T.L; l++) { T.tick[l] = T.bot[0].s.tick[l]; Level *q = &T.bot[0].s.lv[l]; snprintf(p, sizeof p, "mkdir -p %s/%s", T.box, q->name); if (system(p)) return; if (q->r[q->first]->mind) snprintf(T.inc[l], 300, "%s/%s.%s", q->dir, q->r[q->first]->name, q->r[q->first]->cell ? "c" : "mind"); }
     if (T.prices) for (int l = 0; l < T.L; l++) { Level *q = &T.bot[0].s.lv[l]; if (q->c.skills) for (int i = 0; i < q->nr && T.nsk < SKN; i++) if (!strncmp(q->r[i]->name, "sk_", 3)) { snprintf(T.skn[T.nsk], 24, "%.20s", q->r[i]->name + 3); snprintf(T.skf[T.nsk++], 300, "%s/%s.mind", q->dir, q->r[i]->name); } }
     for (int l = 0; l < T.L; l++) T.sum[l] = calloc(4 * HH_MAXX, sizeof(double)), T.cor[l] = calloc(HH_MAXX, sizeof(double));
     const char *tr = opt(c, v, "trace", NULL); if (tr) { T.bot[0].s.b->film = fopen(tr, "wb"); snprintf(p, sizeof p, "%s.aux", tr); T.bot[0].s.b->film2 = fopen(p, "wb"); }   /* robot 0 on film */
