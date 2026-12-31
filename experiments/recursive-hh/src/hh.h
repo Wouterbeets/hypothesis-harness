@@ -3,7 +3,9 @@
  * A World has a state and takes an action. A Level bets on its World, acts on it,
  * grades every bet, and is itself a World for the level above. The action a Level
  * takes from above is a V: "what good looks like", g and w over the first nv channels,
- *     V(x) = - sum_i w_i (x_i - g_i)^2 .
+ *     V(x) = - sum_i w_i (x_i - g_i)^2 ,
+ * plus a bet on who should drive: one number per slot, where slots are the injected reflexes below.
+ * A broken bet ends my tick early, so whoever is above me looks again at once.
  * The bottom world is a body and takes motor commands. Nothing else differs by level.
  */
 #ifndef HH_H
@@ -16,6 +18,8 @@
 #define HH_META 4                /* what a level adds to the state it passes up */
 #define HH_MAXR 256              /* reflexes per level */
 #define HH_NAME 24
+#define HH_SLOT 8                /* who-should-drive entries in a V */
+#define NVA(nv) (2 * (nv) + HH_SLOT) /* size of a V as an action */
 
 typedef struct World World;
 struct World {
@@ -27,6 +31,7 @@ struct World {
     const float *(*obs)(World *);
     void (*step)(World *, const float *a);
     int (*dead)(World *);
+    int slots; char slot[HH_SLOT][64]; /* reflexes of this world that a V may name */
 };
 
 /* ---- small deterministic rng ---- */
@@ -50,6 +55,7 @@ typedef struct Body {
     void (*trace)(struct Body *, FILE *);         /* optional pose dump */
     float mass;
     float time;
+    float pat, pjx, pjy;                          /* a push waiting for its moment (pat <= 0: none), so its timing does not depend on who is watching */
     float sense;                                  /* sensor noise, in channel units */
 } Body;
 Body *body_open(const char *name);
@@ -63,6 +69,7 @@ typedef struct Reflex {
     int nx, nv, na, is_v, nea, nev;               /* nea/nev: encoded action / V sizes */
     Net pi, f;
     float *sdx, *ascale, *amu, *asd;
+    float who[HH_SLOT];          /* the driver this reflex always asks for */
     int nrule; Rule rule[64];
     int has_model;
     void (*fn)(void *mem, const float *x, const float *Vin, float *a); void *mem; int memsize; /* an injected reflex: C code with private memory */
@@ -102,6 +109,7 @@ typedef struct {
     float contrast;              /* how much telling actions apart counts in trust */
     float learn, plearn;         /* live learning rates: world model, policy */
     int remember;                /* keep what was learned across resets */
+    int alarm;                   /* a broken bet may end my parent's tick early, at most once per this many of my ticks (0 = never) */
     int audit;                   /* >0 while learning: now and then a random reflex drives for this many ticks */
     int cooldown;                /* ticks between wakes */
     int solo;                    /* >=0: always run this reflex, no arbiter (ablation) */
@@ -123,6 +131,8 @@ typedef struct Level {
     float debt[HH_MAXR]; long owned[HH_MAXR];   /* how far results fell short of what judges promised when this reflex drove */
     float sdx[HH_MAXX];
     int driver, held;
+    int slotof[HH_SLOT];         /* slot -> my reflex */
+    int surprised, cut_up; long lastcut, cuts;     /* my bet broke this tick / my child stopped me early */
     int first; float slip;       /* the incumbent: best of the auditions, drives unless someone proves better. slip: size of an ordinary broken promise */
     float missrate, gain;
     long ticks, misses, wakes, switches; int sincewake;
@@ -132,7 +142,7 @@ typedef struct Level {
     double said, did;            /* V gain the judges promised, V gain that came */
     double ns_think; double ns_max;
     /* exploration, used only while collecting */
-    int explore; Rng rng; float xsig, xhold, xoff[HH_MAXA]; int xleft; float xmask;
+    int explore; Rng rng; float xsig, xhold, xoff[HH_MAXA]; int xleft, xwho; float xmask;
     struct { float *buf; int n, cap, left; float keep; float tag; int mute; } tap;  /* rows kept for learning, in runs of 8 */
     int wake_flag;               /* set when this level's mind is asked for */
     char wake_why[96];
@@ -141,6 +151,7 @@ typedef struct Level {
 void level_init(Level *l, World *below, Level *child, const char *name, Cfg c);
 int level_load(Level *l, const char *dir);        /* all *.rfx in dir, plus NAME.rule patches */
 void level_reset(Level *l);
+void level_look(Level *l);
 void level_tick(Level *l);
 int level_row(const Level *l);
 void level_letter(const Level *l, double tick, FILE *f);          /* what this level's mind is told when it wakes */

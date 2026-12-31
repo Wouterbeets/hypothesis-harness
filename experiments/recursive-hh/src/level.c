@@ -26,16 +26,20 @@ static void up_step(World *w, const float *V) {
     Level *l = w->self; int nv = l->up.nv;
     memcpy(l->Vin, V, sizeof(float) * l->up.na);
     float v0 = V_of(V, l->x, nv);
-    for (int k = 0; k < l->c.ratio && !up_dead(w); k++) level_tick(l);
+    l->cut_up = 0;
+    for (int k = 0; k < l->c.ratio && !up_dead(w); k++) {
+        level_tick(l);
+        if (l->surprised && k + 1 < l->c.ratio && l->c.alarm && l->ticks - l->lastcut >= l->c.alarm) { l->lastcut = l->ticks; l->cuts++; l->cut_up = 1; break; }
+    }
     float v1 = V_of(V, l->x, nv);
     l->gain = (v1 - v0) / (fabsf(v0) + 1e-3f);
     see(l);
 }
 
-int level_row(const Level *l) { const World *b = l->below; return b->nx + 2 * b->nv + b->na + NP(b->nx) + 2; }
+int level_row(const Level *l) { const World *b = l->below; return b->nx + NVA(b->nv) + b->na + NP(b->nx) + 2; }
 static void ring_put(Ring *g, const float *x, int nx, const float *V, const float *a, int na, const float *y, int nv) {
     if (!g->cap) return;
-    memcpy(g->x + (size_t)g->at * nx, x, 4 * nx); memcpy(g->V + (size_t)g->at * 2 * nv, V, 8 * nv);
+    memcpy(g->x + (size_t)g->at * nx, x, 4 * nx); memcpy(g->V + (size_t)g->at * NVA(nv), V, 4 * NVA(nv));
     memcpy(g->a + (size_t)g->at * na, a, 4 * na); memcpy(g->y + (size_t)g->at * nv, y, 4 * nv);
     g->at = (g->at + 1) % g->cap; if (g->n < g->cap) g->n++;
 }
@@ -46,21 +50,21 @@ void level_init(Level *l, World *below, Level *child, const char *name, Cfg c) {
     snprintf(l->name, sizeof l->name, "%s", name);
     int nv = below->nv;
     static __thread char (*vn)[HH_NAME];
-    vn = calloc(2 * nv, HH_NAME);
+    vn = calloc(NVA(nv), HH_NAME); for (int i = 0; i < HH_SLOT; i++) snprintf(vn[2 * nv + i], HH_NAME, "who.%d", i);
     for (int i = 0; i < nv; i++) { snprintf(vn[i], HH_NAME, "g.%.20s", below->xname[i]); snprintf(vn[nv + i], HH_NAME, "w.%.20s", below->xname[i]); }
-    l->up = (World){ below->nx, nv, 2 * nv, 1, below->xname, (const char (*)[HH_NAME])vn, l, up_obs, up_step, up_dead };
+    l->up = (World){ below->nx, nv, NVA(nv), 1, below->xname, (const char (*)[HH_NAME])vn, l, up_obs, up_step, up_dead };
     Reflex *r = calloc(1, sizeof *r);
     l->slip = 0.05f; strcpy(r->name, "rest"); r->nx = below->nx; r->nv = nv; r->na = below->na; r->is_v = below->is_v;
     l->r[0] = r; l->nr = 1;
     for (int i = 0; i < HH_MAXX; i++) l->sdx[i] = 1;
     l->ring.cap = 1024;
-    l->ring.x = malloc(4ul * l->ring.cap * below->nx); l->ring.V = malloc(8ul * l->ring.cap * nv);
+    l->ring.x = malloc(4ul * l->ring.cap * below->nx); l->ring.V = malloc(4ul * l->ring.cap * NVA(nv));
     l->ring.a = malloc(4ul * l->ring.cap * below->na); l->ring.y = malloc(4ul * l->ring.cap * nv);
 }
 static int byname(const struct dirent **a, const struct dirent **b) { return strcmp((*a)->d_name, (*b)->d_name); }
 int level_load(Level *l, const char *dir) {
     snprintf(l->dir, sizeof l->dir, "%s", dir);
-    struct dirent **e; int n = scandir(dir, &e, NULL, byname); if (n < 0) return 0;
+    struct dirent **e = NULL; int n = scandir(dir, &e, NULL, byname);
     for (int i = 0; i < n; i++) {
         char *ext = strrchr(e[i]->d_name, '.');
         if (ext && !strcmp(ext, ".rfx") && l->nr < HH_MAXR) {
@@ -79,11 +83,16 @@ int level_load(Level *l, const char *dir) {
         free(e[i]);
     }
     free(e);
+    for (int k = 0; k < l->below->slots && l->nr < HH_MAXR; k++) {          /* for everyone a V below may name, a reflex that backs them */
+        Reflex *r = calloc(1, sizeof *r); *r = *l->r[0]; r->who[k] = 1; snprintf(r->name, sizeof r->name, "+%.60s", l->below->slot[k]); l->r[l->nr++] = r;
+    }
+    for (int i = 1; i < l->nr; i++) if (!l->r[i]->has_model && l->up.slots < HH_SLOT) { l->slotof[l->up.slots] = i; snprintf(l->up.slot[l->up.slots++], 64, "%s", l->r[i]->name); }
     for (int i = 1; i < l->nr; i++) if (l->r[i]->has_model) { memcpy(l->sdx, l->r[i]->sdx, 4 * NP(l->up.nx)); break; }
     char p[600], nm[64]; snprintf(p, sizeof p, "%s/first.txt", dir); FILE *f = fopen(p, "r");
     if (f) { float pr = l->c.proof; if (fscanf(f, "%63s %f", nm, &pr) >= 1) for (int i = 0; i < l->nr; i++) if (!strcmp(l->r[i]->name, nm)) l->first = i; l->c.proof = pr; fclose(f); }
     l->driver = l->first; return l->nr - 1;
 }
+void level_look(Level *l) { if (l->child) level_look(l->child); see(l); }      /* the world changed between ticks: look again */
 void level_reset(Level *l) {
     if (l->child) level_reset(l->child);
     l->e0 = 1; l->driver = l->first; l->held = 1 << 20; l->missrate = 0; l->gain = 0; l->xleft = 0; l->sincewake = 1 << 20; l->ring.n = l->ring.at = 0;
@@ -96,9 +105,11 @@ static void wander(Level *l, float *a) {
     World *b = l->below; int na = b->na;
     if (l->xleft-- <= 0) {
         l->xleft = (int)(-logf(rng_f(&l->rng) + 1e-6f) * l->xhold);
+        l->xwho = b->is_v && rng_f(&l->rng) < 0.7f ? (int)(rng_u64(&l->rng) % (b->slots + 1)) : -1;
         for (int i = 0; i < na; i++) l->xoff[i] = rng_f(&l->rng) < l->xmask ? l->xsig * rng_n(&l->rng) : 0;
     }
-    for (int i = 0; i < na; i++) a[i] += l->xoff[i];
+    for (int i = 0; i < (b->is_v ? 2 * b->nv : na); i++) a[i] += l->xoff[i];
+    if (b->is_v && l->xwho >= 0) { memset(a + 2 * b->nv, 0, 4 * HH_SLOT); if (l->xwho < b->slots) a[2 * b->nv + l->xwho] = 1; }
     if (b->is_v) for (int i = 0; i < b->nv; i++) { a[i] = fminf(8, fmaxf(-8, a[i])); a[b->nv + i] = fminf(1, fmaxf(0, a[b->nv + i])); }
     else for (int i = 0; i < na; i++) a[i] = fminf(1, fmaxf(-1, a[i]));
 }
@@ -167,6 +178,7 @@ void level_tick(Level *l) {
         second = -1; for (int p = 0; p < R; p++) if (p != win && (second < 0 || S[p] > S[second])) second = p;
         if (second < 0) second = win;
     }
+    if (l->c.solo < 0) for (int k = 0; k < l->up.slots; k++) if (l->Vin[2 * nv + k] > 0.5f) win = l->slotof[k];     /* my parent bet on a driver */
     if (win != l->driver) { l->switches++; l->held = 0; l->driver = win; }
     l->held++; l->drove[win]++;
     float a[HH_MAXA]; memcpy(a, A[win], 4 * na);
@@ -182,6 +194,7 @@ void level_tick(Level *l) {
     double t1 = now_ns(); double el = t1 - t0;
 
     b->step(b, a);
+    int cut = l->child && l->child->cut_up; /* my child's bet broke and it came back early: nothing to grade, but news to pass on */
 
     t0 = now_ns();
     see(l);
@@ -191,10 +204,11 @@ void level_tick(Level *l) {
         if (!l->tap.mute && l->tap.left == 0 && rng_f(&l->rng) < l->tap.keep / 8 / (1 - l->tap.keep * 0.875f) && l->tap.n + 8 <= l->tap.cap) l->tap.left = 8;
         if (l->tap.left > 0) {
             float *q = l->tap.buf + (size_t)l->tap.n * level_row(l); l->tap.left--; l->tap.n++;
-            memcpy(q, x0, 4 * b->nx); q += b->nx; memcpy(q, l->Vin, 8 * nv); q += 2 * nv; memcpy(q, a, 4 * na); q += na; memcpy(q, y, 4 * np); q += np;
+            memcpy(q, x0, 4 * b->nx); q += b->nx; memcpy(q, l->Vin, 4 * NVA(nv)); q += NVA(nv); memcpy(q, a, 4 * na); q += na; memcpy(q, y, 4 * np); q += np;
             q[0] = l->tap.tag; q[1] = b->dead(b);
         }
     }
+    if (cut && !b->dead(b)) { l->ticks++; l->sincewake++; l->surprised = 1; l->ns_think += el; return; }
     ring_put(&l->ring, x0, b->nx, l->Vin, a, na, y, nv);
     /* everyone is graded, against "nothing changes" */
     float k = l->c.fade, e0 = 0, ee = 0, adiff = 0;
@@ -233,7 +247,7 @@ void level_tick(Level *l) {
     if (l->c.plearn > 0 && l->driver) reflex_learn_policy(l->r[l->driver], x0, l->Vin, l->c.plearn);
     /* did my own bet hold, and if not, whose fault is it? */
     int miss = J && ee > l->c.misstol * l->c.misstol && ee > 0.5f * e0;
-    l->ticks++; l->misses += miss; l->sincewake++;
+    l->surprised = miss; l->ticks++; l->misses += miss; l->sincewake++;
     l->missrate += k * (miss - l->missrate);
     if (b->dead(b) || l->missrate > l->c.wakeat) {
         const char *why = b->dead(b) ? "the world ended" : "bets keep missing";
@@ -276,7 +290,7 @@ int level_admit(Level *l, const char *path, char *why, int n) {
     const World *b = l->below; int nx = b->nx, nv = b->nv, na = b->na, R = l->nr, wins = 0, seen = 0; int o = l->oracle; float keep[HH_MAXA]; memcpy(keep, l->Vin, 4 * l->up.na);
     if (!o) { snprintf(why, n, "nobody here is trusted enough to judge it"); free(r); return 0; }
     for (int t = 0; t < l->ring.n; t += 1 + l->ring.n / 256) {             /* would it have been picked, on the states we just lived through? */
-        const float *x = l->ring.x + (size_t)t * nx; float a[HH_MAXA], p[HH_MAXX]; memcpy(l->Vin, l->ring.V + (size_t)t * 2 * nv, 8 * nv);
+        const float *x = l->ring.x + (size_t)t * nx; float a[HH_MAXA], p[HH_MAXX]; memcpy(l->Vin, l->ring.V + (size_t)t * NVA(nv), 4 * NVA(nv));
         reflex_act(r, x, l->Vin, a); const float *q = a; reflex_predict(l->r[o], x, 1, &q, p); float mine = worth(l, p), best = -1e30f;
         for (int i = 0; i < R; i++) { reflex_act(l->r[i], x, l->Vin, a); reflex_predict(l->r[o], x, 1, &q, p); best = fmaxf(best, worth(l, p)); }
         for (int i = 0; i < na; i++) if (!isfinite(a[i])) { snprintf(why, n, "produced a number that is not finite"); memcpy(l->Vin, keep, 4 * l->up.na); free(r); return 0; }

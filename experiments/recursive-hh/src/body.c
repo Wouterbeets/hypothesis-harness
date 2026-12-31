@@ -4,18 +4,22 @@
 #include <stdlib.h>
 #include <string.h>
 
+static inline void due(Body *b) { if (b->pat > 0 && b->time >= b->pat - 1e-5f) { b->pat = 0; b->push(b, b->pjx, b->pjy, 0.1f); } }
+
 /* ------------------------------------------------------------------ simple balance model */
-typedef struct { Body b; float c[2], v[2], p[2], J[2]; int left; float x[10]; int down; } Lip;
-static const char lipx[10][HH_NAME] = { "com_x", "com_y", "vel_x", "vel_y", "foot_x", "foot_y", "gain", "trust", "missrate", "score" };
-static const char lipa[2][HH_NAME] = { "cop_x", "cop_y", "goal_x", "goal_y", "goal_yaw" };
+typedef struct { Body b; float c[2], v[2], p[2], J[2]; int left; float x[11]; int down; } Lip;
+static const char lipx[11][HH_NAME] = { "com_x", "com_y", "vel_x", "vel_y", "foot_x", "foot_y", "down", "gain", "trust", "missrate", "score" };
+static const char lipa[5][HH_NAME] = { "cop_x", "cop_y", "goal_x", "goal_y", "goal_yaw" };
 static const float *lip_obs(World *w) {
     Lip *s = w->self;
     for (int i = 0; i < 2; i++) { s->x[i] = s->c[i] / 0.1f; s->x[2 + i] = s->v[i] / 0.3f; s->x[4 + i] = s->p[i] / 0.05f; }
+    s->x[6] = s->down ? 4 : 0;
     return s->x;
 }
 static void lip_step(World *w, const float *a) {
     Lip *s = w->self; const float dt = 0.002f, om2 = 12.0f, foot[2] = { 0.10f, 0.05f };
     for (int n = 0; n < s->b.sub; n++) {
+    due(&s->b);
     for (int i = 0; i < 2; i++) {
         s->p[i] += 0.2f * (a[i] * foot[i] - s->p[i]);       /* the foot takes ~10 ms to respond */
         s->v[i] += dt * om2 * (s->c[i] - s->p[i]);
@@ -29,7 +33,7 @@ static void lip_step(World *w, const float *a) {
 }
 static int lip_dead(World *w) { return ((Lip *)w->self)->down; }
 static void lip_reset(Body *b, uint64_t seed, float n) {
-    Lip *s = b->w.self; Rng r = { seed }; s->down = 0; s->left = 0; b->time = 0;
+    Lip *s = b->w.self; Rng r = { seed }; s->down = 0; s->left = 0; b->time = b->pat = 0;
     for (int i = 0; i < 2; i++) { s->c[i] = n * 0.03f * rng_n(&r); s->v[i] = n * 0.08f * rng_n(&r); s->p[i] = 0; }
 }
 static void lip_push(Body *b, float jx, float jy, float secs) {
@@ -38,14 +42,14 @@ static void lip_push(Body *b, float jx, float jy, float secs) {
 }
 static Body *lip_open(void) {
     Lip *s = calloc(1, sizeof *s);
-    s->b.w = (World){ 10, 6, 2, 0, lipx, lipa, s, lip_obs, lip_step, lip_dead };
+    s->b.w = (World){ 11, 7, 2, 0, lipx, lipa, s, lip_obs, lip_step, lip_dead };
     s->b.sub = 1; s->b.tick = 0.002f; s->b.mass = 33.3f; s->b.reset = lip_reset; s->b.push = lip_push;
     return &s->b;
 }
 
 /* ------------------------------------------------------------------ Unitree G1 in MuJoCo */
 #define NJ 15                    /* 12 leg joints and 3 waist joints are driven; arms hold still */
-enum { TASK = 20, NVG = TASK + NJ, CTX = NJ + 6 + 8 + NJ + 6, NXG = NVG + CTX + HH_META };
+enum { TASK = 21, NVG = TASK + NJ, CTX = NJ + 6 + 8 + NJ + 6, NXG = NVG + CTX + HH_META };
 typedef struct {
     Body b; mjData *d; float x[NXG]; float last[NJ]; int down, left; float F[2]; Rng noise; double gx, gy, gyaw;
     int foot[2], torso, pelvis;
@@ -91,8 +95,8 @@ static void g1_look(G1 *s) {
     for (int q = 0; q < 2; q++) tot[q] = L > 20 ? (cp[0][q] + cp[1][q]) / L - (q ? my : mx) : 0;
     x[15] = FX(tot[0], tot[1]) / 0.1; x[16] = FY(tot[0], tot[1]) / 0.1;      /* where the ground pushes back */
     double dx = s->gx - com[0], dy = s->gy - com[1], dw = remainder(s->gyaw - yaw, 2 * M_PI);
-    x[17] = FX(dx, dy); x[18] = FY(dx, dy); x[19] = dw;                     /* the target, seen from the body, in metres and radians */
-    double far = hypot(x[17], x[18]); if (far > 2) { x[17] *= 2 / far; x[18] *= 2 / far; }
+    x[17] = FX(dx, dy); x[18] = FY(dx, dy); x[19] = dw / 0.5;               /* the target, seen from the body */
+    double far = fmax(1, hypot(x[17], x[18]) / 2) * 0.4; x[17] /= far; x[18] /= far;         /* 40 cm is one unit; beyond 2 m it only points the way */
     for (int j = 0; j < NJ; j++) { x[TASK + j] = (d->qpos[7 + j] - q0[7 + j]) / 0.3; x[NVG + j] = d->qvel[6 + j] / 3.0; }
     float *e = x + NVG + NJ;
     e[0] = foot[0][2] / 0.05 - 0.7f; e[1] = foot[1][2] / 0.05 - 0.7f;
@@ -107,6 +111,7 @@ static void g1_look(G1 *s) {
     for (int i = 0; i < 3; i++) { e[i] = pw[i]; e[3 + i] = -R[6 + i]; }
     for (int i = 0; i < NVG + CTX; i++) { x[i] = x[i] > 10 ? 10 : x[i] < -10 ? -10 : x[i]; if (s->b.sense > 0) x[i] += s->b.sense * rng_n(&s->noise); }
     s->down = com[2] - mz < 0.50 || T[8] < 0.7 || !isfinite(com[2]);
+    x[20] = s->down ? 4 : 0;                      /* falling over is a thing a level can see coming */
 }
 static const float *g1_obs(World *w) { return ((G1 *)w->self)->x; }
 static int g1_dead(World *w) { return ((G1 *)w->self)->down; }
@@ -115,7 +120,7 @@ static void g1_step(World *w, const float *a) {
     for (int j = 0; j < NJ; j++) { d->ctrl[j] = q0[7 + j] + 0.5 * a[j]; s->last[j] = a[j]; }
     double *f = d->xfrc_applied + 6 * s->torso;
     for (int n = 0; n < s->b.sub; n++) {
-        f[0] = f[1] = 0; if (s->left > 0) { f[0] = s->F[0]; f[1] = s->F[1]; s->left--; }
+        due(&s->b); f[0] = f[1] = 0; if (s->left > 0) { f[0] = s->F[0]; f[1] = s->F[1]; s->left--; }
         mj_step(M, d); s->b.time += s->b.tick;
     }
     mj_kinematics(M, d); mj_comPos(M, d); mj_comVel(M, d); mj_subtreeVel(M, d);
@@ -131,7 +136,7 @@ static void g1_reset(Body *b, uint64_t seed, float n) {
     mj_forward(M, d);
     double lo = 1e9; for (int g = 0; g < M->ngeom; g++) if (M->geom_type[g] != mjGEOM_PLANE) lo = fmin(lo, d->geom_xpos[3 * g + 2] - M->geom_size[3 * g]);
     d->qpos[2] -= lo; mj_forward(M, d); mj_subtreeVel(M, d);
-    memset(s->last, 0, sizeof s->last); s->left = 0; b->time = 0; s->gx = d->subtree_com[3]; s->gy = d->subtree_com[4]; s->gyaw = 0; g1_look(s);
+    memset(s->last, 0, sizeof s->last); s->left = 0; b->time = b->pat = 0; s->gx = d->subtree_com[3]; s->gy = d->subtree_com[4]; s->gyaw = 0; g1_look(s);
 }
 static void g1_push(Body *b, float jx, float jy, float secs) { G1 *s = b->w.self; s->left = (int)(secs / b->tick + 0.5f); if (s->left < 1) s->left = 1; s->F[0] = jx / (s->left * b->tick); s->F[1] = jy / (s->left * b->tick); }
 const double *g1_pose(void) { return q0; }
@@ -145,7 +150,7 @@ static void g1_model(void) {
     char err[500]; const char *p = getenv("HH_G1"); if (!p) p = "assets/g1_feet.xml";
     M = mj_loadXML(p, NULL, err, sizeof err); if (!M) { fprintf(stderr, "%s\n", err); exit(1); }
     memcpy(q0, M->key_qpos, sizeof(double) * M->nq);
-    static const char *t[TASK] = { "height", "lean_x", "lean_y", "com_x", "com_y", "vel_x", "vel_y", "vel_z", "spin_x", "spin_y", "spin_z", "step_x", "step_y", "load_l", "load_r", "cop_x", "cop_y", "goal_x", "goal_y", "goal_yaw" };
+    static const char *t[TASK] = { "height", "lean_x", "lean_y", "com_x", "com_y", "vel_x", "vel_y", "vel_z", "spin_x", "spin_y", "spin_z", "step_x", "step_y", "load_l", "load_r", "cop_x", "cop_y", "goal_x", "goal_y", "goal_yaw", "down" };
     static const char *u[14] = { "footz_l", "footz_r", "footvx_l", "footvy_l", "footvx_r", "footvy_r", "fx_l", "fy_l", "copx_l", "copy_l", "fx_r", "fy_r", "copx_r", "copy_r" };
     static const char *m[HH_META] = { "gain", "trust", "missrate", "score" };
     /* knees bent a little, so the legs can push both ways */

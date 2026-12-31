@@ -48,17 +48,18 @@ static int rd_net(FILE *f, Net *n, int in, int h, int out) {
 /* A V is shown to a net as pull = w*(g-x) and w. A motor command is shown as it is. */
 static void enc_v(const float *V, const float *x, int nv, float *e) {
     for (int i = 0; i < nv; i++) { e[i] = V[nv + i] * (V[i] - x[i]); e[nv + i] = V[nv + i]; }
+    for (int i = 0; i < HH_SLOT; i++) e[2 * nv + i] = V[2 * nv + i];
 }
 
 Reflex *reflex_load(const char *path, const World *w) {
     FILE *f = fopen(path, "rb"); if (!f) return NULL;
     Reflex *r = calloc(1, sizeof *r); int hp, hm;
     char line[256];
-    if (!fgets(line, sizeof line, f) || sscanf(line, "HHR3 %d %d %d %d %d %d", &r->nx, &r->nv, &r->na, &r->is_v, &hp, &hm) != 6) goto bad;
+    if (!fgets(line, sizeof line, f) || sscanf(line, "HHR4 %d %d %d %d %d %d", &r->nx, &r->nv, &r->na, &r->is_v, &hp, &hm) != 6) goto bad;
     if (r->nx != w->nx || r->nv != w->nv || r->na != w->na || r->is_v != w->is_v || hp > 512 || hm > 512) { fprintf(stderr, "%s: wrong shape for this world\n", path); goto bad; }
-    r->nev = 2 * r->nv; r->nea = r->na;
+    r->nev = NVA(r->nv); r->nea = r->na;
     r->sdx = fvec(NP(r->nx)); r->ascale = fvec(r->na); r->amu = fvec(r->nea); r->asd = fvec(r->nea);
-    if (!rd(f, r->sdx, NP(r->nx)) || !rd(f, r->ascale, r->na) || !rd(f, r->amu, r->nea) || !rd(f, r->asd, r->nea)
+    if (!rd(f, r->sdx, NP(r->nx)) || !rd(f, r->ascale, r->na) || !rd(f, r->amu, r->nea) || !rd(f, r->asd, r->nea) || !rd(f, r->who, HH_SLOT)
         || !rd_net(f, &r->pi, r->nx + r->nev, hp, r->na) || !rd_net(f, &r->f, r->nx + r->nea, hm, NP(r->nx))) { fprintf(stderr, "%s: short file\n", path); goto bad; }
     r->has_model = 1;
     const char *b = strrchr(path, '/'); snprintf(r->name, sizeof r->name, "%s", b ? b + 1 : path);
@@ -92,7 +93,7 @@ int reflex_rules(Reflex *r, const char *path, const World *w) {
 
 static void enc_a(const Reflex *r, const float *x, const float *a, float *e);
 static void rest(const Reflex *r, const float *Vin, float *a) {
-    if (r->is_v) memcpy(a, Vin, sizeof(float) * r->na); else memset(a, 0, sizeof(float) * r->na);
+    if (r->is_v) { memcpy(a, Vin, 8 * r->nv); memcpy(a + 2 * r->nv, r->who, 4 * HH_SLOT); } else memset(a, 0, sizeof(float) * r->na);
 }
 
 void reflex_act(const Reflex *r, const float *x, const float *Vin, float *a) {
