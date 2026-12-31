@@ -55,11 +55,11 @@ def _(b, e):
     b.press([b.m.geom(m.naming_prefix + n).id for n in m._start_button_names], lambda: m.get_state()["turned_on"]); b.tuck()
 @task("ScrubCuttingBoard")
 def _(b, e):
-    b.pick("sponge", lift=.05); c = b.obj("cutting_board"); P, _ = b.points(c); u = np.linalg.svd((P - P.mean(0))[:, :2], full_matrices=False)[2][0]
+    b.pick("sponge", maxw=.066); c = b.obj("cutting_board"); P, _ = b.points(c); u = np.linalg.svd((P - P.mean(0))[:, :2], full_matrices=False)[2][0]
     b.place([(*(P.mean(0)[:2] - u * .07 * sg), P[:, 2].max()) for sg in (1, -1)], gap=.004, let=False); p, R = b.eef()
     d = np.array([*(P.mean(0)[:2] - p[:2]), 0]); d = d / np.linalg.norm(d); b.go(p + [0, 0, -.012], R, v=.01, settle=4)
     for x in (.16, 0): b.go(p + d * x + [0, 0, -.012], R, v=.008, settle=4)
-    b.release()
+    b.note(marks=e.board_contact_timer, at=[x.round(3).tolist() for x in e.board_contact_positions][:8]); b.release()
 @task("StackBowlsCabinet")
 def _(b, e): move(b, "bowl2", lambda: b.room(e.cabinet, margin=.1)[:12], facing=b.facing(e.cabinet)); fill(b, "bowl1", "bowl2", facing=b.facing(e.cabinet))
 @task("SetUpCuttingStation")

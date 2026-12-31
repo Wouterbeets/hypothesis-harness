@@ -135,7 +135,7 @@ class Body:
         s.d2.qpos[s.aq] = q; mujoco.mj_kinematics(s.m2, s.d2)
         if s.held: s._carry()
     def fk(s): return s.d2.site_xpos[s.site].copy(), s.d2.site_xmat[s.site].reshape(3, 3).copy()
-    def ik(s, p, R, q=None, it=70, tol=(.004, .03)):
+    def ik(s, p, R, q=None, it=70, tol=(.004, .03), pull=.3):
         """arm IK at the scratch base pose; the elbow settles where the real controller's nullspace pull settles it"""
         q = (s.q0 if q is None else q).copy(); Jp = np.zeros((3, s.m2.nv)); Jr = np.zeros((3, s.m2.nv)); ok = False
         for k in range(it):
@@ -146,10 +146,10 @@ class Body:
             c, C = s.fk(); e = np.concatenate([p - c, log(R @ C.T)]); ok = np.linalg.norm(e[:3]) < tol[0] and np.linalg.norm(e[3:]) < tol[1]
             mujoco.mj_jacSite(s.m2, s.d2, Jp, Jr, s.site); J = np.vstack([Jp[:, s.av], Jr[:, s.av]])
             JM = Mi @ J.T; P = JM @ np.linalg.inv(J @ JM + 1e-4 * np.eye(6)); nul = (s.q0 - q) - P @ (J @ (s.q0 - q))
-            if ok and np.abs(nul).max() < .06: break
+            if ok and (pull < .1 or np.abs(nul).max() < .06): break
             e[:3] *= min(1, .15 / max(np.linalg.norm(e[:3]), 1e-9)); e[3:] *= min(1, .5 / max(np.linalg.norm(e[3:]), 1e-9))
             if k > 25 and not ok and k % 10 == 0 and np.linalg.norm(e[:3]) > .1: return None
-            q = np.clip(q + np.clip(P @ e + nul * .3, -.4, .4), s.lo, s.hi)
+            q = np.clip(q + np.clip(P @ e + nul * pull, -.4, .4), s.lo, s.hi)
         return (q if ok else None)
     def hits(s, q=None, ignore=None, pen=0.0):
         """robot (and carried thing) contacts in the scratch copy: list of (geom_robot, geom_world, dist)"""
@@ -227,7 +227,7 @@ class Body:
             k = max(1, int(np.ceil(np.abs(b - a).max() / .15)))
             for i in range(1, k + 1): s.set_q(a + (b - a) * i / k); pts.append(s.fk())
         for P, Q in pts:
-            x = s.ik(P, Q, q, it=14, tol=(.01, .06))
+            x = s.ik(P, Q, q, it=12, tol=(.01, .06), pull=.03)         # the elbow follows only softly
             if x is None: n += 1; continue
             q = x; n += bool(s.hits(q, ig, pen=.006))
         x = s.ik(*pts[-1], q); q = q if x is None else x; return float(np.abs(q - path[-1]).max()), n
