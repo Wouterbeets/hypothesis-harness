@@ -1,0 +1,6 @@
+0 / 10 / 20 / 30 / 40 / 50 N s: upright, mean distance to target (0.7 m away at start, a fall counts as 2 m), 200 lives per cell
+walker alone              86.5% 1.64m |  49.5% 1.83m |  18.5% 2.00m |
+level 1 (10 ms)          100.0% 0.54m |  93.0% 1.23m |  35.0% 1.99m |
+2 levels (80 ms)          99.5% 0.13m |  80.5% 0.71m |  32.0% 1.68m |
+3 levels (640 ms)         99.0% 0.12m |  81.5% 0.74m |  33.0% 1.67m |
+3 levels, minds off      100.0% 0.54m |  92.5% 1.22m |  40.0% 1.99m |
