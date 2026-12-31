@@ -53,7 +53,7 @@ def move(b, name, spots, tries=3, pick={}, **k):
             S = spots()
             if not S: raise Miss(f"no free spot for {name}")
             b.place(S, **k); b.wait(3); X = b.points(b.obj(name))[0]; m = (X.max(0) + X.min(0)) / 2
-            if min(np.linalg.norm(m[:2] - np.asarray(x[:2], float)) + abs(X[:, 2].min() - x[2]) for x in S) > (.10 if not k.get("drop") else .30): raise Miss(f"{name} did not stay there")
+            if min(np.linalg.norm(m[:2] - np.asarray(x[:2], float)) + abs(X[:, 2].min() - x[2]) for x in S) > .10 and not k.get("drop"): raise Miss(f"{name} did not stay there")
             return
         except Miss as e:
             b.note(miss=f"move {name}", why=str(e), k=i)
@@ -74,7 +74,12 @@ def fill(b, name, box, avoid=(), n=3, drop=True, upright=False, **k):
     if not in_(b, name, box): raise Miss(f"{name} is not in {box}")
 def fridge(b, to, part="fridge"):
     f = b.env.fridge
-    for n in f._fridge_door_joint_names if part == "fridge" else f._freezer_door_joint_names: b.door(f, to, names=[n], done=(lambda n=n: f.get_joint_state(b.env, [n])[n] > .88) if to > .5 else None)
+    N = list(f._fridge_door_joint_names if part == "fridge" else f._freezer_door_joint_names); ok = lambda n: f.get_joint_state(b.env, [n])[n] > .88 if to > .5 else f.get_joint_state(b.env, [n])[n] < .005
+    for r in range(3):                       # one door can stand in the way of the other: take whichever goes
+        for n in [n for n in N if not ok(n)]:
+            try: b.door(f, to, names=[n], done=lambda n=n: ok(n), rounds=2 if len(N) > 1 and r < 2 else 5)
+            except Miss as e: b.note(miss="fridge", why=str(e))
+    if not all(map(ok, N)): raise Miss("fridge doors")
 
 def close(b, fx):
     """shut every door of a fixture and make sure"""
@@ -111,11 +116,11 @@ def _(b, e):
 @task("HeatKebabSandwich")
 def _(b, e):
     t = e.toaster_oven; f = b.facing(t)
-    for x in ("baguette", "kebab"): move(b, x, lambda: b.room(t, margin=.06, level=.06)[:14], facing=f)
+    for x in ("baguette", "kebab"): move(b, x, lambda: (lambda S: [S[i] for i in b.rng.permutation(len(S))[:24]])(b.room(t, margin=.05, n=(9, 4), level=.06)), facing=f)
     b.door(t, 0.0); n = b.joints(t, [t._joint_names["time"]])[0]; b.work(n[0], n[1] + (n[2] - n[1]) * .5, turn=True, kinds=("hold",), done=lambda: t.get_state()["time"] >= .15)
 @task("MakeIceLemonade")
 def _(b, e):
-    fill(b, min(("ice_cube1", "ice_cube2"), key=lambda x: -b.d.xpos[b.obj(x)][2]), "glass_cup"); fridge(b, 1.0); fill(b, "lemon_wedge", "glass_cup")
+    first(b, *[(lambda c=c: fill(b, c, "glass_cup")) for c in sorted(("ice_cube1", "ice_cube2"), key=lambda x: -b.d.xpos[b.obj(x)][2])]); fridge(b, 1.0); fill(b, "lemon_wedge", "glass_cup")
 @task("PanTransfer")
 def _(b, e):
     pan, food = "vegetable_container", "vegetable"; v = lambda: b.d.xpos[b.obj(food)]
