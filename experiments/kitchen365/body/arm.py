@@ -12,8 +12,8 @@ def exp(w): return Rot.from_rotvec(w).as_matrix()
 def log(R): return Rot.from_matrix(R).as_rotvec()
 def rz(a): c, s = np.cos(a), np.sin(a); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
 def wrap(a): return (a + np.pi) % (2 * np.pi) - np.pi
-def frame(z, y):                      # gripper axes: z out of the hand, y the closing direction
-    z = z / np.linalg.norm(z); y = y - z * (y @ z); y /= np.linalg.norm(y); return np.stack([np.cross(y, z), y, z], 1)
+def frame(z, y):                      # gripper axes: z out of the hand, y the closing direction (the fingers slide along the x axis of the grip site)
+    z = z / np.linalg.norm(z); y = y - z * (y @ z); y /= np.linalg.norm(y); return np.stack([y, np.cross(z, y), z], 1)
 
 class Body:
     def __init__(s, env, horizon, on_step=None, seed=0):
