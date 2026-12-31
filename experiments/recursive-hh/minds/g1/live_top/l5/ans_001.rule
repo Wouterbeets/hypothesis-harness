@@ -1,0 +1,3 @@
+# targets usually appear ahead: +0.3 was slightly positive, bolder forward push
+onto rest
+g.vel_x += 0 * height + 0.7

@@ -52,7 +52,7 @@ static Body *lip_open(void) {
 
 /* ------------------------------------------------------------------ Unitree G1 in MuJoCo */
 #define NJ 15                    /* 12 leg joints and 3 waist joints are driven; arms hold still */
-enum { TASK = 21, NVG = TASK + NJ, CTX = NJ + 6 + 8 + NJ + 6, NXG = NVG + CTX + HH_META };
+enum { TASK = 22, NVG = TASK + NJ, CTX = NJ + 6 + 8 + NJ + 6, NXG = NVG + CTX + HH_META };
 typedef struct {
     Body b; mjData *d; float x[NXG]; float last[NJ]; int down, left; float F[2]; Rng noise; double gx, gy, gyaw;
     int foot[2], torso, pelvis;
@@ -115,9 +115,15 @@ static void g1_look(G1 *s) {
     for (int i = 0; i < NVG + CTX; i++) { x[i] = x[i] > 10 ? 10 : x[i] < -10 ? -10 : x[i]; if (s->b.sense > 0) x[i] += s->b.sense * rng_n(&s->noise); }
     s->down = com[2] - mz < 0.50 || T[8] < 0.7 || !isfinite(com[2]);
     x[20] = s->down ? 10 : 0;                      /* falling over is a thing a level can see coming */
+    x[21] = s->b.pace / 2;                         /* targets reached lately: only a tour has any */
 }
 static const float *g1_obs(World *w) { return ((G1 *)w->self)->x; }
 static int g1_dead(World *w) { return ((G1 *)w->self)->down; }
+static void g1_reset(Body *b, uint64_t seed, float n);
+static void tour_next(G1 *s) {
+    double far = s->b.tour * (0.7 + 0.6 * rng_f(&s->b.trng)), th = s->gyaw + 2.0 * (2 * rng_f(&s->b.trng) - 1); const double *c = s->d->subtree_com + 3;
+    s->gx = c[0] + far * cos(th); s->gy = c[1] + far * sin(th); s->gyaw = th;        /* face the way it walks */
+}
 static void g1_step(World *w, const float *a) {
     G1 *s = w->self; mjData *d = s->d;
     for (int j = 0; j < NJ; j++) { d->ctrl[j] = q0[7 + j] + 0.5 * a[j] * ache(&s->b, j); s->last[j] = a[j]; }
@@ -128,7 +134,20 @@ static void g1_step(World *w, const float *a) {
         if (s->b.film && s->b.time >= s->b.frame) { s->b.trace(&s->b, s->b.film); s->b.frame += 0.02f; }
     }
     mj_kinematics(M, d); mj_comPos(M, d); mj_comVel(M, d); mj_subtreeVel(M, d);
+    if (s->b.tour > 0) {                           /* a tour: every target reached is followed by another, for as long as it lasts */
+        Body *b = &s->b; const double *c = d->subtree_com + 3; b->pace *= expf(-b->sub * b->tick / 40);
+        if (!s->down && hypot(s->gx - c[0], s->gy - c[1]) < 0.35) { b->reached++; b->pace += 1; tour_next(s); }
+    }
     g1_look(s);
+    if (s->b.hook) s->b.hook(&s->b);
+}
+/* someone stands it up again where it fell, which takes 3 seconds */
+static void g1_revive(Body *b) {
+    G1 *s = b->w.self; Body k = *b; double gx = s->gx, gy = s->gy, gw = s->gyaw, *q = s->d->qpos, x = q[0], y = q[1], w = atan2(s->gy - y, s->gx - x);
+    g1_reset(b, rng_u64(&b->trng), 0.3f); *b = k; b->time += 3; b->pace *= expf(-3.0f / 40); b->falls++; s->gx = gx; s->gy = gy; s->gyaw = gw;
+    if (b->rat < b->time + 1) b->rat = b->time + 1;
+    double h[4] = { cos(w / 2), 0, 0, sin(w / 2) }, r[4]; mju_mulQuat(r, h, q + 3); q[0] = x; q[1] = y; memcpy(q + 3, r, sizeof r);
+    mj_forward(M, s->d); mj_subtreeVel(M, s->d); g1_look(s);
 }
 static void g1_reset(Body *b, uint64_t seed, float n) {
     G1 *s = b->w.self; mjData *d = s->d; Rng r = { seed }; s->noise.s = seed ^ 0x55;
@@ -140,7 +159,7 @@ static void g1_reset(Body *b, uint64_t seed, float n) {
     mj_forward(M, d);
     double lo = 1e9; for (int g = 0; g < M->ngeom; g++) if (M->geom_type[g] != mjGEOM_PLANE) lo = fmin(lo, d->geom_xpos[3 * g + 2] - M->geom_size[3 * g]);
     d->qpos[2] -= lo; mj_forward(M, d); mj_subtreeVel(M, d);
-    memset(s->last, 0, sizeof s->last); s->left = 0; b->time = b->pat = b->rain = 0; s->gx = d->subtree_com[3]; s->gy = d->subtree_com[4]; s->gyaw = 0; g1_look(s);
+    memset(s->last, 0, sizeof s->last); s->left = 0; b->time = b->pat = b->rain = b->tour = b->pace = 0; b->reached = b->falls = 0; s->gx = d->subtree_com[3]; s->gy = d->subtree_com[4]; s->gyaw = 0; g1_look(s);
 }
 static void g1_push(Body *b, float jx, float jy, float secs) { G1 *s = b->w.self; s->left = (int)(secs / b->tick + 0.5f); if (s->left < 1) s->left = 1; s->F[0] = jx / (s->left * b->tick); s->F[1] = jy / (s->left * b->tick); }
 const double *g1_pose(void) { return q0; }
@@ -154,7 +173,7 @@ static void g1_model(void) {
     char err[500]; const char *p = getenv("HH_G1"); if (!p) p = "assets/g1_feet.xml";
     M = mj_loadXML(p, NULL, err, sizeof err); if (!M) { fprintf(stderr, "%s\n", err); exit(1); }
     memcpy(q0, M->key_qpos, sizeof(double) * M->nq);
-    static const char *t[TASK] = { "height", "lean_x", "lean_y", "com_x", "com_y", "vel_x", "vel_y", "vel_z", "spin_x", "spin_y", "spin_z", "step_x", "step_y", "load_l", "load_r", "cop_x", "cop_y", "goal_x", "goal_y", "goal_yaw", "down" };
+    static const char *t[TASK] = { "height", "lean_x", "lean_y", "com_x", "com_y", "vel_x", "vel_y", "vel_z", "spin_x", "spin_y", "spin_z", "step_x", "step_y", "load_l", "load_r", "cop_x", "cop_y", "goal_x", "goal_y", "goal_yaw", "down", "pace" };
     static const char *u[14] = { "footz_l", "footz_r", "footvx_l", "footvy_l", "footvx_r", "footvy_r", "fx_l", "fy_l", "copx_l", "copy_l", "fx_r", "fy_r", "copx_r", "copy_r" };
     static const char *m[HH_META] = { "gain", "trust", "missrate", "score" };
     /* knees bent a little, so the legs can push both ways */
@@ -182,10 +201,10 @@ static Body *g1_open(void) {
     s->b.w = (World){ NXG, NVG, NJ, 0, g1x, g1a, s, g1_obs, g1_step, g1_dead };
     s->b.w.about = "A 33 kg humanoid, 1.3 m tall, that gets shoved. x is forward, y is left, all in the robot's own heading. "
         "Units of 1.0: height 10 cm off the usual, lean 0.2 rad, com (centre of mass relative to the feet) and cop 10 cm, vel 0.3 m/s, spin 1 rad/s, step_x 20 cm between the feet, step_y 10 cm, "
-        "load 1 = twice the usual share, goal_x/goal_y (where the target is, seen from me) 40 cm, goal_yaw 0.5 rad, q 0.3 rad, dq 3 rad/s. down is 10 when it has fallen. "
+        "load 1 = twice the usual share, pace = targets reached lately (a leaky count over 40 s, halved), goal_x/goal_y (where the target is, seen from me) 40 cm, goal_yaw 0.5 rad, q 0.3 rad, dq 3 rad/s. down is 10 when it has fallen. "
         "The bottom level leans on an injected walking controller that steps at 1.25 Hz and obeys a wished speed: g.vel_x * w.vel_x (same for vel_y, spin_z), up to about 2.7, 1.7 and 1.0 units. With no wished speed it brakes to a standstill. "
         "An injected stander holds still very well but only survives small shoves.";
-    s->b.sub = 1; s->b.tick = M->opt.timestep; s->b.mass = M->body_subtreemass[1]; s->b.reset = g1_reset; s->b.push = g1_push; s->b.trace = g1_trace; s->b.goal = g1_goal;
+    s->b.sub = 1; s->b.tick = M->opt.timestep; s->b.mass = M->body_subtreemass[1]; s->b.reset = g1_reset; s->b.push = g1_push; s->b.trace = g1_trace; s->b.goal = g1_goal; s->b.revive = g1_revive;
     return &s->b;
 }
 Body *kitchen_open(int stack);               /* src/kitchen.c */

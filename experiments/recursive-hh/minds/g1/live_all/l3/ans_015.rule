@@ -1,0 +1,6 @@
+onto rest
+# slower leaned positive with reversed ankles; ease off in every direction, more ahead
+g.vel_x += 0 * height + -1.0 if goal_x > 2
+g.vel_x += 0 * height + 0.5 if goal_x < -2
+g.vel_y += 0 * height + -0.2 if goal_y > 2
+g.vel_y += 0 * height + 0.2 if goal_y < -2

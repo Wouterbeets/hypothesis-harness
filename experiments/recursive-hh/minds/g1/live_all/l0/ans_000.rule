@@ -1,0 +1,4 @@
+onto champ
+# capture step: falling sideways, reach the outer leg further that way
+r_hip_roll += 0.2 * vel_y + 0.3 if vel_y < -1.5
+l_hip_roll += 0.2 * vel_y + -0.3 if vel_y > 1.5

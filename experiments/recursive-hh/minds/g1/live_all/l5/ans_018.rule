@@ -1,0 +1,5 @@
+# the opposite sign reads +0.68 too: speed from the top does not matter now, baseline was unlucky.
+# With reversed ankles, balance must come from hips and steps: ask for a wider stance only
+onto rest
+g.step_y += 0 * height + 0.6
+w.step_y += 0 * height + 1

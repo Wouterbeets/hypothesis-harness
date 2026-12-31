@@ -1,0 +1,5 @@
+# keep the forward pair, add a new knob: stop pressing on the heading (never turned toward by l1 anyway)
+onto rest
+g.vel_x += 0 * height + 0.42
+g.com_x += 0 * height + 0.25
+w.goal_yaw += 0 * height + -1

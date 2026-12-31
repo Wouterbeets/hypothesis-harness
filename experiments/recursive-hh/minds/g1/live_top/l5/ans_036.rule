@@ -1,0 +1,5 @@
+# com forward gave +0.97 with broken ankles: more of it
+onto rest
+g.vel_x += 0 * height + 0.2
+g.vel_y += 0 * height + 0.1
+g.com_x += 0 * height + 0.7

@@ -1,0 +1,4 @@
+# com forward gave +0.22, and forward push +0.42 gave +0.54: together
+onto rest
+g.vel_x += 0 * height + 0.42
+g.com_x += 0 * height + 0.25

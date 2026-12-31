@@ -1,0 +1,4 @@
+# claiming stance loses both ways. The motors have a new reflex now, so the baseline is new:
+# retest my one earlier gain, the small speed trim that keeps the walk under l1's brake line
+onto rest
+g.vel_x += 0 * height + -0.15

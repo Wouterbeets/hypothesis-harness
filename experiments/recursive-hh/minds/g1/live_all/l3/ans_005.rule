@@ -1,0 +1,4 @@
+onto rest
+# turning was very bad. l2 now does the forward speed-up; I only add the sideways one
+g.vel_y += 0 * height + 0.35 if goal_y > 2.5
+g.vel_y += 0 * height + -0.35 if goal_y < -2.5

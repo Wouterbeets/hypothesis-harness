@@ -1,0 +1,7 @@
+onto rest
+# no turning ever again. winner, gentle sideways boost, and a bit more forward speed only when really far
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + 0.4 if goal_x > 3
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+g.vel_y += 0 * height + 0.4 if goal_y > 2
+g.vel_y += 0 * height + -0.4 if goal_y < -2

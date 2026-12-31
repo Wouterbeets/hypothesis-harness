@@ -1,0 +1,4 @@
+onto rest
+# l0 now copes with the ankles, so the healthy-body best (005) gets another turn on the new driver
+g.vel_y += 0 * height + 0.35 if goal_y > 2.5
+g.vel_y += 0 * height + -0.35 if goal_y < -2.5

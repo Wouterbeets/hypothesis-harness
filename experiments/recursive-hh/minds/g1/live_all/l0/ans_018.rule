@@ -1,0 +1,4 @@
+onto champ
+# ankle pitch joints run backwards: ask less of them until the correction is learned
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0

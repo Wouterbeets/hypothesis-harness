@@ -1,0 +1,3 @@
+onto rest
+# the ankles now run backwards and falls cost more: take the edge off l2's forward speed-up
+g.vel_x += 0 * height + -0.6 if goal_x > 2

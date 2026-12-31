@@ -1,0 +1,4 @@
+onto rest
+# 022 with a slightly smaller step and an earlier gate
+g.vel_y += 0 * height + -0.15 if goal_y > 2
+g.vel_y += 0 * height + 0.15 if goal_y < -2

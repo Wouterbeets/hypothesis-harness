@@ -1,0 +1,8 @@
+onto rest
+# keep the forward boost, take speed out only when leaning or sliding fast sideways, gently, before the lower level cuts it
+g.vel_x += 0 * height + 0.5 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+g.vel_x += 0 * height + -0.5 if lean_x > 0.5
+g.vel_x += 0 * height + 0.5 if lean_x < -0.5
+g.vel_y += 0 * height + -0.4 if lean_y > 0.5
+g.vel_y += 0 * height + 0.4 if lean_y < -0.5

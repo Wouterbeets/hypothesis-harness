@@ -1,0 +1,6 @@
+onto champ
+# upright trunk in both planes, firm; roll the other way lost
+waist_pitch += -0.4 * lean_x + 0
+waist_pitch += -0.15 * spin_y + 0
+waist_roll += -0.4 * lean_y + 0
+waist_roll += -0.1 * spin_x + 0

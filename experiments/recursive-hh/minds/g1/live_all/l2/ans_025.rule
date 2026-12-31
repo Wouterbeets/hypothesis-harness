@@ -1,0 +1,4 @@
+onto rest
+# keep the winner exactly, only ask for less backward speed-up
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.2 if goal_x < -2

@@ -1,0 +1,8 @@
+onto champ
+# l0_021's ankles (0.15), gentler roll so sideways steps keep champ's rhythm
+l_ankle_pitch += -0.15 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.15 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.1 * lean_y + 0
+waist_roll += -0.05 * spin_x + 0

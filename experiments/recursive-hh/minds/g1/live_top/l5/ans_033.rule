@@ -1,0 +1,5 @@
+# ankles run backwards on some robots: only a big effect can show now. Lower body for safety, gentle speed
+onto rest
+g.vel_x += 0 * height + 0.2
+g.vel_y += 0 * height + 0.1
+g.height += 0 * height + -0.5

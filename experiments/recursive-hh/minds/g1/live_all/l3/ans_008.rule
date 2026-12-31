@@ -1,0 +1,5 @@
+onto rest
+# even sideways push (005) is my best; keep it and add a little on far targets behind
+g.vel_y += 0 * height + 0.35 if goal_y > 2.5
+g.vel_y += 0 * height + -0.35 if goal_y < -2.5
+g.vel_x += 0 * height + -0.4 if goal_x < -2.5

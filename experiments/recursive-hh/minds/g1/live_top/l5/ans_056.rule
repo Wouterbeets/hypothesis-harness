@@ -1,0 +1,8 @@
+# -0.6 far too much. A gentle -0.2 around the best posture
+onto rest
+g.vel_x += 0 * height + 0.24
+g.vel_y += 0 * height + 0.1
+g.com_x += 0 * height + 0.65
+g.lean_x += 0 * height + 0.25
+g.height += 0 * height + 0.2
+g.goal_x += 0 * height + -0.2

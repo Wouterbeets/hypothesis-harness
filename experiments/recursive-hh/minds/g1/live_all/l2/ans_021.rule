@@ -1,0 +1,6 @@
+onto rest
+# the motors cope with the ankles now, so retry the small sideways boost that did best before the ankles flipped
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+g.vel_y += 0 * height + 0.4 if goal_y > 2
+g.vel_y += 0 * height + -0.4 if goal_y < -2

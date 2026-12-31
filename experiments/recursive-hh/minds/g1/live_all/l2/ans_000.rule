@@ -1,0 +1,3 @@
+onto rest
+# one idea: go faster when the target is far ahead
+g.vel_x += 0 * height + 0.5 if goal_x > 2.5

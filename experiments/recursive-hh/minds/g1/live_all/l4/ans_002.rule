@@ -1,0 +1,3 @@
+onto rest
+# l2 already adds speed, more was too fast. Slow only the robots that are doing badly
+g.vel_x += 0 * height + -0.4 if pace < 1.8

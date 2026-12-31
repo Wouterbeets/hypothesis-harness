@@ -1,0 +1,8 @@
+# the good posture with a slightly smaller goal shift
+onto rest
+g.vel_x += 0 * height + 0.22
+g.vel_y += 0 * height + 0.1
+g.com_x += 0 * height + 0.65
+g.lean_x += 0 * height + 0.25
+g.height += 0 * height + 0.17
+g.goal_x += 0 * height + -0.22

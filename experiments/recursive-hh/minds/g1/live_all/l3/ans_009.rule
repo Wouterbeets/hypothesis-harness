@@ -1,0 +1,4 @@
+onto rest
+# extra backward push gave nothing. Keep the sideways push only while the target is not also far ahead (l2 already speeds that up)
+g.vel_y += 0 * height + 0.4 if goal_y > 3.5
+g.vel_y += 0 * height + -0.4 if goal_y < -3.5

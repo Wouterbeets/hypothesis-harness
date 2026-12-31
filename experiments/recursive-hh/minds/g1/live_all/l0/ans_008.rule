@@ -1,0 +1,4 @@
+onto champ
+# l0_007 lost clearly (-1.47), so test the other sign at half size: champ may over-place its swing foot
+l_hip_roll += -0.05 * vel_y + 0 if footz_l > 0.3
+r_hip_roll += -0.05 * vel_y + 0 if footz_r > 0.3

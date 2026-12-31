@@ -1,0 +1,3 @@
+# trimming lost with the new motor reflex (-1.09): it may now carry more speed
+onto rest
+g.vel_x += 0 * height + 0.2

@@ -1,0 +1,4 @@
+# heading stays 0. Fine tune the speed pair only
+onto rest
+g.vel_x += 0 * height + 0.55
+g.vel_y += 0 * height + 0.15

@@ -1,0 +1,4 @@
+# walking needs the centre of mass to travel ahead of the feet: stop asking for com = 0
+onto rest
+w.com_x += 0 * height + -1
+w.com_y += 0 * height + -1

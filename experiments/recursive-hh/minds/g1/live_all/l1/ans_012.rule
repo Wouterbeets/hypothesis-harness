@@ -1,0 +1,34 @@
+onto rest
+# idea: ankles now run backwards: walk calmer. Wish 0.7 (1.5 with l2's bonus), hard governor at vel_x 1.6, sideways wish 0.7
+w.vel_x += 0 * height + 1
+g.vel_x += 1.2 * goal_x + 0
+g.vel_x += -1.2 * goal_x + 0.7 if goal_x > 0.583
+g.vel_x += -1.2 * goal_x + -0.8 if goal_x < -0.667
+w.vel_y += 0 * height + 1
+g.vel_y += 1.2 * goal_y + 0
+g.vel_y += -1.2 * goal_y + 0.7 if goal_y > 0.583
+g.vel_y += -1.2 * goal_y + -0.7 if goal_y < -0.583
+w.vel_x += 0 * height + -5 if vel_x > 1.6
+w.vel_x += 0 * height + -5 if vel_x < -1.6
+w.vel_y += 0 * height + -5 if vel_x > 1.6
+w.vel_y += 0 * height + -5 if vel_x < -1.6
+w.vel_x += 0 * height + -5 if vel_y > 1.5
+w.vel_x += 0 * height + -5 if vel_y < -1.5
+w.vel_y += 0 * height + -5 if vel_y > 1.5
+w.vel_y += 0 * height + -5 if vel_y < -1.5
+w.vel_x += 0 * height + -5 if lean_x > 0.8
+w.vel_x += 0 * height + -5 if lean_x < -0.8
+w.vel_y += 0 * height + -5 if lean_x > 0.8
+w.vel_y += 0 * height + -5 if lean_x < -0.8
+w.vel_x += 0 * height + -5 if lean_y > 0.8
+w.vel_x += 0 * height + -5 if lean_y < -0.8
+w.vel_y += 0 * height + -5 if lean_y > 0.8
+w.vel_y += 0 * height + -5 if lean_y < -0.8
+w.vel_x += 0 * height + -5 if spin_x > 2
+w.vel_x += 0 * height + -5 if spin_x < -2
+w.vel_y += 0 * height + -5 if spin_x > 2
+w.vel_y += 0 * height + -5 if spin_x < -2
+w.vel_x += 0 * height + -5 if spin_y > 2
+w.vel_x += 0 * height + -5 if spin_y < -2
+w.vel_y += 0 * height + -5 if spin_y > 2
+w.vel_y += 0 * height + -5 if spin_y < -2

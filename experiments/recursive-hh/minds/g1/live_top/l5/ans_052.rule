@@ -1,0 +1,7 @@
+# slower lost, so a little faster with the forward posture
+onto rest
+g.vel_x += 0 * height + 0.27
+g.vel_y += 0 * height + 0.12
+g.com_x += 0 * height + 0.7
+g.lean_x += 0 * height + 0.25
+g.height += 0 * height + 0.2

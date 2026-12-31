@@ -1,0 +1,4 @@
+# back to the only thing that looked positive (forward push), with a touch of forward lean to match it
+onto rest
+g.vel_x += 0 * height + 0.3
+g.lean_x += 0 * height + 0.15

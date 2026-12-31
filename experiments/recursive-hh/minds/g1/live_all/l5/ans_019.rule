@@ -1,0 +1,4 @@
+# a wide stance costs a lot (-3.11), so stance is a real lever: try slightly narrower, softly
+onto rest
+g.step_y += 0 * height + -0.3
+w.step_y += 0 * height + 0.4

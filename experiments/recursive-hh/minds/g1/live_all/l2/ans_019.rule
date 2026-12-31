@@ -1,0 +1,7 @@
+onto rest
+# with reversed ankles a smaller forward boost scores better: 0.4, with the gentle easing-off when leaning forward or sideways
+g.vel_x += 0 * height + 0.4 if goal_x > 2
+g.vel_x += 0 * height + -0.5 if lean_x > 0.5
+g.vel_x += 0 * height + 0.5 if lean_x < -0.5
+g.vel_y += 0 * height + -0.4 if lean_y > 0.5
+g.vel_y += 0 * height + 0.4 if lean_y < -0.5

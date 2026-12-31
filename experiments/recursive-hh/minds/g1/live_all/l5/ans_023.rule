@@ -1,0 +1,4 @@
+# every shifted target loses. Leave targets alone, only relax how strictly com is held, so steps can catch shoves
+onto rest
+w.com_x += 0 * height + -0.3
+w.com_y += 0 * height + -0.3

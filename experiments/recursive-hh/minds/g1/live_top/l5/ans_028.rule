@@ -1,0 +1,4 @@
+# other side of the peak: slightly less forward, same left
+onto rest
+g.vel_x += 0 * height + 0.32
+g.vel_y += 0 * height + 0.2

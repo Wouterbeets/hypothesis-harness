@@ -1,0 +1,3 @@
+onto rest
+# with height it was worse; slowdown alone, for every robot instead of only the poor ones
+g.vel_x += 0 * height + -0.6

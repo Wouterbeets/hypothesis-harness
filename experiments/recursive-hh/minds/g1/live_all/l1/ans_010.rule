@@ -1,0 +1,34 @@
+onto rest
+# idea: braking sooner lost, so brake later: vel_y gate 2.0, lean 1.1, spin 3 (vel_x governor stays at 1.9); wish 1.6
+w.vel_x += 0 * height + 1
+g.vel_x += 1.2 * goal_x + 0
+g.vel_x += -1.2 * goal_x + 1.6 if goal_x > 1.333
+g.vel_x += -1.2 * goal_x + -1.3 if goal_x < -1.083
+w.vel_y += 0 * height + 1
+g.vel_y += 1.2 * goal_y + 0
+g.vel_y += -1.2 * goal_y + 0.9 if goal_y > 0.75
+g.vel_y += -1.2 * goal_y + -0.9 if goal_y < -0.75
+w.vel_x += 0 * height + -5 if vel_x > 1.9
+w.vel_x += 0 * height + -5 if vel_x < -1.9
+w.vel_y += 0 * height + -5 if vel_x > 1.9
+w.vel_y += 0 * height + -5 if vel_x < -1.9
+w.vel_x += 0 * height + -5 if vel_y > 2
+w.vel_x += 0 * height + -5 if vel_y < -2
+w.vel_y += 0 * height + -5 if vel_y > 2
+w.vel_y += 0 * height + -5 if vel_y < -2
+w.vel_x += 0 * height + -5 if lean_x > 1.1
+w.vel_x += 0 * height + -5 if lean_x < -1.1
+w.vel_y += 0 * height + -5 if lean_x > 1.1
+w.vel_y += 0 * height + -5 if lean_x < -1.1
+w.vel_x += 0 * height + -5 if lean_y > 1.1
+w.vel_x += 0 * height + -5 if lean_y < -1.1
+w.vel_y += 0 * height + -5 if lean_y > 1.1
+w.vel_y += 0 * height + -5 if lean_y < -1.1
+w.vel_x += 0 * height + -5 if spin_x > 3
+w.vel_x += 0 * height + -5 if spin_x < -3
+w.vel_y += 0 * height + -5 if spin_x > 3
+w.vel_y += 0 * height + -5 if spin_x < -3
+w.vel_x += 0 * height + -5 if spin_y > 3
+w.vel_x += 0 * height + -5 if spin_y < -3
+w.vel_y += 0 * height + -5 if spin_y > 3
+w.vel_y += 0 * height + -5 if spin_y < -3

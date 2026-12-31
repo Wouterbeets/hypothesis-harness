@@ -1,0 +1,6 @@
+l0 l0_019.mind /tmp/box_all/l0/l0_019.mind
+l1 - -
+l2 l2_003.mind /tmp/box_all/l2/l2_003.mind
+l3 - -
+l4 - -
+l5 - -

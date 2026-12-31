@@ -1,0 +1,3 @@
+onto rest
+# far target ahead: walk faster
+g.vel_x += 0 * height + 0.6 if goal_x > 3

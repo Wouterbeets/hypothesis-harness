@@ -1,0 +1,3 @@
+onto rest
+# joints now run backwards and all robots score less: walk slower while the pace is poor
+g.vel_x += 0 * height + -0.6 if pace < 1.5

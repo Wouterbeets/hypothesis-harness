@@ -1,0 +1,3 @@
+# speed is at its best in both directions; forward lean lost earlier, so test a hint of backward lean
+onto rest
+g.lean_x += 0 * height + -0.12

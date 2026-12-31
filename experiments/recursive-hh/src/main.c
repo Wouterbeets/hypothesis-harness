@@ -61,7 +61,7 @@ static void stack_open(Stack *s, const char *path, int depth, char **over, int n
     /* the file gives each level its own ratio to the level below; a level as a world runs parent-ratio ticks */
     int r[12]; for (int i = 0; i < s->n; i++) r[i] = s->lv[i].c.ratio;
     s->b->sub = r[0]; double t = s->b->tick * r[0]; extern float walker_every, walker_tick; walker_tick = t; walker_every = fmax(1, round(0.02 / t));
-    for (int i = 0; i < s->n; i++) { t *= i ? r[i] : 1; s->tick[i] = t; s->lv[i].c.ratio = i + 1 < s->n ? r[i + 1] : 1; }
+    for (int i = 0; i < s->n; i++) { t *= i ? r[i] : 1; s->tick[i] = t; s->lv[i].fadeout = expf(-t); s->lv[i].slack = 1; s->lv[i].c.ratio = i + 1 < s->n ? r[i + 1] : 1; }
 }
 static void stack_reset(Stack *s, uint64_t seed, float noise) { s->b->reset(s->b, seed, noise); level_reset(&s->lv[s->n - 1]); }
 
@@ -155,9 +155,9 @@ static void collect(Stack *all, int c, char **v) {
 /* Learn on the job: the whole ladder runs, some levels wander a little, and every level keeps rows. */
 static int boss(const Level *q, Rng *r);
 static void live(Stack *all, int c, char **v) {
-    const char *dir = opt(c, v, "o", "/tmp/hhlive"); float mins = optf(c, v, "secs", 6), pushmax = optf(c, v, "push", 20), noise = optf(c, v, "noise", 1), sig = optf(c, v, "sig", 0.5f), wand = optf(c, v, "wander", 0.5f), sense = optf(c, v, "sense", 0), coach = optf(c, v, "coach", 0), goal = optf(c, v, "goal", 0);
+    const char *dir = opt(c, v, "o", "/tmp/hhlive"); float mins = optf(c, v, "secs", 6), pushmax = optf(c, v, "push", 20), noise = optf(c, v, "noise", 1), sig = optf(c, v, "sig", 0.5f), wand = optf(c, v, "wander", 0.5f), sense = optf(c, v, "sense", 0), coach = optf(c, v, "coach", 0), goal = optf(c, v, "goal", 0), tour = optf(c, v, "tour", 0);
     long rows = optf(c, v, "n", 100000); int E = optf(c, v, "eps", 400), L = all[0].n; uint64_t seed = optf(c, v, "seed", 1); FILE *f[12]; long got[12] = {0}; double life = 0, seen = 0.7, lived = 0.5 * mins; int up = 0;
-    seen = 1;
+    seen = 1; long treach = 0, tfall = 0;
     for (int l = 0; l < L; l++) { char p[512]; snprintf(p, sizeof p, "%s/l%d.bin", dir, l); f[l] = fopen(p, "wb"); if (!f[l]) { perror(p); exit(1); } World *w = all[0].lv[l].below; fprintf(f[l], "HHD5 %d %d %d %d %d\n", w->nx, w->nv, w->na, w->is_v, all[0].lv[l].nlean); }
 #pragma omp parallel for schedule(dynamic) reduction(+:life,up)
     for (int e = 0; e < E; e++) {
@@ -170,17 +170,20 @@ static void live(Stack *all, int c, char **v) {
             q->tap.n = q->tap.left = 0; q->tap.tag = e; q->tap.keep = fminf(1, rows * s->tick[l] / (E * expect));
         }
         float ngoal = 0; b->rain = pushmax; b->rat = rng_f(&r) * 2; b->rmin = 1.5f; b->rspan = 2; b->rrng.s = rng_u64(&r); Coach k; coach_init(&k, s, coach);
-        while (b->time < mins && !b->w.dead(&b->w)) {
+        if (tour > 0) { b->tour = tour; b->trng.s = rng_u64(&r); set_goal(s, 0.1f, 0, 0); b->hurtat = rng_f(&r) < 0.5f ? 1e9f : mins * rng_f(&r); }
+        while (b->time < mins && (tour > 0 || !b->w.dead(&b->w))) {
+            if (b->w.dead(&b->w)) { b->revive(b); level_look(top); }
             if (goal > 0 && b->goal && b->time >= ngoal) { float d = goal * rng_f(&r), th = 6.2832f * rng_f(&r); set_goal(s, d * cosf(th), d * sinf(th), rng_f(&r) < 0.5f ? 0 : rng_n(&r)); ngoal = b->time + 3 + 5 * rng_f(&r); }
             coach_tick(&k, s, &r);
             top->up.step(&top->up, s->root);
         }
         if (k.lvl >= 0 && coach > 0) { s->lv[k.lvl].c.solo = -1; for (int l = 0; l < L; l++) s->lv[l].tap.mute = 0; }
         for (int l = 0; l < L; l++) s->lv[l].c.solo = -1;
-        life += b->time; up += !b->w.dead(&b->w);
+        life += b->time; up += tour > 0 ? b->falls == 0 : !b->w.dead(&b->w);
 #pragma omp critical
-        { lived += b->time; seen++; for (int l = 0; l < L; l++) { fwrite(s->lv[l].tap.buf, 4 * level_row(&s->lv[l]), s->lv[l].tap.n, f[l]); got[l] += s->lv[l].tap.n; } }
+        { treach += b->reached; tfall += b->falls; lived += b->time; seen++; for (int l = 0; l < L; l++) { fwrite(s->lv[l].tap.buf, 4 * level_row(&s->lv[l]), s->lv[l].tap.n, f[l]); got[l] += s->lv[l].tap.n; } }
     }
+    if (tour > 0) printf("tour: %.2f targets and %.2f falls a minute\n", treach * 60 / life, tfall * 60 / life);
     printf("live: %d/%d up, mean life %.2f of %.0f s, rows", up, E, life / E, mins); for (int l = 0; l < L; l++) { fclose(f[l]); printf(" %ld", got[l]); } printf("\n");
 }
 
@@ -390,6 +393,8 @@ static void mind(Stack *s, int c, char **v) {
     printf("lived %.0f s, fell %d times\n", secs, falls);
 }
 
+#include "tour.h"
+
 int main(int c, char **v) {
     if (c < 3) { fprintf(stderr, "usage: hh LADDER collect|push|run|names [-depth N] [-n ..] [with KEY VALUE ...]\n"); return 2; }
     int nt = omp_get_max_threads(), depth = optf(c, v, "depth", 0), wi = c; for (int i = 3; i < c; i++) if (!strcmp(v[i], "with")) wi = i;
@@ -400,6 +405,7 @@ int main(int c, char **v) {
     if (!strcmp(v[2], "collect")) collect(all, c, v);
     else if (!strcmp(v[2], "live")) live(all, c, v);
     else if (!strcmp(v[2], "audition")) { audition(all, nt, c, v); return 0; }
+    else if (!strcmp(v[2], "tour")) { tour(v[1], depth, v + wi + 1, wi < c ? c - wi - 1 : 0, c, v); return 0; }
     else if (!strcmp(v[2], "tune")) { tune(all, nt, c, v); return 0; }
     else if (!strcmp(v[2], "mind")) mind(&all[0], c, v);
     else if (!strcmp(v[2], "push")) push(all, c, v);

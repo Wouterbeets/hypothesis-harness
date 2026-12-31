@@ -1,0 +1,8 @@
+# the 057 family once more
+onto rest
+g.vel_x += 0 * height + 0.23
+g.vel_y += 0 * height + 0.1
+g.com_x += 0 * height + 0.66
+g.lean_x += 0 * height + 0.24
+g.height += 0 * height + 0.15
+g.goal_x += 0 * height + -0.24

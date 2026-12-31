@@ -1,0 +1,3 @@
+# the walk is now fast and mostly forward: allow a small standing forward lean to go with it
+onto rest
+g.lean_x += 0 * height + 0.15

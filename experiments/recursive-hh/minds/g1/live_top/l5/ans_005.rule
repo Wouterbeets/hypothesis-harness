@@ -1,0 +1,4 @@
+# com weights matter, so weights are alive below: also ask for no tumbling (roll and pitch rate 0)
+onto rest
+w.spin_x += 0 * height + 0.5
+w.spin_y += 0 * height + 0.5

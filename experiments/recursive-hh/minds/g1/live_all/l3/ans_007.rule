@@ -1,0 +1,4 @@
+onto rest
+# pushing right harder lost, so try 005 (even push, gate 2.5) tilted the other way
+g.vel_y += 0 * height + 0.5 if goal_y > 2.5
+g.vel_y += 0 * height + -0.3 if goal_y < -2.5

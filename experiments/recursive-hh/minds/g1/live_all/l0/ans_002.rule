@@ -1,0 +1,6 @@
+onto champ
+# keep the trunk upright with the waist, gently and always
+waist_pitch += -0.1 * lean_x + 0
+waist_pitch += -0.05 * spin_y + 0
+waist_roll += -0.1 * lean_y + 0
+waist_roll += -0.05 * spin_x + 0

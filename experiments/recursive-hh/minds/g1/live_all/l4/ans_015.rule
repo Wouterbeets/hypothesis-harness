@@ -1,0 +1,4 @@
+onto rest
+# lower lost since the reversal, twice: straighter legs lean less on the ankles? plus the mild slowdown
+g.height += 0 * height + 0.3
+g.vel_x += 0 * height + -0.5 if pace < 1.5

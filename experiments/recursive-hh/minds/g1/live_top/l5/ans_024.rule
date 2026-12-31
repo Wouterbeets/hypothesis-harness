@@ -1,0 +1,5 @@
+# com stays centred. Heading goal mattered a lot, so ask lightly for no turning
+onto rest
+g.vel_x += 0 * height + 0.42
+g.vel_y += 0 * height + 0.2
+w.spin_z += 0 * height + 0.4

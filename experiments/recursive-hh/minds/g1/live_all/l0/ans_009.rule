@@ -1,0 +1,4 @@
+onto champ
+# hips are finely tuned (both signs lose); touch the waist only, pitch part of l0_003
+waist_pitch += -0.25 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0

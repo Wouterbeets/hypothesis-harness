@@ -1,0 +1,4 @@
+onto rest
+# speed is saturated from here. Different idea: ask for a wider stance against side shoves
+g.step_y += 0 * height + 0.5
+w.step_y += 0 * height + 0.5

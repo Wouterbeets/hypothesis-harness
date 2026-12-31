@@ -1,0 +1,4 @@
+onto rest
+# steady forward push lost. Opposite, only where it is risky: ease off forward speed when the target is mostly sideways
+g.vel_x += 0 * height + -0.3 if goal_y > 4
+g.vel_x += 0 * height + -0.3 if goal_y < -4

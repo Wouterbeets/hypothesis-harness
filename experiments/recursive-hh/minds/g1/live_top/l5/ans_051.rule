@@ -1,0 +1,7 @@
+# 0.5 taller too much. Height 0.25, and the slower speed that calmed the spread
+onto rest
+g.vel_x += 0 * height + 0.12
+g.vel_y += 0 * height + 0.05
+g.com_x += 0 * height + 0.7
+g.lean_x += 0 * height + 0.25
+g.height += 0 * height + 0.25

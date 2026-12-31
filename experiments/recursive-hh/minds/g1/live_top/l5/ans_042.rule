@@ -1,0 +1,6 @@
+# 0.5 lean too much. Around the best (+1.48): lean 0.2, com 0.7
+onto rest
+g.vel_x += 0 * height + 0.2
+g.vel_y += 0 * height + 0.1
+g.com_x += 0 * height + 0.7
+g.lean_x += 0 * height + 0.18

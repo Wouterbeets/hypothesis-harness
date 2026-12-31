@@ -1,0 +1,3 @@
+onto rest
+# l0 now handles the ankles better; height back to normal, only the slowdown for poor-pace robots
+g.vel_x += 0 * height + -0.5 if pace < 1.2

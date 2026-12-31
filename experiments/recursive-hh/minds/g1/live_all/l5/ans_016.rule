@@ -1,0 +1,3 @@
+# all three slow-downs gained about +0.5 in the reversed-ankle era; try it plainly for all robots
+onto rest
+g.vel_x += 0 * height + -0.45

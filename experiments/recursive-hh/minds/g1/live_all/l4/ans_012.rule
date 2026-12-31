@@ -1,0 +1,4 @@
+onto rest
+# ankle pitch is reversed: ask less fore-aft lean and com correction, which it would push the wrong way
+w.lean_x += 0 * height + -0.7
+w.com_x += 0 * height + -0.7

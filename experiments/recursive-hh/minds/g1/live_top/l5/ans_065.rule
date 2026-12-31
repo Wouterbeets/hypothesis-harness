@@ -1,0 +1,8 @@
+# 054 family
+onto rest
+g.vel_x += 0 * height + 0.24
+g.vel_y += 0 * height + 0.1
+g.com_x += 0 * height + 0.68
+g.lean_x += 0 * height + 0.23
+g.height += 0 * height + 0.19
+g.goal_x += 0 * height + -0.28

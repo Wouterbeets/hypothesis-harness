@@ -1,0 +1,5 @@
+# new idea: in my letters goal_yaw is mostly negative (target to the right), as if the walk drifts left:
+# a small steady turn to the right
+onto rest
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + -0.12

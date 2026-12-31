@@ -1,0 +1,5 @@
+onto rest
+# 016 is the best yet with reversed ankles; one step further the same way
+g.vel_x += 0 * height + -0.6 if goal_x > 2
+g.vel_y += 0 * height + 0.5 if goal_y > 2.5
+g.vel_y += 0 * height + -0.5 if goal_y < -2.5

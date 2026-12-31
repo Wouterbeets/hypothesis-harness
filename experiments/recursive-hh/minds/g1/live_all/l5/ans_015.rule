@@ -1,0 +1,5 @@
+# two slow-down gates both gained about +0.6 with reversed ankles, too noisy to win:
+# slow every robot a little, and the low scorers more
+onto rest
+g.vel_x += 0 * height + -0.15
+g.vel_x += 0 * height + -0.45 if pace < 1.4

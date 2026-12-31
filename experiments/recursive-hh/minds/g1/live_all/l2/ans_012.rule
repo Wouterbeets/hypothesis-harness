@@ -1,0 +1,8 @@
+onto rest
+# winner, plus a sideways boost that leans on far-side targets smoothly and only when not already sliding that way
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+g.vel_y += 0 * height + 0.4 if goal_y > 2
+g.vel_y += 0 * height + -0.4 if goal_y < -2
+g.vel_y += 0 * height + -0.4 if vel_y > 1.1
+g.vel_y += 0 * height + 0.4 if vel_y < -1.1

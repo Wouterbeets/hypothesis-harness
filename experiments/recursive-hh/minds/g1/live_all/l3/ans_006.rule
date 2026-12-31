@@ -1,0 +1,4 @@
+onto rest
+# 005 nearly won. The robots drift left (vel_y averages about +0.4 whatever the target), so push right harder than left
+g.vel_y += 0 * height + 0.3 if goal_y > 2
+g.vel_y += 0 * height + -0.6 if goal_y < -2

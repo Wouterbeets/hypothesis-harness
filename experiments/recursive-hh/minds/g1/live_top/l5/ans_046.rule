@@ -1,0 +1,6 @@
+# ten com-forward tries average about +0.5. New partner for it: the reachable pace, which was neutral-calm before
+onto rest
+g.vel_x += 0 * height + 0.2
+g.vel_y += 0 * height + 0.1
+g.com_x += 0 * height + 0.7
+g.pace += 0 * height + -3

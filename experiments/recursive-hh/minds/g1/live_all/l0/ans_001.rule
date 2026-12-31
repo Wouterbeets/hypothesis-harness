@@ -1,0 +1,4 @@
+onto champ
+# do not let the feet cross: when the stance gets narrow, open both hips
+l_hip_roll += -0.3 * step_y + -0.45 if step_y < -1.5
+r_hip_roll += 0.3 * step_y + 0.45 if step_y < -1.5

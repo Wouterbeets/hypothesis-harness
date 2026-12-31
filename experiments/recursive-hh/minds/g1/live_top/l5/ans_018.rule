@@ -1,0 +1,4 @@
+# new knob: want the target slightly behind me (walk through it, 12 cm), with the forward push
+onto rest
+g.vel_x += 0 * height + 0.42
+g.goal_x += 0 * height + -0.3

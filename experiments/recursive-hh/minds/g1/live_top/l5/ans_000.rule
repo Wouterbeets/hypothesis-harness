@@ -1,0 +1,3 @@
+# steady small forward push: l1 caps forward wish at 1.3, walker can do 2.7
+onto rest
+g.vel_x += 0 * height + 0.3

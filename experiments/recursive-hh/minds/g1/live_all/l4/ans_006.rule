@@ -1,0 +1,4 @@
+onto rest
+# a wider stance hurt a lot (-1.71); try the other side, a little narrower
+g.step_y += 0 * height + -0.3
+w.step_y += 0 * height + 0.5

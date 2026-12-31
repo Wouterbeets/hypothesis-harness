@@ -1,0 +1,4 @@
+# claiming w.spin_z breaks the walk at either sign: leave heading alone for good.
+# ankles now run backwards on some robots: those that barely score should walk much slower
+onto rest
+g.vel_x += 0 * height + -0.6 if pace < 0.8

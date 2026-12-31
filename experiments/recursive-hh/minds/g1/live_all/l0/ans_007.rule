@@ -1,0 +1,4 @@
+onto champ
+# swing foot only: place it toward where the body drifts sideways
+l_hip_roll += 0.1 * vel_y + 0 if footz_l > 0.3
+r_hip_roll += 0.1 * vel_y + 0 if footz_r > 0.3

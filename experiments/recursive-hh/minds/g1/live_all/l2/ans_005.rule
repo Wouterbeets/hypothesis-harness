@@ -1,0 +1,6 @@
+onto rest
+# sideways speed helped a bit (+0.56): start it earlier, and also a little stronger
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+g.vel_y += 0 * height + 0.5 if goal_y > 1.3
+g.vel_y += 0 * height + -0.5 if goal_y < -1.3

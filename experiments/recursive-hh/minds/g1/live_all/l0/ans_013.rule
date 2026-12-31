@@ -1,0 +1,5 @@
+onto champ
+# waist pitch as in l0_009, and lean the trunk back when too fast forward, forward when pushed backwards
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_pitch += -0.1 * vel_x + 0.13

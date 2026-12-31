@@ -1,0 +1,5 @@
+onto rest
+# turn to face a sideways target while walking, and go faster when it is far ahead
+w.spin_z += 0 * height + 1
+g.spin_z += 0.25 * goal_y + 0
+g.vel_x += 0 * height + 0.5 if goal_x > 2.5

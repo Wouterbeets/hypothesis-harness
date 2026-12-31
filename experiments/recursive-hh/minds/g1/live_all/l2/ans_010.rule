@@ -1,0 +1,7 @@
+onto rest
+# winner plus gentle sideways boost, but more careful when this body has been doing badly lately (low pace)
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+g.vel_y += 0 * height + 0.4 if goal_y > 2
+g.vel_y += 0 * height + -0.4 if goal_y < -2
+g.vel_x += 0 * height + -0.5 if pace < 1.2

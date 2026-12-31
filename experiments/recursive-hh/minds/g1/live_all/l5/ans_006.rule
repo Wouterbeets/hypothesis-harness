@@ -1,0 +1,7 @@
+# speed and posture targets are both best near where they are; try priorities instead:
+# care less about arriving-type goals I cannot meet in one step, keep posture weights whole
+onto rest
+w.goal_x += 0 * height + -0.5
+w.goal_y += 0 * height + -0.5
+w.goal_yaw += 0 * height + -0.5
+g.pace += 0 * height + -2.5
