@@ -1,0 +1,4 @@
+onto rest
+# one change only: forward boost starts further out, so the approach is calmer
+g.vel_x += 0 * height + 0.7 if goal_x > 2.6
+g.vel_x += 0 * height + -0.4 if goal_x < -2.6

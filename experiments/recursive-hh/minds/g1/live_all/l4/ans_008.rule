@@ -1,0 +1,3 @@
+onto rest
+# 4 cm lower gave +0.25, the first gain on top of l2; go further
+g.height += 0 * height + -0.9

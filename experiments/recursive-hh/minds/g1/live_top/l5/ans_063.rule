@@ -1,0 +1,7 @@
+# simplest strong version: push, com, lean only (was +1.48 +-1.01)
+onto rest
+g.vel_x += 0 * height + 0.21
+g.vel_y += 0 * height + 0.1
+g.com_x += 0 * height + 0.6
+g.lean_x += 0 * height + 0.25
+g.goal_x += 0 * height + -0.1

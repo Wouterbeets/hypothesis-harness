@@ -1,0 +1,7 @@
+onto champ
+# l0_002 trunk gains (gentle) plus braking yaw spin at both hips
+waist_pitch += -0.1 * lean_x + 0
+waist_pitch += -0.05 * spin_y + 0
+waist_roll += -0.1 * lean_y + 0
+waist_roll += -0.05 * spin_x + 0
+waist_yaw += -0.08 * spin_z + 0

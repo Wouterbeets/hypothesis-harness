@@ -1,0 +1,6 @@
+# without the left push it lost: side push carries weight. Give it the old winner's 0.2
+onto rest
+g.vel_x += 0 * height + 0.2
+g.vel_y += 0 * height + 0.18
+g.com_x += 0 * height + 0.65
+g.lean_x += 0 * height + 0.22

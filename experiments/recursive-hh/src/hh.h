@@ -63,6 +63,9 @@ typedef struct Body {
     float rain, rat, rmin, rspan; Rng rrng;       /* a rain of random pushes up to `rain` N s, every rmin..rmin+rspan seconds */
     float hurt[16], hurtat;                       /* damage: from hurtat on, action i is worth (1 + hurt[i]) of what was asked; -2 reverses it */
     FILE *film; float frame;                      /* poses, 50 a second, for tools/film.py */
+    float tour, pace; long reached, falls; Rng trng; /* tour > 0: one target after another, about that many metres apart */
+    void (*revive)(struct Body *);
+    void (*hook)(struct Body *); void *hookarg;   /* called after every command: pacing, mail, and new reflexes on a running ladder */
     float sense;                                  /* sensor noise, in channel units */
 } Body;
 Body *body_open(const char *name);
@@ -159,7 +162,7 @@ typedef struct Level {
     struct { float *buf; int n, cap, left; float keep; float tag; int mute; } tap;  /* rows kept for learning, in runs of 8 */
     void *wire;                  /* what I have learned about how my actions really arrive (see level.c) */
     int wake_flag;               /* set when this level's mind is asked for */
-    char wake_why[96];
+    char wake_why[128]; float vow, got, slack, lapse, lapsed, fadeout; /* my last tick: how much V I promised, how much came */
 } Level;
 
 void level_init(Level *l, World *below, Level *child, const char *name, Cfg c);
@@ -168,7 +171,10 @@ void level_reset(Level *l);
 void level_look(Level *l);
 void level_tick(Level *l);
 int level_row(const Level *l);
+Level *level_blame(Level *l, const char *what, char *why, int n);
+int level_mind(Level *l, const char *path);       /* add a mind's reflex to a running level; its index, or -1 */
 float level_wire(const Level *l, int j, float *o);
+void level_wire_copy(Level *l, const Level *from);
 void level_letter(const Level *l, double tick, FILE *f);          /* what this level's mind is told when it wakes */
 int level_admit(Level *l, const char *path, char *why, int n);    /* load a mind's reflex, test it on the saved window, let it in or not */
 #endif

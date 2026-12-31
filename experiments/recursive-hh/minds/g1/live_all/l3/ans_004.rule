@@ -1,0 +1,5 @@
+onto rest
+# harder was not better; back to 0.6 ahead, plus turn slowly to face the target
+g.vel_x += 0 * height + 0.6 if goal_x > 2.5
+w.spin_z += 0 * height + 1
+g.spin_z += 0.12 * goal_yaw + 0

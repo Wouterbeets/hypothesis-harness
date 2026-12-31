@@ -1,0 +1,4 @@
+onto rest
+# back to 022 (gentler sideways alone, the only gain with the new motor rules), only on the farthest targets
+g.vel_y += 0 * height + -0.2 if goal_y > 4
+g.vel_y += 0 * height + 0.2 if goal_y < -4

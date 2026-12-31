@@ -1,0 +1,5 @@
+# steady right turn was a disaster (-4.25), so heading is a strong lever:
+# check the other sign, at half the size
+onto rest
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.05

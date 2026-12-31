@@ -1,0 +1,3 @@
+onto rest
+# relaxing com_y lost clearly; last bet: slow only the very worst robots
+g.vel_x += 0 * height + -0.4 if pace < 0.7

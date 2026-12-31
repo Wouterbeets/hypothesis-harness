@@ -1,0 +1,7 @@
+onto champ
+# l0_014 gave +1.41 with backward ankles; same idea, pitch firmer plus l0_013's speed term
+waist_pitch += -0.3 * lean_x + 0
+waist_pitch += -0.12 * spin_y + 0
+waist_pitch += -0.05 * vel_x + 0.06
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0

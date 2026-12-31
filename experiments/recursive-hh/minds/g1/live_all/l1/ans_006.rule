@@ -1,0 +1,34 @@
+onto rest
+# idea: do not slow down before the target: slope 1.2 -> 2.6 near it, both axes, so the last 40 cm go at full speed. Wish 1.7 kept from 005
+w.vel_x += 0 * height + 1
+g.vel_x += 2.6 * goal_x + 0
+g.vel_x += -2.6 * goal_x + 1.7 if goal_x > 0.654
+g.vel_x += -2.6 * goal_x + -1.3 if goal_x < -0.5
+w.vel_y += 0 * height + 1
+g.vel_y += 2.4 * goal_y + 0
+g.vel_y += -2.4 * goal_y + 0.9 if goal_y > 0.375
+g.vel_y += -2.4 * goal_y + -0.9 if goal_y < -0.375
+w.vel_x += 0 * height + -5 if vel_x > 1.9
+w.vel_x += 0 * height + -5 if vel_x < -1.9
+w.vel_y += 0 * height + -5 if vel_x > 1.9
+w.vel_y += 0 * height + -5 if vel_x < -1.9
+w.vel_x += 0 * height + -5 if vel_y > 1.5
+w.vel_x += 0 * height + -5 if vel_y < -1.5
+w.vel_y += 0 * height + -5 if vel_y > 1.5
+w.vel_y += 0 * height + -5 if vel_y < -1.5
+w.vel_x += 0 * height + -5 if lean_x > 0.8
+w.vel_x += 0 * height + -5 if lean_x < -0.8
+w.vel_y += 0 * height + -5 if lean_x > 0.8
+w.vel_y += 0 * height + -5 if lean_x < -0.8
+w.vel_x += 0 * height + -5 if lean_y > 0.8
+w.vel_x += 0 * height + -5 if lean_y < -0.8
+w.vel_y += 0 * height + -5 if lean_y > 0.8
+w.vel_y += 0 * height + -5 if lean_y < -0.8
+w.vel_x += 0 * height + -5 if spin_x > 2
+w.vel_x += 0 * height + -5 if spin_x < -2
+w.vel_y += 0 * height + -5 if spin_x > 2
+w.vel_y += 0 * height + -5 if spin_x < -2
+w.vel_x += 0 * height + -5 if spin_y > 2
+w.vel_x += 0 * height + -5 if spin_y < -2
+w.vel_y += 0 * height + -5 if spin_y > 2
+w.vel_y += 0 * height + -5 if spin_y < -2

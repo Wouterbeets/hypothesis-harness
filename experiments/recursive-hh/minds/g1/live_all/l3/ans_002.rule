@@ -1,0 +1,6 @@
+onto rest
+# both speed-ups leaned positive; add the sideways twin, small
+g.vel_x += 0 * height + 0.6 if goal_x > 2.5
+g.vel_x += 0 * height + -0.4 if goal_x < -2.5
+g.vel_y += 0 * height + 0.3 if goal_y > 2.5
+g.vel_y += 0 * height + -0.3 if goal_y < -2.5

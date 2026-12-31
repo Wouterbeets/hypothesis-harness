@@ -1,0 +1,6 @@
+onto rest
+# calmer looked better with reversed ankles: go calmer still, forward and sideways
+g.vel_x += 0 * height + -0.3 if goal_x > 1
+g.vel_x += 0 * height + 0.3 if goal_x < -1
+g.vel_y += 0 * height + -0.3 if goal_y > 1
+g.vel_y += 0 * height + 0.3 if goal_y < -1

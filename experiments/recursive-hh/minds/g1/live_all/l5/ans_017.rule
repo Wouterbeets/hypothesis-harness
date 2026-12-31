@@ -1,0 +1,4 @@
+# four different slow-downs all read about +0.5: suspicious, may be a shared unlucky baseline.
+# control test with the opposite sign
+onto rest
+g.vel_x += 0 * height + 0.2

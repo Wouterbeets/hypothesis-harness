@@ -1,0 +1,4 @@
+onto rest
+# speed changes have run dry here; try posture: ask the layers below for a slightly wider stance against shoves
+w.step_y += 0 * height + 0.5
+g.step_y += 0 * height + 0.5

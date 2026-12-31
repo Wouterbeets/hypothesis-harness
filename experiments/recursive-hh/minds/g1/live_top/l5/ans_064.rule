@@ -1,0 +1,8 @@
+# back to the 057 family, a hair more side push
+onto rest
+g.vel_x += 0 * height + 0.22
+g.vel_y += 0 * height + 0.11
+g.com_x += 0 * height + 0.65
+g.lean_x += 0 * height + 0.23
+g.height += 0 * height + 0.15
+g.goal_x += 0 * height + -0.26

@@ -1,0 +1,3 @@
+onto rest
+# stance width is best left alone. New idea: walk 4 cm lower, for a more stable body under shoves
+g.height += 0 * height + -0.4

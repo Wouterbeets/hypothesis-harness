@@ -1,0 +1,5 @@
+# peak near com +0.6; bring back the winner's stronger push
+onto rest
+g.vel_x += 0 * height + 0.35
+g.vel_y += 0 * height + 0.15
+g.com_x += 0 * height + 0.6

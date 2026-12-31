@@ -1,0 +1,3 @@
+# -0.15 gained, -0.25 lost: keep the trim small, and only on robots not already scoring at the top
+onto rest
+g.vel_x += 0 * height + -0.12 if pace < 2.5

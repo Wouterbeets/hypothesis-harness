@@ -1,0 +1,4 @@
+# l2 now adds speed far away, so more speed from the top only overshoots.
+# Strategy the other way: a robot that has been scoring badly is asked to walk calmer
+onto rest
+g.vel_x += 0 * height + -0.35 if pace < 1.2

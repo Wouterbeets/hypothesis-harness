@@ -1,0 +1,5 @@
+onto rest
+# slowing everywhere lost, slowing only ahead leaned positive: trade some forward speed for sideways speed (005)
+g.vel_x += 0 * height + -0.4 if goal_x > 2
+g.vel_y += 0 * height + 0.35 if goal_y > 2.5
+g.vel_y += 0 * height + -0.35 if goal_y < -2.5

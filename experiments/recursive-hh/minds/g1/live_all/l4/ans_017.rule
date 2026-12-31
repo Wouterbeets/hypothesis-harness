@@ -1,0 +1,3 @@
+onto rest
+# slowing no longer helps with the new l0. Higher lost, a little lower won slightly before: 3 cm lower alone
+g.height += 0 * height + -0.3

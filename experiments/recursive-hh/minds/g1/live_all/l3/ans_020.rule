@@ -1,0 +1,5 @@
+onto rest
+# 016 with later gates, so my 5 s old wish is less often stale near the target
+g.vel_x += 0 * height + -0.4 if goal_x > 3.2
+g.vel_y += 0 * height + 0.35 if goal_y > 3.2
+g.vel_y += 0 * height + -0.35 if goal_y < -3.2

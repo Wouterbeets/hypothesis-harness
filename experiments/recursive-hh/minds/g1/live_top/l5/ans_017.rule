@@ -1,0 +1,5 @@
+# dropping any goal weight hurts, small shifts are fine. Forward pair plus a calmer reachable pace
+onto rest
+g.vel_x += 0 * height + 0.42
+g.com_x += 0 * height + 0.15
+g.pace += 0 * height + -2

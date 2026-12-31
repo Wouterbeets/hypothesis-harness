@@ -1,0 +1,8 @@
+# sweet spot is push 0.2-0.27, com 0.7, lean 0.25; add the target-slightly-behind shift
+onto rest
+g.vel_x += 0 * height + 0.24
+g.vel_y += 0 * height + 0.1
+g.com_x += 0 * height + 0.7
+g.lean_x += 0 * height + 0.22
+g.height += 0 * height + 0.2
+g.goal_x += 0 * height + -0.3

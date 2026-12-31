@@ -1,0 +1,6 @@
+onto rest
+# speed-ups keep leaning positive; push the forward one harder
+g.vel_x += 0 * height + 1.0 if goal_x > 2
+g.vel_x += 0 * height + -0.5 if goal_x < -2
+g.vel_y += 0 * height + 0.4 if goal_y > 2
+g.vel_y += 0 * height + -0.4 if goal_y < -2

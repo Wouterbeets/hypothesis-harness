@@ -1,0 +1,5 @@
+# winner plus a 1.5 cm sideways com shift, same side as the push
+onto rest
+g.vel_x += 0 * height + 0.42
+g.vel_y += 0 * height + 0.2
+g.com_y += 0 * height + 0.15

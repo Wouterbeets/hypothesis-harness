@@ -1,0 +1,6 @@
+onto rest
+# faster when far ahead (last try was +0.6), but not while the target or my speed is sideways
+g.vel_x += 0 * height + 0.7 if goal_x > 2
+g.vel_x += 0 * height + -0.7 if goal_y > 1.5
+g.vel_x += 0 * height + -0.7 if goal_y < -1.5
+g.vel_y += -0.4 * vel_y + 0

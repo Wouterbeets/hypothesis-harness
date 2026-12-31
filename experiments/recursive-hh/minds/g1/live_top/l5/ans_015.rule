@@ -1,0 +1,4 @@
+# both together +0.44 (1.6 sigma): same direction, com goal doubled
+onto rest
+g.vel_x += 0 * height + 0.42
+g.com_x += 0 * height + 0.5

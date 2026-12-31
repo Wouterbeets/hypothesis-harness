@@ -1,0 +1,6 @@
+onto rest
+# winner, plus full sideways speed only for far-side targets, and brisker backwards walking
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.7 if goal_x < -2
+g.vel_y += 0 * height + 0.6 if goal_y > 2.2
+g.vel_y += 0 * height + -0.6 if goal_y < -2.2

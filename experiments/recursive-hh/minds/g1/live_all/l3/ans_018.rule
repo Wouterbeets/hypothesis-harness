@@ -1,0 +1,6 @@
+onto rest
+# 017 went too far. Back to 016, and also cancel l2's backward speed-up (walking backwards on reversed ankles)
+g.vel_x += 0 * height + -0.4 if goal_x > 2
+g.vel_x += 0 * height + 0.4 if goal_x < -2
+g.vel_y += 0 * height + 0.35 if goal_y > 2.5
+g.vel_y += 0 * height + -0.35 if goal_y < -2.5

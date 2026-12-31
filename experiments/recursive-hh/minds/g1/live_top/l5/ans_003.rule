@@ -1,0 +1,3 @@
+# lower body clearly hurt (-0.59), so the height goal is alive: ask for taller
+onto rest
+g.height += 0 * height + 0.4

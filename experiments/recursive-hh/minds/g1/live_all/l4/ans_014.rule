@@ -1,0 +1,3 @@
+onto rest
+# -1 was far too slow, -0.6 was good: try a mild dose
+g.vel_x += 0 * height + -0.35 if pace < 1.5

@@ -1,0 +1,4 @@
+# is the walker biased to one side? add a small left push to the forward push
+onto rest
+g.vel_x += 0 * height + 0.42
+g.vel_y += 0 * height + 0.2

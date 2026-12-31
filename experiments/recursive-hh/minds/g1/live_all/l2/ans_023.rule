@@ -1,0 +1,5 @@
+onto rest
+# one change only: hurry over the last stretch a little less abruptly, i.e. a small boost between 1.2 and 2 as well
+g.vel_x += 0 * height + 0.3 if goal_x > 1.2
+g.vel_x += 0 * height + 0.5 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2

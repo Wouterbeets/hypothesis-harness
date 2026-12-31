@@ -1,0 +1,5 @@
+# low lost. Taller: a stiffer knee leaves less work for the backwards ankles
+onto rest
+g.vel_x += 0 * height + 0.3
+g.vel_y += 0 * height + 0.15
+g.height += 0 * height + 0.3

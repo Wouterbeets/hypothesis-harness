@@ -1,0 +1,6 @@
+onto champ
+# ankles run backwards now, so let the waist do more of the balancing: l0_003 gains
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0

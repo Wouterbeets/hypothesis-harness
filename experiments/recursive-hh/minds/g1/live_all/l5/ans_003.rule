@@ -1,0 +1,4 @@
+# strategy per robot: only a robot that has been scoring well lately is asked to go faster
+# (pace is slow enough for my clock); struggling robots keep the plain walk
+onto rest
+g.vel_x += 0 * height + 0.35 if pace > 2.2

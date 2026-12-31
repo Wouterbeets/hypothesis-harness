@@ -1,0 +1,6 @@
+onto champ
+# trunk upright with the waist, twice as firm as l0_002 (+0.76)
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.2 * lean_y + 0
+waist_roll += -0.1 * spin_x + 0

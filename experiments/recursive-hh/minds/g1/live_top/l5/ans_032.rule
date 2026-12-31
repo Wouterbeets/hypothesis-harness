@@ -1,0 +1,4 @@
+# world changed (score fell from 4.2 to 1.7): with broken joints, does the push still pay? halve it
+onto rest
+g.vel_x += 0 * height + 0.2
+g.vel_y += 0 * height + 0.1

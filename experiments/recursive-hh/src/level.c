@@ -132,6 +132,19 @@ static void wake(Level *l, const char *why) {
     l->sincewake = 0; l->wakes++; l->wake_flag = 1; snprintf(l->wake_why, sizeof l->wake_why, "%s", why);
 }
 
+/* Whose mind should look at this? From the level whose bet broke, downwards:
+ *   the level below had warned that it could not hold V: I asked for something out of reach, so me;
+ *   it kept its word (at the bottom: until the very tick of the fall), and still my bet broke: my V was wrong, so me;
+ *   it promised to hold V and fell short: ask the same question there. */
+Level *level_blame(Level *l, const char *what, char *why, int n) {
+    for (; l->child; l = l->child) {
+        Level *k = l->child; if (!k->oracle) continue;
+        if (k->got < 0 && k->vow < 0.5f * k->got) { snprintf(why, n, "%s, and the level below had warned it could not hold the V I gave: out of reach", what); return l; }
+        if (k->child ? k->vow - k->got < 0.1f : k->lapsed < 3) { snprintf(why, n, "%s although the level below kept its word: my V was wrong", what); return l; }
+    }
+    snprintf(why, n, "%s: I promised to hold V and fell short", what); return l;
+}
+
 /* What is a state worth? What V says about it, about where it leads by the time my parent looks again, by
  * the time its parent does, and so on up. Those are bets the levels above already make, so I borrow their
  * world models. Each level thus sees one tick of its own and one of everybody above: a horizon on a log scale. */
@@ -184,6 +197,7 @@ static void adapt_learn(Level *l, const Reflex *m, const Reflex *m2, const float
     }
 }
 float level_wire(const Level *l, int j, float *o) { const Wire *w = l->wire; *o = w ? w->o[j] : 0; return w ? w->h[j] : 1; }
+void level_wire_copy(Level *l, const Level *from) { if (!from->wire) return; if (!l->wire) l->wire = malloc(sizeof(Wire)); memcpy(l->wire, from->wire, sizeof(Wire)); }
 
 /* ---- the loop ---- */
 void level_tick(Level *l) {
@@ -303,7 +317,7 @@ void level_tick(Level *l) {
     if (J) {                     /* promises against results, in units of one ordinary tick of change */
         float u = 1e-9f; for (int i = 0; i < nv; i++) u += l->Vin[nv + i] * l->sdx[i] * l->sdx[i];
         float v0 = V_of(l->Vin, x0, nv); u += sqrtf(-u * v0);
-        l->said += fminf(9, fmaxf(-9, (V_of(l->Vin, ens, nv) - v0) / u)); l->did += fminf(9, fmaxf(-9, (V_of(l->Vin, y, nv) - v0) / u));
+        l->said += l->vow = fminf(9, fmaxf(-9, (V_of(l->Vin, ens, nv) - v0) / u)); l->did += l->got = fminf(9, fmaxf(-9, (V_of(l->Vin, y, nv) - v0) / u));
     }
     /* everyone learns from the grade; whoever explained it best learns most, so specialists stay specialists */
     if (l->c.learn > 0) {
@@ -311,16 +325,16 @@ void level_tick(Level *l) {
         for (int r = 1; r < R; r++) reflex_learn_model(l->r[r], x0, a, y, l->c.learn * (best + 1e-6f) / (l->ein[r] + 1e-6f), k);
     }
     if (l->c.plearn > 0 && l->driver) reflex_learn_policy(l->r[l->driver], x0, l->Vin, leans(l, l->r[l->driver]), l->c.plearn);
+    if (J) {                     /* how far results fell short of my word, in units of my usual slack; the worst of about the last second */
+        float d = l->vow - l->got; l->slack += 0.01f * (fminf(d * d, 25 * l->slack + 1) - l->slack); l->lapsed = l->lapse; l->lapse = fmaxf(l->lapse * l->fadeout, d / sqrtf(l->slack + 1e-4f));
+    }
     /* did my own bet hold, and if not, whose fault is it? */
     int miss = J && ee > l->c.misstol * l->c.misstol && ee > 0.5f * e0;
     l->surprised = miss; l->ticks++; l->misses += miss; l->sincewake++;
     l->missrate += k * (miss - l->missrate);
-    if (b->dead(b) || l->missrate > l->c.wakeat) {
-        const char *why = b->dead(b) ? "the world ended" : "bets keep missing";
-        if (!l->child) wake(l, why);
-        else if (V_of(a, y, nv) > V_of(a, x0, nv)) wake(l, "child raised V but my bet missed");
-        else wake(l->child, "parent bet missed and I did not raise V");
-        l->missrate = 0;
+    /* one culprit per event. A fall is everybody's broken bet, so only the top asks; its question then travels down */
+    if ((b->dead(b) && !l->parent) || l->missrate > l->c.wakeat) {
+        char why[128]; Level *q = level_blame(l, b->dead(b) ? "it fell" : "bets kept missing", why, sizeof why); wake(q, why); l->missrate = 0;
     }
     el += now_ns() - t0; l->ns_think += el; if (el > l->ns_max) l->ns_max = el;
 }
@@ -349,6 +363,14 @@ void level_letter(const Level *l, double tick, FILE *f) {
     fprintf(f, "\n## Channels I can read\n"); for (int i = 0; i < nx; i++) fprintf(f, "%s ", b->xname[i]);
     fprintf(f, "\n\n## Outputs I can write\n"); for (int i = 0; i < na; i++) fprintf(f, "%s ", b->aname[i]);
     fprintf(f, "\n\n## Reply with a reflex: up to 64 lines of\nOUT += c * CHANNEL + c0 [if CHANNEL > t]\nThe \"+ c0\" part is required, and '<' works too. Terms add up on top of doing nothing (or of passing my goal straight down).\n");
+}
+int level_mind(Level *l, const char *path) {
+    if (l->nr >= HH_MAXR) return -1;
+    Reflex *r = calloc(1, sizeof *r); *r = *l->r[0]; r->nrule = 0; r->mind = 1; r->ontoname[0] = 0; r->onto = l->r[l->first]->mind ? l->r[l->first]->onto : l->first;
+    const char *s = strrchr(path, '/'); snprintf(r->name, sizeof r->name, "%.60s", s ? s + 1 : path); char *d = strrchr(r->name, '.'); if (d) *d = 0;
+    if (reflex_rules(r, path, l->below) <= 0) { free(r); return -1; }
+    if (r->ontoname[0]) { int hit = 0; for (int i = 0; i < l->nr; i++) if (!l->r[i]->mind && !strcmp(l->r[i]->name, r->ontoname)) r->onto = i, hit = 1; if (!hit) { free(r); return -1; } }
+    int k = l->nr; l->r[k] = r; l->trust[k] = 0; l->ein[k] = 1; l->ealt[k] = 1; l->debt[k] = 0; l->owned[k] = 0; l->drove[k] = 0; l->nr++; return k;
 }
 int level_admit(Level *l, const char *path, char *why, int n) {
     if (l->nr >= HH_MAXR) { snprintf(why, n, "no room"); return 0; }

@@ -1,0 +1,3 @@
+onto rest
+# forward bias again (0.4 gave +0.67, not clearly); slightly bigger dose
+g.vel_x += 0 * height + 0.6

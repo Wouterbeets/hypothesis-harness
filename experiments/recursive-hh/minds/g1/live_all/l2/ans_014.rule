@@ -1,0 +1,5 @@
+onto rest
+# the ankles now run backwards: walk calmer until the lower levels have learned to cope
+g.vel_x += 0 * height + 0.3 if goal_x > 2
+g.vel_y += 0 * height + -0.2 if goal_y > 1
+g.vel_y += 0 * height + 0.2 if goal_y < -1

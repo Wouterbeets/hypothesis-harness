@@ -1,0 +1,5 @@
+# com forward: 0.3 -> +0.97, 0.7 -> +1.23. Further
+onto rest
+g.vel_x += 0 * height + 0.2
+g.vel_y += 0 * height + 0.1
+g.com_x += 0 * height + 1.1

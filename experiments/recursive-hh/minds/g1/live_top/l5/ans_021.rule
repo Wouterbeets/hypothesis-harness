@@ -1,0 +1,5 @@
+# 0.4 left is too much. Keep the winner, add the com shift that helped alone
+onto rest
+g.vel_x += 0 * height + 0.42
+g.vel_y += 0 * height + 0.2
+g.com_x += 0 * height + 0.2

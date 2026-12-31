@@ -1,0 +1,3 @@
+onto rest
+# best since the reversal: slow robots with a poor pace (+1.10). Same gate, stronger dose
+g.vel_x += 0 * height + -1 if pace < 1.5

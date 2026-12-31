@@ -1,0 +1,8 @@
+onto rest
+# easing off when leaning was the best idea so far (+1.5): do it a bit earlier and a bit more
+g.vel_x += 0 * height + 0.5 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+g.vel_x += 0 * height + -0.7 if lean_x > 0.4
+g.vel_x += 0 * height + 0.7 if lean_x < -0.4
+g.vel_y += 0 * height + -0.6 if lean_y > 0.4
+g.vel_y += 0 * height + 0.6 if lean_y < -0.4

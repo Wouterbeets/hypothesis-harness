@@ -1,0 +1,5 @@
+# best point again (+1.48), a hair less com and no side push: which part carries it?
+onto rest
+g.vel_x += 0 * height + 0.22
+g.com_x += 0 * height + 0.5
+g.lean_x += 0 * height + 0.27

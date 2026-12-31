@@ -1,0 +1,6 @@
+# side push 0.1 is the right amount. Close neighbour of the best point (+1.48)
+onto rest
+g.vel_x += 0 * height + 0.18
+g.vel_y += 0 * height + 0.1
+g.com_x += 0 * height + 0.62
+g.lean_x += 0 * height + 0.23

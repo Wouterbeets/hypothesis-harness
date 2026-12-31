@@ -1,0 +1,10 @@
+onto rest
+# back to the gentle easing-off when leaning (+1.5), with the forward boost of the current winner
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+g.vel_x += 0 * height + -0.5 if lean_x > 0.5
+g.vel_x += 0 * height + 0.5 if lean_x < -0.5
+g.vel_y += 0 * height + -0.4 if lean_y > 0.5
+g.vel_y += 0 * height + 0.4 if lean_y < -0.5
+g.vel_y += 0 * height + 0.3 if goal_y > 2
+g.vel_y += 0 * height + -0.3 if goal_y < -2

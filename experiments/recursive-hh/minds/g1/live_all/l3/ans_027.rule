@@ -1,0 +1,3 @@
+onto rest
+# last try: 022 on the left only
+g.vel_y += 0 * height + -0.2 if goal_y > 2.5

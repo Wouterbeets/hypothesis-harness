@@ -1,0 +1,6 @@
+onto rest
+# slightly calmer forward boost (0.5 scored well early on) with the sideways boost that scored best
+g.vel_x += 0 * height + 0.6 if goal_x > 2.2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+g.vel_y += 0 * height + 0.4 if goal_y > 2
+g.vel_y += 0 * height + -0.4 if goal_y < -2

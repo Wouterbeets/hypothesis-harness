@@ -1,0 +1,6 @@
+onto rest
+# only the forward boost, tapering off when already moving fast or when the target is also far sideways
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+g.vel_x += 0 * height + -0.4 if lean_x > 0.5
+g.vel_x += 0 * height + 0.4 if lean_x < -0.5

@@ -1,0 +1,4 @@
+# stronger push took the gain away: com forward with hardly any push
+onto rest
+g.vel_x += 0 * height + 0.1
+g.com_x += 0 * height + 0.6

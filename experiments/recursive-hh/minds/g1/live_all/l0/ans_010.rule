@@ -1,0 +1,6 @@
+onto champ
+# pitch part of l0_009 (+0.20) kept, waist roll now swings WITH the fall so the reaction pushes the hips back
+waist_pitch += -0.25 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += 0.15 * lean_y + 0
+waist_roll += 0.08 * spin_x + 0

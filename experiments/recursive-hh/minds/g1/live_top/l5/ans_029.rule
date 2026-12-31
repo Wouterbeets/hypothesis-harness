@@ -1,0 +1,4 @@
+# less forward gave +0.41: a bit further
+onto rest
+g.vel_x += 0 * height + 0.25
+g.vel_y += 0 * height + 0.22

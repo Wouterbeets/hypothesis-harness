@@ -1,0 +1,6 @@
+onto rest
+# targets count from about 1 unit away, so no need to slow down early: speed from goal_x 1.2 on, plus the gentle sideways boost
+g.vel_x += 0 * height + 0.8 if goal_x > 1.2
+g.vel_x += 0 * height + -0.5 if goal_x < -1.2
+g.vel_y += 0 * height + 0.4 if goal_y > 1.8
+g.vel_y += 0 * height + -0.4 if goal_y < -1.8

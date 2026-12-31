@@ -1,0 +1,4 @@
+onto rest
+# faster sideways now costs falls. Try gentler sideways instead
+g.vel_y += 0 * height + -0.2 if goal_y > 2.5
+g.vel_y += 0 * height + 0.2 if goal_y < -2.5

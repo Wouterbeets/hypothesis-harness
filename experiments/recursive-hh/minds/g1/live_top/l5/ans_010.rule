@@ -1,0 +1,3 @@
+# +0.42 gave +0.54 (2 sigma), nearly enough: step along the same hill
+onto rest
+g.vel_x += 0 * height + 0.5

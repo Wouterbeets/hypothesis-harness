@@ -1,0 +1,4 @@
+onto rest
+# slower while pace is poor gave +1.10 since the joints reversed; add the 4 cm lower walk that gave +0.25
+g.vel_x += 0 * height + -0.6 if pace < 1.8
+g.height += 0 * height + -0.4

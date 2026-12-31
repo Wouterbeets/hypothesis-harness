@@ -1,0 +1,6 @@
+onto champ
+# waist pitch as in l0_009, plus: when sinking, push both knees straighter
+waist_pitch += -0.25 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+l_knee += 0.25 * height + 0.12 if height < -0.5
+r_knee += 0.25 * height + 0.12 if height < -0.5

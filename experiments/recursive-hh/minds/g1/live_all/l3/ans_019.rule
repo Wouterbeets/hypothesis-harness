@@ -1,0 +1,5 @@
+onto rest
+# cancelling the backward push did not help. 016 with a smaller forward cut
+g.vel_x += 0 * height + -0.2 if goal_x > 2
+g.vel_y += 0 * height + 0.35 if goal_y > 2.5
+g.vel_y += 0 * height + -0.35 if goal_y < -2.5

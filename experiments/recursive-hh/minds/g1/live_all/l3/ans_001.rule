@@ -1,0 +1,4 @@
+onto rest
+# 000 leaned positive; same idea on both ends of x
+g.vel_x += 0 * height + 0.6 if goal_x > 2.5
+g.vel_x += 0 * height + -0.4 if goal_x < -2.5

@@ -1,0 +1,6 @@
+# com 0.6 with slow push is reliably positive; match the trunk: a little forward lean
+onto rest
+g.vel_x += 0 * height + 0.2
+g.vel_y += 0 * height + 0.1
+g.com_x += 0 * height + 0.6
+g.lean_x += 0 * height + 0.25

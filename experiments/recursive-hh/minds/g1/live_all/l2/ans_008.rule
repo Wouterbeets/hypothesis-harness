@@ -1,0 +1,9 @@
+onto rest
+# winner plus gentle sideways boost, plus a very slow turn (fast turning lost) toward a target far to the side
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+g.vel_y += 0 * height + 0.4 if goal_y > 2
+g.vel_y += 0 * height + -0.4 if goal_y < -2
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.25 if goal_y > 2
+g.spin_z += 0 * height + -0.25 if goal_y < -2

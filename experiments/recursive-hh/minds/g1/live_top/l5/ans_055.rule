@@ -1,0 +1,8 @@
+# goal_x -0.3 helped (+1.42): -0.6
+onto rest
+g.vel_x += 0 * height + 0.24
+g.vel_y += 0 * height + 0.1
+g.com_x += 0 * height + 0.7
+g.lean_x += 0 * height + 0.22
+g.height += 0 * height + 0.2
+g.goal_x += 0 * height + -0.6

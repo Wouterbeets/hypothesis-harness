@@ -1,0 +1,3 @@
+onto rest
+# keep the forward boost, drop the backward speed-up altogether
+g.vel_x += 0 * height + 0.8 if goal_x > 2

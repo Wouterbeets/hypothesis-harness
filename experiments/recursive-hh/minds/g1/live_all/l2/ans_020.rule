@@ -1,0 +1,8 @@
+onto rest
+# new idea: brake smoothly as real speed grows, instead of waiting for the hard cut below at 1.9
+g.vel_x += 0 * height + 0.6 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+g.vel_x += -0.8 * vel_x + 1.2 if vel_x > 1.5
+g.vel_x += -0.8 * vel_x + -1.0 if vel_x < -1.25
+g.vel_y += -0.8 * vel_y + 0.8 if vel_y > 1
+g.vel_y += -0.8 * vel_y + -0.8 if vel_y < -1

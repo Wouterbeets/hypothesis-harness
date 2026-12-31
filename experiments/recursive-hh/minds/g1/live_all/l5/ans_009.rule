@@ -1,0 +1,3 @@
+# trimming 0.15 was my first gain (+0.20): go a step further along the same line
+onto rest
+g.vel_x += 0 * height + -0.25

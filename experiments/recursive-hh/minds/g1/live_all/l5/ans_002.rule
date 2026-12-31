@@ -1,0 +1,6 @@
+# speed is already near its best (both +0.25 and -0.25 lost), so touch posture instead:
+# ask for a slightly wider, slightly lower stance against sideways shoves
+onto rest
+g.step_y += 0 * height + 0.4
+w.step_y += 0 * height + 0.5
+g.height += 0 * height + -0.2

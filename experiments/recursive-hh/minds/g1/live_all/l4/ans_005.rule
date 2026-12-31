@@ -1,0 +1,5 @@
+onto rest
+# stance width clearly reaches the motors (it hurt). So other goals do too:
+# holding com over the feet fights walking, relax it
+w.com_x += 0 * height + -0.5
+w.com_y += 0 * height + -0.5

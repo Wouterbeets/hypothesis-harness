@@ -1,0 +1,4 @@
+# between the winner (0.42) and the near win (0.32)
+onto rest
+g.vel_x += 0 * height + 0.35
+g.vel_y += 0 * height + 0.19
