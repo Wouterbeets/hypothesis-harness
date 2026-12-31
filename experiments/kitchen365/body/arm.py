@@ -12,8 +12,8 @@ def exp(w): return Rot.from_rotvec(w).as_matrix()
 def log(R): return Rot.from_matrix(R).as_rotvec()
 def rz(a): c, s = np.cos(a), np.sin(a); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
 def wrap(a): return (a + np.pi) % (2 * np.pi) - np.pi
-def frame(z, y):                      # gripper axes: z out of the hand, y the closing direction
-    z = z / np.linalg.norm(z); y = y - z * (y @ z); y /= np.linalg.norm(y); return np.stack([np.cross(y, z), y, z], 1)
+def frame(z, y):                      # gripper axes: z out of the hand, y the closing direction (the fingers slide along the x axis of the grip site)
+    z = z / np.linalg.norm(z); y = y - z * (y @ z); y /= np.linalg.norm(y); return np.stack([y, np.cross(z, y), z], 1)
 
 class Body:
     def __init__(s, env, horizon, on_step=None, seed=0):
@@ -40,7 +40,7 @@ class Body:
         s.hand = np.array([name(b).startswith("gripper0") or name(b) == "robot0_right_hand" for b in m.geom_bodyid])
         s.basegeom = np.array([name(b).startswith("mobilebase0") for b in m.geom_bodyid])
         m2.geom_contype[:] = np.where(on, np.where(s.robot, 1, 2), 0); m2.geom_conaffinity[:] = np.where(on & s.robot, 2, 0)
-        m2.geom_margin[:] = 0; m2.geom_gap[:] = 0; m2.geom_margin[on & s.robot] = .006
+        m2.geom_margin[:] = 0; m2.geom_gap[:] = 0; m2.geom_margin[on & s.robot] = .035
         m2.geom_matid[:] = -1; m2.geom_rgba[:, 3] = on      # rays see what can be touched
         s.floor = np.array(["floor" in (m.geom(g).name or "") for g in range(m.ngeom)]); m2.geom_contype[s.floor] = 0
         s.root = np.array([m.body_rootid[b] for b in range(m.nbody)])
@@ -165,14 +165,23 @@ class Body:
     def why(s, q=None, ignore=None):
         return sorted({(s.m.body(s.m.geom_bodyid[a]).name, s.m.geom(b).name or s.m.body(s.m.geom_bodyid[b]).name) for a, b, _ in s.hits(q, ignore)})
     # ---- carrying
-    def attach(s, body):
-        j = s.m.body_jntadr[body]; p, R = s.eef(); P, Q = s.d.xpos[body], s.d.xmat[body].reshape(3, 3)
-        s.held = dict(body=body, adr=s.m.jnt_qposadr[j], p=R.T @ (P - p), R=R.T @ Q)
-        g = s.geoms(body); s.m2.geom_contype[g] = 1; s.m2.geom_conaffinity[g] = 2; s.m2.geom_margin[g] = .004
+    def attach(s, body, grasp=None):
+        """from now on the scratch copy moves this body with the hand; what lies in or on it comes along. grasp: pretend it is held in this pose of the hand"""
+        j = s.m.body_jntadr[body]; p, R = grasp or s.eef(); P, Q = s.d.xpos[body], s.d.xmat[body].reshape(3, 3)
+        s.held = dict(body=body, adr=s.m.jnt_qposadr[j], p=R.T @ (P - p), R=R.T @ Q, load=s.load(body))
+        g = s.geoms(body); s.m2.geom_contype[g] = 1; s.m2.geom_conaffinity[g] = 2; s.m2.geom_margin[g] = .035
+        for x in s.held["load"]: g = s.geoms(x); s.m2.geom_contype[g] = s.m2.geom_conaffinity[g] = 0
         # hand against its own load would always touch: both are "robot" now, so they never collide
+    def load(s, body):
+        """bodies lying in or on a thing"""
+        c = s.d.contact.geom[:s.d.ncon]; r = s.root[s.m.geom_bodyid]; o = []; x0 = s.d.xpos[body]; rad = max(s.m.geom_rbound[g] + np.linalg.norm(s.d.geom_xpos[g][:2] - x0[:2]) for g in s.geoms(body))
+        for b in s.env.obj_body_id.values():
+            if b != body and any({r[i], r[k]} == {s.root[b], s.root[body]} for i, k in c) and np.linalg.norm(s.d.xpos[b][:2] - x0[:2]) < rad and s.d.xpos[b][2] > min(s.d.geom_xpos[g][2] for g in s.geoms(body)) - .01: o.append(b)
+        return o
     def detach(s):
         if s.held:
-            g = s.geoms(s.held["body"]); s.m2.geom_contype[g] = 2; s.m2.geom_conaffinity[g] = 0; s.m2.geom_margin[g] = 0; s.held = None
+            for x in [s.held["body"], *s.held["load"]]: g = s.geoms(x); s.m2.geom_contype[g] = 2; s.m2.geom_conaffinity[g] = 0; s.m2.geom_margin[g] = 0
+            s.held = None
     def geoms(s, body): return np.where((s.root[s.m.geom_bodyid] == s.root[body]) & s.on)[0]
     def _carry(s):
         p, R = s.fk(); h = s.held; a = h["adr"]; s.d2.qpos[a:a + 3] = p + R @ h["p"]
@@ -265,13 +274,16 @@ class Body:
         s.put_base(b)
         if s.held: s._carry()
         return s.free(None, ignore, pen)
-    def drive_path(s, goal, res=.08, nyaw=16, budget=6.0):
-        cur = s.base(); t0 = time.time(); s.sync(); Y = 2 * np.pi / nyaw
-        start = {(a, b) for a, b, _ in s.hits()}; ig = lambda a, b: (a, b) in start      # what touches already may slide off
-        if not s.nav_free(goal, .003, ig): s.note(goal_blocked=s.why(None, ig)[:3]); return None
+    def drive_path(s, goal, budget=6.0, q=None):
+        """keep 3 cm from everything if possible, squeeze through only if there is no other way"""
+        return s._drive_path(goal, budget=budget / 2, q=q, clear=-.024) or s._drive_path(goal, budget=budget, q=q)
+    def _drive_path(s, goal, res=.08, nyaw=16, budget=6.0, q=None, clear=.004):
+        cur = s.base(); t0 = time.time(); s.sync(); s.d2.qpos[s.aq] = s.q() if q is None else q; Y = 2 * np.pi / nyaw
+        if not s.nav_free(goal, clear): return None
+        s.put_base(cur); s._carry() if s.held else None; touch = {(a, b) for a, b, _ in s.hits(pen=clear)}; near = lambda b: (lambda a, g: (a, g) in touch) if touch and np.linalg.norm(b[:2] - cur[:2]) < .25 else None   # what it already touches must not stop it from leaving
         def straight(a, b):
             n = int(np.ceil(max(np.linalg.norm(b[:2] - a[:2]) / .04, abs(wrap(b[2] - a[2])) / .08, 1)))
-            return all(s.nav_free([*(a[:2] + (b[:2] - a[:2]) * i / n), a[2] + wrap(b[2] - a[2]) * i / n], .004, ig) for i in range(1, n + 1))
+            P = [np.array([*(a[:2] + (b[:2] - a[:2]) * i / n), a[2] + wrap(b[2] - a[2]) * i / n]) for i in range(1, n + 1)]; return all(s.nav_free(x, clear, near(x)) for x in P)
         if straight(cur, goal): return [goal]
         pose = lambda k: np.array([goal[0] + k[0] * res, goal[1] + k[1] * res, goal[2] + k[2] * Y])
         first = (*np.round((cur[:2] - goal[:2]) / res).astype(int), int(round(wrap(cur[2] - goal[2]) / Y)) % nyaw)
@@ -292,9 +304,17 @@ class Body:
             for dx, dy, dk in mv:
                 n = (k[0] + dx, k[1] + dy, (k[2] + dk) % nyaw); c = seen[k] + np.hypot(dx, dy) * res * 2 + abs(dk) * Y
                 if c < seen.get(n, 1e9) - 1e-9:
-                    if n not in ok: ok[n] = s.nav_free(pose(n), .003, ig)
+                    if n not in ok: ok[n] = s.nav_free(pose(n), clear, near(pose(n)))
                     if ok[n]: seen[n] = c; par[n] = k; heapq.heappush(Q, (c + 1.3 * H(n), n))
         return None
+    def drivable(s, b, budget=2.5):
+        """can the base get there with the hand in its carrying pose? remembers the answer while the body stands still"""
+        c = s.base(); k = (s.t, *np.round(b[:3], 2), s.held is None); M = s.__dict__.setdefault("_way", {})
+        if np.linalg.norm(b[:2] - c[:2]) < .02 and abs(wrap(b[2] - c[2])) < .03: return True
+        if k not in M:
+            keep = s.d2.qpos.copy(); M[k] = s.drive_path(np.asarray(b[:3], float), budget=budget, q=s.q0) is not None; s.d2.qpos[:] = keep; mujoco.mj_kinematics(s.m2, s.d2)
+            if not M[k]: s.__dict__.setdefault("nogo", []).append((np.asarray(b[:3], float), s.t))
+        return M[k]
     def goto(s, b):
         """carry pose, drive, lift; nothing to do if already there"""
         c = s.base4()
@@ -306,8 +326,8 @@ class Body:
     def drive(s, goal, tol=(.02, .03), path=None, lift=None):
         """base to world (x, y, yaw), hand kept still relative to the base"""
         goal = np.asarray(goal, float); path = path or s.drive_path(goal)
-        if path is None: raise Miss("no way to drive there")
-        L = s.eef_local() if s.ctl.goal_pos is None else (np.array(s.ctl.goal_pos), np.array(s.ctl.goal_ori)); v_ = np.zeros(2); still = 0
+        if path is None: s.__dict__.setdefault("nogo", []).append((goal, s.t)); raise Miss("no way to drive there")
+        L = s.eef_local() if s.ctl.goal_pos is None else (np.array(s.ctl.goal_pos), np.array(s.ctl.goal_ori)); best = 9; still = 0
         for i, g in enumerate(path):
             last = i == len(path) - 1
             for _ in range(400):
