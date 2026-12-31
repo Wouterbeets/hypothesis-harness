@@ -30,7 +30,7 @@ class Body:
         s.lo, s.hi = m.jnt_range[[J(f"robot0_joint{i}").id for i in range(1, 8)]].T; s.lo = s.lo + .05; s.hi = s.hi - .05
         s.q0 = np.array(env.robots[0].init_qpos)
         s.ctl = env.robots[0].composite_controller.part_controllers["right"]
-        s.grip = -1.0; s.held = None; s.tip = .35; s.tight = None; s.look = None
+        s.via = None; s.grip = -1.0; s.held = None; s.tip = .35; s.tight = None; s.look = None
         # scratch model: only robot-vs-world contacts, with a margin
         import copy
         s.m2 = m2 = copy.copy(m); s.d2 = mujoco.MjData(m2)
@@ -85,7 +85,7 @@ class Body:
             dp = O.T @ (p - o) - gp; dR = log(O.T @ R @ gR.T)
             n = np.linalg.norm(dp); dp = dp * min(1, vmax / max(n, 1e-9)); w = np.linalg.norm(dR); dR = dR * min(1, wmax / max(w, 1e-9))
             a[:3], a[3:6] = np.clip(dp / .05, -1, 1), np.clip(dR / .5, -1, 1)
-        s.env.step(a); s.t += 1
+        s.env.step(s.via(a) if s.via else a); s.t += 1
         if s.on_step: s.on_step(s)
         if s.env._check_success(): s.success = True; raise Over()
     def wait(s, n):
@@ -381,6 +381,12 @@ class Body:
         c = s.base4()
         if np.linalg.norm(b[:2] - c[:2]) < .02 and abs(wrap(b[2] - c[2])) < .03 and (len(b) < 4 or abs(b[3] - c[3]) < .015): return False
         s.tuck()
+        for k in range(2):                       # still stretched into a cupboard or a fridge: roll straight back until there is room to fold the arm
+            if s.err(*s.tuck_pose()[:2])[0] < .06: break
+            x = s.base(); f = np.array([np.cos(x[2]), np.sin(x[2])]); g = np.array([*(x[:2] - f * .18), x[2]])
+            try: s._drive(g, tol=(.03, .1), path=[g])
+            except Miss: pass
+            s.__dict__["_tuck"] = (None,); s.note(back_out=k, err=round(float(s.err(*s.tuck_pose()[:2])[0]), 2)); s.tuck(); s.nogo = []
         if np.linalg.norm(b[:2] - c[:2]) > .02 or abs(wrap(b[2] - c[2])) > .03: s.drive(b[:3], lift=b[3] if len(b) > 3 else None)
         if len(b) > 3: s.torso(b[3])
         return True

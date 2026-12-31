@@ -145,12 +145,16 @@ class Hands(Body):
         o, O = s.origin(); p, R = o + O @ s.home[0], O @ s.home[1]
         if not s.held or s.held.get("maybe"): return p, R, s.q0.copy()
         if s.__dict__.get("_tuck", (None,))[0] == s.t: k = s._tuck[1]; return o + O @ k[0], O @ k[1], k[2].copy()
-        e, E = s.eef(); s.sync(); keep = s.d2.qpos.copy(); best = None
+        e, E = s.eef(); s.sync(); keep = s.d2.qpos.copy(); best = spare = None
         for dx, dz in ((0, 0), (0, .1), (.08, 0), (.08, .15), (-.05, .05), (.15, .1)):
             for a in (0, .5, -.5, 1, -1, 1.5, -1.5, 2.2, -2.2, 3):
                 x = p + O @ [dx, 0, dz]; Q = rz(a) @ E; q = s.ik(x, Q)
-                if q is not None and s.free(q, None, pen=.002): best = (O.T @ (x - o), O.T @ Q, q); break
+                if q is None: continue
+                H = s.hits(q, None, pen=.002); mine = lambda g: s.robot[g] or s.root[s.m.geom_bodyid[g]] == s.root[s.held["body"]]
+                if not H: best = (O.T @ (x - o), O.T @ Q, q); break
+                if spare is None and all(mine(h[0]) != mine(h[1]) for h in H): spare = (O.T @ (x - o), O.T @ Q, q)          # only something of the kitchen is in the way here: elsewhere this pose is fine
             if best: break
+        best = best or spare
         s.d2.qpos[:] = keep; mujoco.mj_kinematics(s.m2, s.d2); best = best or (O.T @ (e - o), O.T @ E, s.q()); s._tuck = (s.t, best); return o + O @ best[0], O @ best[1], best[2].copy()
     def tuck(s):
         """hand back to its carrying pose"""

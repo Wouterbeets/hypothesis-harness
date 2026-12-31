@@ -7,5 +7,5 @@ for n in sys.argv[1:]:
     for r in map(json.loads, open(H / "ledger.jsonl")):
         if r["note"] == n and r["end"] != "true at start": D[r["task"], r["seed"]] = r
     print(n, "body", {r['body'] for r in D.values()}, "attempts", len(D), "won", sum(r["success"] for r in D.values()), "tasks", len({k[0] for k in D}))
-    for g in ("atomic_seen", "composite_seen", "composite_unseen"): x = [r["success"] for k, r in D.items() if G[k[0]] == g]; print("  ", g, sum(x), "/", len(x))
+    for g in ("atomic_seen", "composite_seen", "composite_unseen"): x = [r["success"] for k, r in D.items() if G.get(k[0]) == g]; print("  ", g, sum(x), "/", len(x))
     print("   kitchens", len({(r.get("layout"), r.get("style")) for r in D.values()}), "failed:", " ".join(sorted(f"{k[0]}" for k, r in D.items() if not r["success"])))
