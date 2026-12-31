@@ -8,15 +8,16 @@
 #include <omp.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 typedef struct { Body *b; int n; Level lv[12]; float root[HH_MAXA]; double tick[12]; } Stack;
 static const Cfg dflt = { .ratio = 8, .far = 1, .judges = 5, .hold = 4, .margin = 0.05f, .fade = 0.1f, .doubt = 0.5f, .local = 0.2f,
-    .misstol = 2.0f, .wakeat = 0.5f, .contrast = 0.5f, .cooldown = 500, .solo = -1, .nojudge = 0 };
+    .misstol = 2.0f, .wakeat = 0.5f, .contrast = 0.5f, .honest = 1, .proof = 1, .cooldown = 500, .solo = -1, .nojudge = 0 };
 
 static int setkey(Cfg *c, const char *k, float v) {
 #define I(n) if (!strcmp(k, #n)) { c->n = (int)v; return 1; }
 #define F(n) if (!strcmp(k, #n)) { c->n = v; return 1; }
-    I(ratio) I(far) I(judges) I(hold) F(margin) F(fade) F(doubt) F(local) F(misstol) F(wakeat) F(contrast) F(learn) F(plearn) I(remember) I(cooldown) I(solo) I(nojudge)
+    I(ratio) I(far) I(judges) I(hold) F(margin) F(fade) F(doubt) F(local) F(misstol) F(wakeat) F(contrast) F(honest) F(proof) I(audit) F(learn) F(plearn) I(remember) I(cooldown) I(solo) I(nojudge)
     return 0;
 }
 
@@ -58,7 +59,8 @@ static void stack_open(Stack *s, const char *path, int depth, char **over, int n
     }
     fclose(f);
     /* the file gives each level its own ratio to the level below; a level as a world runs parent-ratio ticks */
-    double t = s->b->tick; int r[12]; for (int i = 0; i < s->n; i++) r[i] = s->lv[i].c.ratio;
+    int r[12]; for (int i = 0; i < s->n; i++) r[i] = s->lv[i].c.ratio;
+    s->b->sub = r[0]; double t = s->b->tick * r[0]; extern float walker_every, walker_tick; walker_tick = t; walker_every = fmax(1, round(0.02 / t));
     for (int i = 0; i < s->n; i++) { t *= i ? r[i] : 1; s->tick[i] = t; s->lv[i].c.ratio = i + 1 < s->n ? r[i + 1] : 1; }
 }
 static void stack_reset(Stack *s, uint64_t seed, float noise) { s->b->reset(s->b, seed, noise); level_reset(&s->lv[s->n - 1]); }
@@ -79,10 +81,25 @@ static void random_V(Rng *r, const Stack *s, const float *x, float *V) {
     }
 }
 
+/* A coach: any reflex that came with rules but no model of its own can take the wheel for a while,
+ * so the learners meet good states and not only their own falls. Levels above keep no rows meanwhile. */
+typedef struct { float p, until; int on, lvl, idx, n, all[8]; } Coach;
+static void coach_init(Coach *k, Stack *s, float p) { *k = (Coach){ p, 0, 0, -1, 0, 0, {0} }; for (int l = 0; l < s->n && k->lvl < 0; l++) for (int i = 1; i < s->lv[l].nr; i++) if (!s->lv[l].r[i]->has_model && k->n < 8) { k->lvl = l; k->idx = i; k->all[k->n++] = i; } }
+static void coach_tick(Coach *k, Stack *s, Rng *r) {
+    if (k->p <= 0 || k->lvl < 0) return;
+    Level *q = &s->lv[k->lvl]; float t = s->b->time; const float *x = q->x;
+    int trouble = !k->on && V_of(s->root, x, s->b->w.nv) < -0.6f && rng_f(r) < 0.7f * s->tick[s->n - 1] / 0.05f;
+    if (t >= k->until || trouble) {
+        k->on = trouble || rng_f(r) < k->p; k->until = t + (k->on ? 0.3f + 0.7f * rng_f(r) : 0.1f + 0.9f * rng_f(r) * rng_f(r) * 2);
+        if (k->on) k->idx = k->all[rng_u64(r) % k->n]; q->c.solo = k->on ? k->idx : -1;
+    }
+
+}
+
 static void collect(Stack *all, int c, char **v) {
     long want = optf(c, v, "n", 100000); const char *out = opt(c, v, "o", "data.bin");
     float sig = optf(c, v, "sig", 0.5f), pushmax = optf(c, v, "push", 10), noise = optf(c, v, "noise", 1), secs = optf(c, v, "secs", 6);
-    uint64_t seed = optf(c, v, "seed", 1); float vmix = optf(c, v, "vmix", 1);
+    uint64_t seed = optf(c, v, "seed", 1); float vmix = optf(c, v, "vmix", 1), coach = optf(c, v, "coach", 0), goal = optf(c, v, "goal", 0);
     FILE *f = fopen(out, "wb"); World *w = all[0].lv[all[0].n - 1].below; int nx = w->nx, nv = w->nv, na = w->na;
     int np = NP(nx), row = nx + 2 * nv + na + np + 2; long got = 0, eps = 0, falls = 0;
     fprintf(f, "HHD3 %d %d %d %d\n", nx, nv, na, w->is_v);
@@ -99,22 +116,26 @@ static void collect(Stack *all, int c, char **v) {
             stack_reset(s, rng_u64(&r), noise * 2 * rng_f(&r));
             top->explore = rng_f(&r) < 0.85f; top->rng = r; rng_u64(&r);
             top->xsig = sig * powf(10, -1.5f + 1.5f * rng_f(&r)); top->xhold = powf(10, 1.7f * rng_f(&r)) - 1; top->xmask = powf(10, -1.2f + 1.2f * rng_f(&r));
-            float T = secs * (0.3f + rng_f(&r)), nextpush = rng_f(&r) * 3, nextV = 0, V[HH_MAXA], tick = s->tick[s->n - 1];
+            float T = secs * (0.3f + rng_f(&r)), nextpush = rng_f(&r) * 3, nextV = 0, ngoal = 0, V[HH_MAXA], tick = s->tick[s->n - 1]; Coach k; coach_init(&k, s, coach);
             while (b->time < T && !b->w.dead(&b->w)) {
                 if (b->time >= nextpush && pushmax > 0) { float j = pushmax * rng_f(&r), th = 6.2832f * rng_f(&r); b->push(b, j * cosf(th), j * sinf(th), 0.1f); nextpush = b->time + 1 + 2 * rng_f(&r); }
-                if (b->time >= nextV) { if (vmix > 0) random_V(&r, s, top->x, V); else memcpy(V, s->root, 8 * nv); nextV = b->time + tick * (1 + 16 * rng_f(&r)); }
+                if (goal > 0 && b->goal && b->time >= ngoal) { float d = goal * rng_f(&r), th = 6.2832f * rng_f(&r); b->goal(b, d * cosf(th), d * sinf(th), rng_f(&r) < 0.5f ? 0 : rng_n(&r)); ngoal = b->time + 3 + 5 * rng_f(&r); }
+                coach_tick(&k, s, &r);
+                if (b->time >= nextV) { if (rng_f(&r) < vmix) random_V(&r, s, top->x, V); else memcpy(V, s->root, 8 * nv); nextV = b->time + tick * (1 + 16 * rng_f(&r)); }
                 float *q = buf + (long)n * row;
                 memcpy(top->Vin, V, 8 * nv);
                 memcpy(q, top->x, 4 * nx); memcpy(q + nx, V, 8 * nv);
                 level_tick(top);
                 memcpy(q + nx + 2 * nv, top->act, 4 * na); memcpy(q + nx + 2 * nv + na, top->x, 4 * np);
                 q[row - 2] = (float)(e % 1000003); q[row - 1] = b->w.dead(&b->w);
-                if (++n == cap) {
+                if (!top->tap.mute && ++n == cap) {
 #pragma omp critical
                     { fwrite(buf, 4 * row, n, f); got += n; } 
                     n = 0;
                 }
             }
+            if (k.lvl >= 0 && coach > 0) s->lv[k.lvl].c.solo = -1;
+            top->tap.mute = 0;
             if (b->w.dead(&b->w)) {
 #pragma omp atomic
                 falls++;
@@ -132,7 +153,7 @@ static void collect(Stack *all, int c, char **v) {
 
 /* Learn on the job: the whole ladder runs, some levels wander a little, and every level keeps rows. */
 static void live(Stack *all, int c, char **v) {
-    const char *dir = opt(c, v, "o", "/tmp/hhlive"); float mins = optf(c, v, "secs", 6), pushmax = optf(c, v, "push", 20), noise = optf(c, v, "noise", 1), sig = optf(c, v, "sig", 0.5f), wand = optf(c, v, "wander", 0.5f), sense = optf(c, v, "sense", 0);
+    const char *dir = opt(c, v, "o", "/tmp/hhlive"); float mins = optf(c, v, "secs", 6), pushmax = optf(c, v, "push", 20), noise = optf(c, v, "noise", 1), sig = optf(c, v, "sig", 0.5f), wand = optf(c, v, "wander", 0.5f), sense = optf(c, v, "sense", 0), coach = optf(c, v, "coach", 0), goal = optf(c, v, "goal", 0);
     long rows = optf(c, v, "n", 100000); int E = optf(c, v, "eps", 400), L = all[0].n; uint64_t seed = optf(c, v, "seed", 1); FILE *f[12]; long got[12] = {0}; double life = 0, seen = 0.7, lived = 0.5 * mins; int up = 0;
     seen = 1;
     for (int l = 0; l < L; l++) { char p[512]; snprintf(p, sizeof p, "%s/l%d.bin", dir, l); f[l] = fopen(p, "wb"); if (!f[l]) { perror(p); exit(1); } World *w = all[0].lv[l].below; fprintf(f[l], "HHD3 %d %d %d %d\n", w->nx, w->nv, w->na, w->is_v); }
@@ -146,11 +167,14 @@ static void live(Stack *all, int c, char **v) {
             q->tap.cap = 8192; if (!q->tap.buf) q->tap.buf = malloc(4ul * q->tap.cap * level_row(q));
             q->tap.n = q->tap.left = 0; q->tap.tag = e; q->tap.keep = fminf(1, rows * s->tick[l] / (E * expect));
         }
-        float next = rng_f(&r) * 2;
+        float next = rng_f(&r) * 2, ngoal = 0; Coach k; coach_init(&k, s, coach);
         while (b->time < mins && !b->w.dead(&b->w)) {
             if (b->time >= next) { float j = pushmax * rng_f(&r), th = 6.2832f * rng_f(&r); b->push(b, j * cosf(th), j * sinf(th), 0.1f); next = b->time + 1.5f + 2 * rng_f(&r); }
+            if (goal > 0 && b->goal && b->time >= ngoal) { float d = goal * rng_f(&r), th = 6.2832f * rng_f(&r); b->goal(b, d * cosf(th), d * sinf(th), rng_f(&r) < 0.5f ? 0 : rng_n(&r)); ngoal = b->time + 3 + 5 * rng_f(&r); }
+            coach_tick(&k, s, &r);
             top->up.step(&top->up, s->root);
         }
+        if (k.lvl >= 0 && coach > 0) { s->lv[k.lvl].c.solo = -1; for (int l = 0; l < L; l++) s->lv[l].tap.mute = 0; }
         life += b->time; up += !b->w.dead(&b->w);
 #pragma omp critical
         { lived += b->time; seen++; for (int l = 0; l < L; l++) { fwrite(s->lv[l].tap.buf, 4 * level_row(&s->lv[l]), s->lv[l].tap.n, f[l]); got[l] += s->lv[l].tap.n; } }
@@ -164,25 +188,66 @@ static void push(Stack *all, int c, char **v) {
     for (char *t = strtok(list, ","); t; t = strtok(NULL, ",")) J[nj++] = atof(t);
     float area = 0;
     for (int k = 0; k < nj; k++) {
-        int up = 0; double life = 0, cost = 0; long wk[12] = {0};
-#pragma omp parallel for schedule(dynamic) reduction(+:up,life,cost)
+        int up = 0, there = 0; double life = 0, cost = 0, dist = 0; long wk[12] = {0}; float goal = optf(c, v, "goal", 0); int gx = -1; for (int i = 0; i < all[0].b->w.nv; i++) if (!strcmp(all[0].b->w.xname[i], "goal_x")) gx = i;
+#pragma omp parallel for schedule(dynamic) reduction(+:up,life,cost,there,dist)
         for (int i = 0; i < N; i++) {
             Stack *s = &all[omp_get_thread_num()]; Body *b = s->b; Level *top = &s->lv[s->n - 1]; b->sense = sense;
             stack_reset(s, seed + i, noise); int pushed = 0; double w0[12]; long wks[12]; for (int l = 0; l < s->n; l++) wks[l] = s->lv[l].wakes; (void)w0;
+            if (goal > 0 && b->goal) { float g = 6.2831853f * ((i * 0.618034f) - floorf(i * 0.618034f)); b->goal(b, goal * cosf(g), goal * sinf(g), 0); }
             while (b->time < at + secs && !b->w.dead(&b->w)) {
                 if (!pushed && b->time >= at) { float th = 6.2831853f * (i + 0.5f) / N; b->push(b, J[k] * cosf(th), J[k] * sinf(th), 0.1f); pushed = 1; }
                 top->up.step(&top->up, s->root);
                 float v = V_of(s->root, top->x, b->w.nv); cost -= v * s->tick[s->n - 1];
             }
             up += !b->w.dead(&b->w); life += b->time;
+            if (gx >= 0) { float d = hypotf(top->x[gx], top->x[gx + 1]); dist += b->w.dead(&b->w) ? 2 : d; there += !b->w.dead(&b->w) && d < 0.25f; }
 #pragma omp critical
             for (int l = 0; l < s->n; l++) wk[l] += s->lv[l].wakes - wks[l];
         }
         printf("push %5.1f N s  up %3d/%d  mean life %.2f s  cost/s %.3f  wakes", J[k], up, N, life / N, cost / life);
         for (int l = 0; l < all[0].n; l++) printf(" %ld", wk[l]);
+        if (gx >= 0) printf("  within 25 cm of the target %d, mean distance %.2f m", there, dist / N);
         printf("\n"); fflush(stdout); area += (float)up / N;
     }
     printf("score %.3f\n", area / nj);
+}
+
+/* Auditions: at each level, bottom first, every reflex drives alone through the same lives, and the best becomes the
+ * incumbent. Then the level's own arbiter auditions too: is it any better at picking a driver than just keeping the
+ * incumbent? If not it keeps its hands off. So learning can add skill to a level but cannot quietly take it away. */
+static float lives(Stack *all, int l, int solo, float proof, int N, int c, char **v, float *up) {
+    float jmax = optf(c, v, "j", 30), secs = optf(c, v, "secs", 6), goal = optf(c, v, "goal", 0); uint64_t seed = optf(c, v, "seed", 777); int L = all[0].n; double life = 0, cost = 0;
+#pragma omp parallel for schedule(dynamic) reduction(+:life,cost)
+    for (int e = 0; e < N; e++) {
+        Stack *s = &all[omp_get_thread_num()]; Body *b = s->b; Level *top = &s->lv[L - 1]; Rng r = { seed * 7919 + e }; s->lv[l].c.solo = solo; s->lv[l].c.proof = proof;
+        stack_reset(s, rng_u64(&r), 0.5f); float at = 0.7f + rng_f(&r), th = 6.2831853f * rng_f(&r), j = jmax * (e + 0.5f) / N, gd = goal * rng_f(&r), gt = 6.2831853f * rng_f(&r); int pushed = 0; double k = 0;
+        if (goal > 0 && b->goal) b->goal(b, gd * cosf(gt), gd * sinf(gt), 0);
+        while (b->time < secs && !b->w.dead(&b->w)) {
+            if (!pushed && b->time >= at) { b->push(b, j * cosf(th), j * sinf(th), 0.1f); pushed = 1; }
+            top->up.step(&top->up, s->root); k -= fmax(-10, V_of(s->root, top->x, b->w.nv)) * s->tick[L - 1];
+        }
+        life += fmin(1, b->time / secs); cost += k + 10 * fmax(0, secs - b->time); s->lv[l].c.solo = -1;
+    }
+    *up = life / N; return -cost / N / secs;
+}
+static void audition(Stack *all, int nt, int c, char **v) {
+    int N = optf(c, v, "n", 48), only = optf(c, v, "at", -1), L = all[0].n;
+    for (int l = 0; l < L; l++) {
+        if (only >= 0 && l != only) continue;
+        Level *q = &all[0].lv[l]; int R = q->nr, was = q->first, best = was; float hands_off = 1e9f, proof = hands_off, bs, up, s;
+        bs = lives(all, l, was, hands_off, N, c, v, &up); printf("audition %s %-14s score %.3f  life %.2f  (incumbent)\n", q->name, q->r[was]->name, bs, up); float need = 0.03f * fabsf(bs);
+        for (int i = 0; i < R; i++) if (i != was) { s = lives(all, l, i, hands_off, N, c, v, &up); printf("audition %s %-14s score %.3f  life %.2f\n", q->name, q->r[i]->name, s, up); if (s > bs + need) { bs = s; best = i; } }
+        for (int t = 0; t < nt; t++) all[t].lv[l].first = best;
+        static const float try[3] = { 0.5f, 2, 8 };
+        for (int i = 0; i < 3 && R > 2; i++) { s = lives(all, l, -1, try[i], N, c, v, &up); printf("audition %s arbiter@%-6.1f score %.3f  life %.2f\n", q->name, try[i], s, up); if (s > bs + need) { bs = s; proof = try[i]; } }
+        for (int t = 0; t < nt; t++) all[t].lv[l].c.proof = proof;
+        char p[700], name[64]; snprintf(name, sizeof name, "%s", q->r[best]->name);
+        if (q->r[best]->has_model && strcmp(name, "champ")) {   /* keep its weights safe from the next round of training */
+            snprintf(p, sizeof p, "cp %s/%s.rfx %s/champ.rfx", q->dir, name, q->dir); if (!system(p)) snprintf(name, sizeof name, "champ");
+        }
+        snprintf(p, sizeof p, "%s/first.txt", q->dir); FILE *f = fopen(p, "w"); if (f) { fprintf(f, "%s %g\n", name, proof); fclose(f); }
+        printf("incumbent at %s: %s, arbiter %s, score %.3f\n", q->name, q->r[best]->name, proof < 1e8 ? "on" : "off", bs); fflush(stdout);
+    }
 }
 
 static void report(Stack *all, int nt) {
@@ -215,12 +280,49 @@ static void run(Stack *s, int c, char **v) {
     printf("%s at %.2f s\n", b->w.dead(&b->w) ? "DOWN" : "UP", b->time); if (f) fclose(f);
 }
 
+/* One long life with minds attached. A level that wakes leaves a letter in DIR/out; a reflex dropped in
+ * DIR/in/LEVEL/NAME.rule is tested on the saved window and joins between ticks. Nothing here waits. */
+static void mind(Stack *s, int c, char **v) {
+    const char *dir = opt(c, v, "dir", "/tmp/hhmind"); float secs = optf(c, v, "secs", 60), speed = optf(c, v, "speed", 1), jmax = optf(c, v, "j", 15); int L = s->n, letters = optf(c, v, "letters", 8), sent = 0, falls = 0; uint64_t seed = optf(c, v, "seed", 1);
+    char p[700]; Rng r = { seed }; Body *b = s->b; Level *top = &s->lv[L - 1]; double life = 0, wall0 = omp_get_wtime(); float look = 0, next = 1.5f; long seen[12] = {0};
+    char done[64][300]; int nd = 0;
+    stack_reset(s, seed, 0.5f);
+    while (life + b->time < secs) {
+        if (b->time >= next) { float th = 6.2831853f * rng_f(&r), j = jmax * (0.5f + 0.5f * rng_f(&r)); b->push(b, j * cosf(th), j * sinf(th), 0.1f); next = b->time + 3; }
+        top->up.step(&top->up, s->root); float t = life + b->time;
+        for (int l = 0; l < L; l++) if (s->lv[l].wake_flag) {
+            s->lv[l].wake_flag = 0; seen[l]++;
+            if (sent < letters && seen[l] <= 1 + letters / L) {
+                snprintf(p, sizeof p, "%s/out/%03d-%s.md", dir, sent++, s->lv[l].name); FILE *f = fopen(p, "w"); if (f) { level_letter(&s->lv[l], s->tick[l], f); fclose(f); printf("%8.2f s  %s wakes its mind: %s -> %s\n", t, s->lv[l].name, s->lv[l].wake_why, p); fflush(stdout); }
+            }
+        }
+        if (b->w.dead(&b->w)) { falls++; life += b->time; printf("%8.2f s  fell after %.1f s\n", life, b->time); fflush(stdout); stack_reset(s, rng_u64(&r), 0.5f); next = 1.5f; look = 0; }
+        if (b->time >= look) {
+            look = b->time + 0.5f;
+            for (int l = 0; l < L; l++) {
+                snprintf(p, sizeof p, "ls %s/in/%s/*.rule 2>/dev/null", dir, s->lv[l].name); FILE *f = popen(p, "r"); char q[300];
+                while (f && fgets(q, sizeof q, f)) {
+                    q[strcspn(q, "\n")] = 0; int old = 0; for (int i = 0; i < nd; i++) old |= !strcmp(done[i], q);
+                    if (old || nd == 64) continue;
+                    snprintf(done[nd++], 300, "%s", q); char why[200]; int ok = level_admit(&s->lv[l], q, why, sizeof why);
+                    printf("%8.2f s  %s %s %s: %s\n", t, s->lv[l].name, ok ? "takes in" : "turns away", q, why); fflush(stdout);
+                }
+                if (f) pclose(f);
+            }
+            while (speed > 0 && omp_get_wtime() - wall0 < (life + b->time) / speed) { struct timespec z = { 0, 2000000 }; nanosleep(&z, NULL); }
+        }
+    }
+    printf("lived %.0f s, fell %d times\n", secs, falls);
+}
+
 int main(int c, char **v) {
     if (c < 3) { fprintf(stderr, "usage: hh LADDER collect|push|run|names [-depth N] [-n ..] [with KEY VALUE ...]\n"); return 2; }
     int nt = omp_get_max_threads(), depth = optf(c, v, "depth", 0), wi = c; for (int i = 3; i < c; i++) if (!strcmp(v[i], "with")) wi = i;
     Stack *all = calloc(nt, sizeof *all); for (int i = 0; i < nt; i++) stack_open(&all[i], v[1], depth, v + wi + 1, wi < c ? c - wi - 1 : 0);
     if (!strcmp(v[2], "collect")) collect(all, c, v);
     else if (!strcmp(v[2], "live")) live(all, c, v);
+    else if (!strcmp(v[2], "audition")) { audition(all, nt, c, v); return 0; }
+    else if (!strcmp(v[2], "mind")) mind(&all[0], c, v);
     else if (!strcmp(v[2], "push")) push(all, c, v);
     else if (!strcmp(v[2], "run")) run(&all[0], c, v);
     else if (!strcmp(v[2], "names")) { World *w = &all[0].b->w; for (int i = 0; i < w->nx; i++) printf("%d %s%s\n", i, w->xname[i], i < w->nv ? " v" : ""); for (int i = 0; i < w->na; i++) printf("a %s\n", w->aname[i]); return 0; }

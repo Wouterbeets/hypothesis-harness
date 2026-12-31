@@ -58,7 +58,7 @@ class Net(torch.nn.Module):
 
 K = A.k; mdl = Net(K, nx + (2 * nv if isv else na), A.hm, np_); pol = Net(K, nx + 2 * nv, A.hp, na, 0.01)
 if A.init:
-    for k, fn in enumerate(sorted(glob.glob(A.init + '/*.rfx'))[:K]):
+    for k, fn in enumerate(sorted(glob.glob(A.init + '/r*.rfx'))[:K]):
         with open(fn, 'rb') as f:
             assert f.readline().split()[1:] == [str(v).encode() for v in (nx, nv, na, isv, A.hp, A.hm)], fn
             old = np.frombuffer(f.read(4 * np_), dtype='<f4').copy(); f.read(4 * (na + 2 * na)); pol.fill(k, f); mdl.fill(k, f)
@@ -98,7 +98,7 @@ def act(x, V, pol=pol):
     if not isv: return d, o
     a = V + d; return torch.cat([a[..., :nv].clamp(-8, 8), a[..., nv:].clamp(0, 1)], -1), o
 def cost(V, y): return (V[..., nv:] * (y - V[..., :nv]) ** 2).sum(-1)
-UP = sorted(glob.glob(A.up + '/*.rfx')) if A.up else []
+UP = sorted(glob.glob(A.up + '/r*.rfx')) if A.up else []
 if UP:
     with open(UP[0], 'rb') as f: ua = list(map(int, f.readline().split()[1:]))
     um = Net(len(UP), nx + 2 * nv, ua[5], np_); upol = Net(len(UP), nx + 2 * nv, ua[4], 2 * nv)

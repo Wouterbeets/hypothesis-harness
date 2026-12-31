@@ -97,6 +97,7 @@ static void rest(const Reflex *r, const float *Vin, float *a) {
 
 void reflex_act(const Reflex *r, const float *x, const float *Vin, float *a) {
     rest(r, Vin, a);
+    if (r->fn) r->fn(r->mem, x, Vin, a);
     if (r->has_model) {
         BUF(in, 2 * HH_MAXX + HH_MAXA); BUF(h, 512); BUF(o, HH_MAXA + 16);
         memcpy(in, x, sizeof(float) * r->nx); enc_v(Vin, x, r->nv, in + r->nx);

@@ -42,9 +42,11 @@ float rng_n(Rng *r);
 /* ---- bodies ---- */
 typedef struct Body {
     World w;
-    float tick;                                   /* seconds */
+    float tick;                                   /* seconds of one physics step */
+    int sub;                                      /* physics steps per command: the bottom level's own ratio */
     void (*reset)(struct Body *, uint64_t seed, float noise);
     void (*push)(struct Body *, float jx, float jy, float secs); /* impulse, N s */
+    void (*goal)(struct Body *, float dx, float dy, float yaw);  /* move the target, relative to the body */
     void (*trace)(struct Body *, FILE *);         /* optional pose dump */
     float mass;
     float time;
@@ -63,6 +65,7 @@ typedef struct Reflex {
     float *sdx, *ascale, *amu, *asd;
     int nrule; Rule rule[64];
     int has_model;
+    void (*fn)(void *mem, const float *x, const float *Vin, float *a); void *mem; int memsize; /* an injected reflex: C code with private memory */
     /* learned on the job: corrections on top of the loaded weights, which stay as the last good copy */
     float *Df, *bf, *Dp, *bp;    /* model last layer (h*nv, nv), policy last layer (h*na, na) */
     float elive, ebase; long relapses;
@@ -74,6 +77,7 @@ void reflex_act(const Reflex *r, const float *x, const float *Vin, float *a);
 void reflex_predict(const Reflex *r, const float *x, int n, const float *const *a, float *out /* n*NP */);
 float reflex_odd(const Reflex *r, const float *x, const float *a); /* how far from anything it trained on */
 
+Reflex *reflex_native(const char *path, const World *w);   /* injected C reflexes, by file extension (src/inject.c) */
 void reflex_learn_model(Reflex *r, const float *x, const float *a, const float *y, float rate, float fade);
 void reflex_learn_policy(Reflex *r, const float *x, const float *Vin, float rate); /* one step up V through its own model */
 void reflex_forget(Reflex *r);
@@ -93,9 +97,12 @@ typedef struct {
     float fade;                  /* trust memory: weight of the newest grade */
     float doubt, local;          /* score penalties: judges disagree / action is unfamiliar */
     float misstol, wakeat;       /* error that breaks a bet, miss rate that wakes the mind */
+    float proof;                 /* a challenger must beat the incumbent by this many ordinary broken promises */
+    float honest;                /* how much of its debt a reflex is charged when it asks to drive */
     float contrast;              /* how much telling actions apart counts in trust */
     float learn, plearn;         /* live learning rates: world model, policy */
     int remember;                /* keep what was learned across resets */
+    int audit;                   /* >0 while learning: now and then a random reflex drives for this many ticks */
     int cooldown;                /* ticks between wakes */
     int solo;                    /* >=0: always run this reflex, no arbiter (ablation) */
     int nojudge;                 /* own model judges own proposal (ablation) */
@@ -113,8 +120,10 @@ typedef struct Level {
     float x[HH_MAXX], Vin[HH_MAXA], act[HH_MAXA];
     float ein[HH_MAXR], ealt[HH_MAXR], e0; /* faded errors: my bet, my bet on the road not taken, "nothing changes" */
     float trust[HH_MAXR];
+    float debt[HH_MAXR]; long owned[HH_MAXR];   /* how far results fell short of what judges promised when this reflex drove */
     float sdx[HH_MAXX];
     int driver, held;
+    int first; float slip;       /* the incumbent: best of the auditions, drives unless someone proves better. slip: size of an ordinary broken promise */
     float missrate, gain;
     long ticks, misses, wakes, switches; int sincewake;
     long drove[HH_MAXR];
@@ -124,7 +133,7 @@ typedef struct Level {
     double ns_think; double ns_max;
     /* exploration, used only while collecting */
     int explore; Rng rng; float xsig, xhold, xoff[HH_MAXA]; int xleft; float xmask;
-    struct { float *buf; int n, cap, left; float keep; float tag; } tap;  /* rows kept for learning, in runs of 8 */
+    struct { float *buf; int n, cap, left; float keep; float tag; int mute; } tap;  /* rows kept for learning, in runs of 8 */
     int wake_flag;               /* set when this level's mind is asked for */
     char wake_why[96];
 } Level;
@@ -134,4 +143,6 @@ int level_load(Level *l, const char *dir);        /* all *.rfx in dir, plus NAME
 void level_reset(Level *l);
 void level_tick(Level *l);
 int level_row(const Level *l);
+void level_letter(const Level *l, double tick, FILE *f);          /* what this level's mind is told when it wakes */
+int level_admit(Level *l, const char *path, char *why, int n);    /* load a mind's reflex, test it on the saved window, let it in or not */
 #endif

@@ -1,0 +1,7 @@
+push   0.0 N s  up 100/100  mean life 7.00 s  cost/s 0.053  wakes 0
+push   5.0 N s  up 100/100  mean life 7.00 s  cost/s 0.055  wakes 0
+push  10.0 N s  up  77/100  mean life 5.98 s  cost/s 0.221  wakes 23
+push  15.0 N s  up   0/100  mean life 2.15 s  cost/s 1.967  wakes 100
+push  20.0 N s  up   0/100  mean life 1.79 s  cost/s 1.983  wakes 100
+score 0.554
+l0     tick   0.002 s  think    0.5 us  missed 0.0%  switches 0.0%  wakes 223  V promised +0.000 got +0.000  embody_stand:100%(t0.00)
