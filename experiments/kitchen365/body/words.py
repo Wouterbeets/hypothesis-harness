@@ -5,7 +5,7 @@ from arm import Miss, Over, wrap
 from robocasa.models.fixtures import *
 from plans_seen import basin, light, on_part, over, spot, burners, near
 from plans_unseen import move, fill, beside, surface, fridge, on, in_, mine, geoms, pour, close as shut
-KINDS = (Stove, Sink, Microwave, Fridge, Toaster, ToasterOven, Dishwasher, CoffeeMachine, StandMixer, Blender, ElectricKettle, Counter, Drawer, Cabinet)
+KINDS = (Oven, Stove, Sink, Microwave, Fridge, Toaster, ToasterOven, Dishwasher, CoffeeMachine, StandMixer, Blender, ElectricKettle, Counter, Drawer, Cabinet)
 class Scene:
     def __init__(s, b):
         s.b = b; e = b.env; s.names = {}; n = {}
@@ -94,6 +94,8 @@ def do(b, S, s):
         elif "lever" in q: b.work(n, to, kinds=("push",), tol=.1 * abs(hi - lo))
         elif "handle" in q or "spout" in q: b.work(n, to, tol=.25)
         else: b.work(n, to, tol=.03 * max(abs(hi - lo), .1))
+        b.wait(3); v = b.jval(j)
+        if abs(v - to) > max(.25 * abs(hi - lo) if "lever" in q else .12 * max(abs(hi - lo), .1), .3 if "knob" in q or "time" in q or "handle" in q else 0): raise Miss(f"{q} ended at {v:.2f}, asked for {to:.2f}")
         return
     if w == "go":
         f = S.f(s["to"]); b.tuck()

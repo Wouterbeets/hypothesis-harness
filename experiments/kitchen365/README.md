@@ -9,6 +9,7 @@ The benchmark is [RoboCasa365](https://robocasa.ai): 365 kitchen tasks, of which
 - `body/`: `arm.py` (moving and driving), `hands.py` (pick and place), `works.py` (anything on a joint, buttons), `mind.py`, `plans_seen.py`, `plans_unseen.py` (one short plan per task).
 - `tally.py NOTE`: score of a sweep. `ev.py NOTE [TASK]`: what happened in it. `board.py`: everything per task.
 - `harness/`: the recursive harness (`../recursive-hh`) driving the same robot. `server.py` is the kitchen, `score.sh` scores it on the 10 tasks where one part has to move.
+- `body/words.py`, `harness/stack.py`, `harness/stack.sh`, `harness/mail.py`, `harness/MIND.md`: the whole stack. Live LLM minds plan from the instruction and the scene only, and repair failed skills, by letter; the C harness (body `stack`) sends every action.
 - `baselines/`: do nothing, random actions, and a SmolVLA runner (its weights could not be downloaded here).
 
 ## Run
@@ -16,6 +17,6 @@ The benchmark is [RoboCasa365](https://robocasa.ai): 365 kitchen tasks, of which
     run.py --tasks target50 --sweep --seeds 1 --jobs 4 --note my-sweep     # one pass, a fresh kitchen for every task
     tally.py my-sweep
 
-Seeds: practice uses 0 to 1999. In a sweep, task number i gets seed 2000 + 100 i + k. Sweeps k = 0 and k = 50 were looked at afterwards and used for repairs, so they count as practice from then on.
+Seeds: practice uses 0 to 1999. In a sweep, task number i gets seed 2000 + 100 i + k. Sweeps k = 0 and k = 50 were looked at afterwards and used for repairs, so they count as practice from then on. The final passes (note final-v1) are k = 1, 2, 3: 113 of 150. The first tries on 30 random training tasks (note more-first, `sample30.json`, `body/plans_more.py`) are 21 of 30.
 
 It needs the official robocasa and robosuite with the kitchen assets (about 3 GB of memory per running kitchen), no GPU.
