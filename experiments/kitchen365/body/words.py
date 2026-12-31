@@ -140,5 +140,7 @@ def do(b, S, s):
     if isinstance(f, (ToasterOven, Dishwasher)):
         R = [j for j in S.joints(f) if ("rack" in j or "tray" in j) and (not part or part in j)] or [j for j in S.joints(f) if "rack" in j or "tray" in j]; R = max(R, key=lambda j: abs(b.jval(b.jid(j)))); ok = lambda: on_part(b, R)[:12]
         return move(b, x, lambda: ok() or b.room(f, margin=.05, n=(9, 4), level=.06)[:24], drop="middle" if isinstance(f, Dishwasher) else True, **k)
+    if isinstance(f, (StandMixer, Blender)) and hasattr(f, "get_int_sites"):
+        rim = max(float(v[3][2]) for v in f.get_int_sites(relative=False).values()); return move(b, x, lambda: [(*z[:3], max(rim, z[2] + .08)) for z in b.room(f, margin=.04, level=.12)[:16]], drop="middle", **k)          # over the rim of a deep bowl: let go above it
     if isinstance(f, Drawer) and b.jval(b.jid(S.joints(f)[0])) == 0: raise Miss("the drawer is closed")
     return move(b, x, lambda: b.room(f, margin=.08, region=part)[:16] or b.room(f, margin=.05, region=part)[:16], **k)
