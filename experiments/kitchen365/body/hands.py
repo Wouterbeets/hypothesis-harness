@@ -147,14 +147,14 @@ class Hands(Body):
         n = s.d.ncon; g = s.d.contact.geom[:n]; r = s.root[s.m.geom_bodyid]; o = r[g] == s.root[body]; h = s.hand[g]
         return bool(((o[:, 0] & h[:, 1]) | (o[:, 1] & h[:, 0])).any())
     # ---- place: spots are (x, y, z of the surface); the thing is set down upright
-    def place(s, spots, R0=None, yaws=16, gap=.012, away=.30, tries=3, budget=14, here=True, tilt=False, facing=None, over=.10, ignore=None, drop=False, dist=(.55, .68, .8, .92)):
+    def place(s, spots, R0=None, yaws=16, gap=.012, away=.30, tries=3, budget=14, here=True, tilt=False, facing=None, over=.10, ignore=None, drop=False, dist=(.55, .68, .8, .92), let=True):
         for k in range(tries):
-            try: return s._place(spots, R0, yaws, gap, away, budget, here, facing, over, ignore, drop, dist)
+            try: return s._place(spots, R0, yaws, gap, away, budget, here, facing, over, ignore, drop, dist, let)
             except Miss as e:
                 s.note(miss="place", why=str(e), k=k)
                 if not s.held or not s.touch(s.held["body"]) or k == tries - 1: raise
                 here = False
-    def _place(s, spots, R0, yaws, gap, away, budget, here, facing, over, ignore, drop, dist):
+    def _place(s, spots, R0, yaws, gap, away, budget, here, facing, over, ignore, drop, dist, let):
         t0 = time.time(); h = s.held
         if not h: raise Miss("hand is empty")
         body = h["body"]; P, _ = s.cloud(body); R0 = s.upright(body) if R0 is None else R0; cur = s.base4(); spots = [np.asarray(x, float) for x in spots]
@@ -188,7 +188,8 @@ class Hands(Body):
         if s.goto(b):
             if not s.touch(body): raise Miss("dropped on the way")
         s.reach(pu, E, q=qu, ignore=ignore); s.go(e, E, v=.02, tol=.008, settle=12)
-        s.release(away); return True
+        if let: s.release(away)
+        return True
     def release(s, away=.30):
         body = s.held["body"] if s.held else None; s.gripper(False, 6); s.detach(); p, E = s.eef(); z = E[:, 2]
         s.go(p - z * .10, E, v=.03, settle=3)

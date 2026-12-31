@@ -70,3 +70,6 @@ def _(b, e):
 def _(b, e): k = e.electric_kettle; n = b.joints(k, [k._joint_names["switch"]])[0]; b.work(n[0], n[2], kinds=("push",), done=lambda: k.get_state(e)["turned_on"])
 @task("OpenStandMixerHead")
 def _(b, e): k = e.stand_mixer; n = b.joints(k, [k._joint_names["head"]])[0]; b.work(n[0], n[2])
+try: import plans_seen
+except ImportError as e:
+    if e.name != 'plans_seen': raise
