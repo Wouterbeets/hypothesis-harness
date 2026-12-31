@@ -1,0 +1,72 @@
+"""Which reflexes to call, in which order, for which task."""
+from arm import Miss, Over, wrap
+from works import Works
+import numpy as np
+from robocasa.models.fixtures import *
+TASKS = {}
+def task(*names):
+    def w(f):
+        for n in names: TASKS[n] = f
+        return f
+    return w
+class Mind(Works):
+    def joints(s, fx, names=None):
+        """(joint name, closed value, open value) of a fixture's doors"""
+        out = []
+        for n in (names or fx.door_joint_names):
+            j = s.jid(n if any(s.m.joint(i).name == n for i in range(s.m.njnt)) else f"{fx.naming_prefix}{n}"); lo, hi = s.m.jnt_range[j]
+            out.append((s.m.joint(j).name, *((lo, hi) if hi > -lo else (hi, lo))))
+        return out
+    def door(s, fx, to, names=None, done=None, **k):
+        """to: 0 closed, 1 open"""
+        for n, c, o in s.joints(fx, names): s.work(n, c + (o - c) * to, tol=(.03 if to > .5 else .0035) * abs(o - c), done=done, **k)
+    def room(s, fx, margin=.05, n=(7, 4), region=None, front=0.0, level=.03):
+        """free spots inside a fixture, front ones first: (x, y, z)"""
+        out = []
+        for name, (p0, px, py, pz) in fx.get_int_sites(relative=False).items():
+            if region and region not in name: continue
+            p0, px, py, pz = map(np.asarray, (p0, px, py, pz)); u, v = px - p0, py - p0; U, V = np.linalg.norm(u), np.linalg.norm(v)
+            for a in np.linspace(min(.5, margin / U), max(.5, 1 - margin / U), n[0]):
+                for b in np.linspace(min(.5, margin / V), max(.5, 1 - margin / V), n[1]):
+                    x = p0 + u * a + v * b; z, _ = s.ray_down(x[0], x[1], pz[2] - .01, lambda g: s.held and s.root[s.m.geom_bodyid[g]] == s.root[s.held["body"]])
+                    if z is not None and abs(z - p0[2]) < level: out.append((b + abs(a - .5), (x[0], x[1], z)))
+        return [x for _, x in sorted(out, key=lambda t: t[0])]
+    def facing(s, fx): return wrap(fx.rot + np.pi / 2)
+
+    def settle(s):
+        """the plan is finished: wait a little for the world to agree"""
+        for _ in range(30): s.wait(1)
+def make(env, horizon, on_step, seed): b = Mind(env, horizon, on_step, seed); b.remember(); return b
+def act(b, name):
+    if name not in TASKS: raise Miss("no plan for this task yet")
+    TASKS[name](b, b.env)
+@task("PickPlaceCounterToStove", "PickPlaceSinkToCounter")
+def _(b, e): b.pick("obj"); b.place(b.inside("container"), drop=True)
+@task("PickPlaceToasterToCounter")
+def _(b, e): b.pick("obj", prefer=(0, 0, -1)); b.place(b.inside("plate"), drop=True)
+@task("PickPlaceCounterToCabinet")
+def _(b, e): b.pick("obj"); b.place(b.room(e.cab)[:12], facing=b.facing(e.cab))
+@task("OpenCabinet")
+def _(b, e): b.door(e.fxtr, 1.0)
+@task("CloseFridge")
+def _(b, e): b.door(e.fxtr, 0.0)
+@task("CloseToasterOvenDoor")
+def _(b, e): b.door(e.toaster_oven, 0.0)
+@task("OpenDrawer")
+def _(b, e): b.door(e.drawer, 1.0)
+@task("TurnOnSinkFaucet")
+def _(b, e): b.work(f"{e.sink.naming_prefix}handle_joint", 1.0, tol=.4)
+@task("TurnOffStove")
+def _(b, e):
+    n = f"{e.stove.naming_prefix}knob_{e.knob}_joint"; v = b.jval(b.jid(n)); full = 2 * np.pi * round(v / (2 * np.pi)); b.work(n, full, tol=.3, turn=True, kinds=('hold',))
+@task("TurnOnMicrowave")
+def _(b, e): m = e.microwave; b.press(f"{m.name}_start_button", lambda: m.get_state()["turned_on"]); b.tuck()
+@task("NavigateKitchen")
+def _(b, e): b.tuck(); b.drive([*e.target_pos[:2], e.target_ori[2]])
+@task("SlideDishwasherRack")
+def _(b, e):
+    d = e.dishwasher; n = [x for x in (b.m.joint(i).name for i in range(b.m.njnt)) if x.startswith(d.naming_prefix) and "rack" in x][-1]; lo, hi = b.m.jnt_range[b.jid(n)]; b.work(n, hi if e.should_pull else lo, tol=.02)
+@task("TurnOnElectricKettle")
+def _(b, e): k = e.electric_kettle; n = b.joints(k, [k._joint_names["switch"]])[0]; b.work(n[0], n[2], kinds=("push",), done=lambda: k.get_state(e)["turned_on"])
+@task("OpenStandMixerHead")
+def _(b, e): k = e.stand_mixer; n = b.joints(k, [k._joint_names["head"]])[0]; b.work(n[0], n[2])

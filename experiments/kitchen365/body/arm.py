@@ -1,0 +1,301 @@
+"""PandaOmron body for RoboCasa365: planning in a scratch copy of the CURRENT state (kinematics and contacts only, no
+physics rehearsal), acting only through the benchmark's own 12-number action at 20 Hz.
+Told the positions: object and fixture poses are read from the simulator, not from cameras."""
+import heapq, time
+import numpy as np, mujoco
+from scipy.spatial.transform import Rotation as Rot
+
+class Over(Exception): pass          # the episode ended (success or horizon)
+class Miss(Exception): pass          # a reflex lost its bet
+
+def exp(w): return Rot.from_rotvec(w).as_matrix()
+def log(R): return Rot.from_matrix(R).as_rotvec()
+def rz(a): c, s = np.cos(a), np.sin(a); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
+def wrap(a): return (a + np.pi) % (2 * np.pi) - np.pi
+def frame(z, y):                      # gripper axes: z out of the hand, y the closing direction
+    z = z / np.linalg.norm(z); y = y - z * (y @ z); y /= np.linalg.norm(y); return np.stack([np.cross(y, z), y, z], 1)
+
+class Body:
+    def __init__(s, env, horizon, on_step=None, seed=0):
+        s.env, s.horizon, s.t, s.success, s.on_step = env, horizon, 0, False, on_step
+        s.rng = np.random.default_rng(seed); s.events = []
+        s.m, s.d = env.sim.model._model, env.sim.data._data
+        m = s.m
+        s.site = m.site("gripper0_right_grip_site").id; s.org = m.site("robot0_right_center").id
+        s.bb = m.body("mobilebase0_base").id
+        J = lambda n: m.joint(n)
+        s.aq = np.array([J(f"robot0_joint{i}").qposadr[0] for i in range(1, 8)]); s.av = np.array([J(f"robot0_joint{i}").dofadr[0] for i in range(1, 8)])
+        s.bq = np.array([J(f"mobilebase0_joint_{n}").qposadr[0] for n in ("mobile_forward", "mobile_side", "mobile_yaw", "torso_height")])
+        s.fq = np.array([J(f"gripper0_right_finger_joint{i}").qposadr[0] for i in (1, 2)])
+        s.lo, s.hi = m.jnt_range[[J(f"robot0_joint{i}").id for i in range(1, 8)]].T; s.lo = s.lo + .05; s.hi = s.hi - .05
+        s.q0 = np.array(env.robots[0].init_qpos)
+        s.ctl = env.robots[0].composite_controller.part_controllers["right"]
+        s.grip = -1.0; s.held = None; s.look = None
+        # scratch model: only robot-vs-world contacts, with a margin
+        import copy
+        s.m2 = m2 = copy.copy(m); s.d2 = mujoco.MjData(m2)
+        name = lambda b: m.body(b).name
+        rb = np.array([name(b).startswith(("robot0", "gripper0", "mobilebase0")) for b in range(m.nbody)])
+        s.robot = rb[m.geom_bodyid]; on = (m.geom_contype != 0) | (m.geom_conaffinity != 0); s.on = on
+        s.hand = np.array([name(b).startswith("gripper0") or name(b) == "robot0_right_hand" for b in m.geom_bodyid])
+        s.basegeom = np.array([name(b).startswith("mobilebase0") for b in m.geom_bodyid])
+        m2.geom_contype[:] = np.where(on, np.where(s.robot, 1, 2), 0); m2.geom_conaffinity[:] = np.where(on & s.robot, 2, 0)
+        m2.geom_margin[:] = 0; m2.geom_gap[:] = 0; m2.geom_margin[on & s.robot] = .006
+        m2.geom_matid[:] = -1; m2.geom_rgba[:, 3] = on      # rays see what can be touched
+        s.floor = np.array(["floor" in (m.geom(g).name or "") for g in range(m.ngeom)]); m2.geom_contype[s.floor] = 0
+        s.root = np.array([m.body_rootid[b] for b in range(m.nbody)])
+        s.sync(); s.p0, s.y0 = s.base()[:2], s.base()[2]
+        s.b0 = s.d.qpos[s.bq[:3]].copy(); s.home = s.eef_local()
+    # ---- reading the body
+    def base(s): R = s.d.xmat[s.bb].reshape(3, 3); return np.array([*s.d.xpos[s.bb][:2], np.arctan2(R[1, 0], R[0, 0])])
+    def lift_h(s): return float(s.d.qpos[s.bq[3]])
+    def base4(s): return np.array([*s.base(), s.lift_h()])
+    def eef(s): return s.d.site_xpos[s.site].copy(), s.d.site_xmat[s.site].reshape(3, 3).copy()
+    def origin(s): return s.d.site_xpos[s.org].copy(), s.d.site_xmat[s.org].reshape(3, 3).copy()
+    def eef_local(s): p, R = s.eef(); o, O = s.origin(); return O.T @ (p - o), O.T @ R
+    def width(s): return float(abs(s.d.qpos[s.fq]).sum())
+    def q(s): return s.d.qpos[s.aq].copy()
+    def bodypos(s, n): return s.d.body(n).xpos.copy()
+    def snap(s, tag):
+        """debug picture of the hand from two sides (only when SNAP names a folder)"""
+        import os
+        if not os.environ.get("SNAP"): return
+        import imageio
+        r = mujoco.Renderer(s.m, 380, 500); o = []
+        for az in (50, -50):
+            c = mujoco.MjvCamera(); c.lookat[:] = s.eef()[0]; c.distance = .55; c.elevation = -20; c.azimuth = np.degrees(s.base()[2]) + az
+            opt = mujoco.MjvOption(); opt.geomgroup[0] = 0; r.update_scene(s.d, camera=c, scene_option=opt); o.append(r.render().copy())
+        r.close(); imageio.imwrite(f"{os.environ['SNAP']}/{type(s.env).__name__}-{s.t}-{tag}.png", np.concatenate(o, 1))
+    def note(s, **k): s.events.append(dict(t=s.t, **k))
+    def touching(s):
+        """what the real robot is touching now"""
+        n = s.d.ncon; o = set()
+        for a, b in s.d.contact.geom[:n]:
+            if s.robot[a] != s.robot[b]:
+                if s.robot[b]: a, b = b, a
+                o.add((s.m.body(s.m.geom_bodyid[a]).name, s.m.geom(b).name or s.m.body(s.m.geom_bodyid[b]).name))
+        return sorted(o)[:4]
+    # ---- acting
+    def step(s, target=None, base=(0, 0, 0), torso=0.0, vmax=.05, wmax=.5):
+        if s.t >= s.horizon: raise Over()
+        a = np.zeros(12); a[6] = s.grip; a[7:10] = np.clip(base, -1, 1); a[10] = torso; a[11] = 1
+        if target is not None:
+            p, R = target; o, O = s.origin()
+            if s.ctl.goal_pos is None: gp, gR = s.eef_local()
+            else: gp, gR = np.array(s.ctl.goal_pos), np.array(s.ctl.goal_ori)
+            dp = O.T @ (p - o) - gp; dR = log(O.T @ R @ gR.T)
+            n = np.linalg.norm(dp); dp = dp * min(1, vmax / max(n, 1e-9)); w = np.linalg.norm(dR); dR = dR * min(1, wmax / max(w, 1e-9))
+            a[:3], a[3:6] = np.clip(dp / .05, -1, 1), np.clip(dR / .5, -1, 1)
+        s.env.step(a); s.t += 1
+        if s.on_step: s.on_step(s)
+        if s.env._check_success(): s.success = True; raise Over()
+    def wait(s, n):
+        T = s.target_now()
+        for _ in range(n): s.step(T)
+    def target_now(s):                   # where the arm is told to be (falls back to where it is)
+        if s.ctl.goal_pos is None: return s.eef()
+        o, O = s.origin(); return o + O @ np.array(s.ctl.goal_pos), O @ np.array(s.ctl.goal_ori)
+    def gripper(s, close, n=8):
+        T = s.target_now(); s.grip = 1.0 if close else -1.0
+        for i in range(n): s.step(T)
+    def go(s, p, R=None, v=.04, tol=.01, rtol=.08, settle=12, base=None, stop=None):
+        """straight line of the hand; returns the remaining distance"""
+        p0, R0 = s.target_now(); R = R0 if R is None else R; w = log(R @ R0.T); L = np.linalg.norm(p - p0); A = np.linalg.norm(w)
+        n = max(1, int(np.ceil(max(L / v, A / .15))))
+        for i in range(1, n + 1):
+            f = i / n; s.step((p0 + (p - p0) * f, exp(w * f) @ R0))
+            if stop and stop(): return s.err(p, R)[0]
+        I = np.zeros(3)
+        for _ in range(settle):
+            e = s.err(p, R)
+            if e[0] < tol and e[1] < rtol: break
+            I = np.clip(I + .25 * (p - s.eef()[0]), -.025, .025); s.step((p + I, R))
+            if stop and stop(): break
+        return s.err(p, R)[0]
+    def err(s, p, R): e, E = s.eef(); return np.linalg.norm(e - p), np.linalg.norm(log(R @ E.T))
+    # ---- scratch kinematics
+    def sync(s):
+        s.d2.qpos[:] = s.d.qpos; mujoco.mj_kinematics(s.m2, s.d2); mujoco.mj_comPos(s.m2, s.d2)
+    def put_base(s, b, torso=None):      # b = world (x, y, yaw)
+        c0 = s.d.qpos[s.bq[:3]]; cur = s.base()
+        # the base slides along axes fixed at its spawn pose; read them from the model
+        if not hasattr(s, "ax"):
+            ax = []
+            for k in range(2):
+                q = s.d2.qpos.copy(); s.d2.qpos[:] = s.d.qpos; s.d2.qpos[s.bq[k]] += 1.0; mujoco.mj_kinematics(s.m2, s.d2)
+                ax.append(s.d2.xpos[s.bb][:2] - s.d.xpos[s.bb][:2]); s.d2.qpos[:] = q
+            s.ax = np.linalg.inv(np.stack(ax, 1))
+        s.d2.qpos[s.bq[2]] = c0[2] + wrap(b[2] - cur[2])
+        s.d2.qpos[s.bq[:2]] = c0[:2]; mujoco.mj_kinematics(s.m2, s.d2)
+        s.d2.qpos[s.bq[:2]] = c0[:2] + s.ax @ (np.asarray(b[:2]) - s.d2.xpos[s.bb][:2])
+        if torso is None and len(b) > 3: torso = b[3]
+        if torso is not None: s.d2.qpos[s.bq[3]] = torso
+        mujoco.mj_kinematics(s.m2, s.d2)
+    def set_q(s, q):
+        s.d2.qpos[s.aq] = q; mujoco.mj_kinematics(s.m2, s.d2)
+        if s.held: s._carry()
+    def fk(s): return s.d2.site_xpos[s.site].copy(), s.d2.site_xmat[s.site].reshape(3, 3).copy()
+    def ik(s, p, R, q=None, it=70, tol=(.004, .03)):
+        """arm IK at the scratch base pose; the elbow settles where the real controller's nullspace pull settles it"""
+        q = (s.q0 if q is None else q).copy(); Jp = np.zeros((3, s.m2.nv)); Jr = np.zeros((3, s.m2.nv)); ok = False
+        for k in range(it):
+            s.d2.qpos[s.aq] = q; mujoco.mj_kinematics(s.m2, s.d2); mujoco.mj_comPos(s.m2, s.d2)
+            if k == 0 or k == 12:
+                if not hasattr(s, "_M"): s._M = np.zeros((s.m2.nv, s.m2.nv))
+                mujoco.mj_crb(s.m2, s.d2); mujoco.mj_fullM(s.m2, s._M, s.d2.qM); Mi = np.linalg.inv(s._M[np.ix_(s.av, s.av)])
+            c, C = s.fk(); e = np.concatenate([p - c, log(R @ C.T)]); ok = np.linalg.norm(e[:3]) < tol[0] and np.linalg.norm(e[3:]) < tol[1]
+            mujoco.mj_jacSite(s.m2, s.d2, Jp, Jr, s.site); J = np.vstack([Jp[:, s.av], Jr[:, s.av]])
+            JM = Mi @ J.T; P = JM @ np.linalg.inv(J @ JM + 1e-4 * np.eye(6)); nul = (s.q0 - q) - P @ (J @ (s.q0 - q))
+            if ok and np.abs(nul).max() < .06: break
+            e[:3] *= min(1, .15 / max(np.linalg.norm(e[:3]), 1e-9)); e[3:] *= min(1, .5 / max(np.linalg.norm(e[3:]), 1e-9))
+            if k > 25 and not ok and k % 10 == 0 and np.linalg.norm(e[:3]) > .1: return None
+            q = np.clip(q + np.clip(P @ e + nul * .3, -.4, .4), s.lo, s.hi)
+        return (q if ok else None)
+    def hits(s, q=None, ignore=None, pen=0.0):
+        """robot (and carried thing) contacts in the scratch copy: list of (geom_robot, geom_world, dist)"""
+        if q is not None: s.set_q(q)
+        mujoco.mj_collision(s.m2, s.d2); n = s.d2.ncon
+        if not n: return []
+        g = s.d2.contact.geom[:n]; dist = s.d2.contact.dist[:n]; out = []
+        for (a, b), x in zip(g, dist):
+            if s.m2.geom_contype[a] != 1: a, b = b, a
+            if x < .006 - pen and not (ignore is not None and ignore(a, b)): out.append((a, b, x))
+        return out
+    def free(s, q=None, ignore=None, pen=0.0): return not s.hits(q, ignore, pen)
+    def why(s, q=None, ignore=None):
+        return sorted({(s.m.body(s.m.geom_bodyid[a]).name, s.m.geom(b).name or s.m.body(s.m.geom_bodyid[b]).name) for a, b, _ in s.hits(q, ignore)})
+    # ---- carrying
+    def attach(s, body):
+        j = s.m.body_jntadr[body]; p, R = s.eef(); P, Q = s.d.xpos[body], s.d.xmat[body].reshape(3, 3)
+        s.held = dict(body=body, adr=s.m.jnt_qposadr[j], p=R.T @ (P - p), R=R.T @ Q)
+        g = s.geoms(body); s.m2.geom_contype[g] = 1; s.m2.geom_conaffinity[g] = 2; s.m2.geom_margin[g] = .004
+        # hand against its own load would always touch: both are "robot" now, so they never collide
+    def detach(s):
+        if s.held:
+            g = s.geoms(s.held["body"]); s.m2.geom_contype[g] = 2; s.m2.geom_conaffinity[g] = 0; s.m2.geom_margin[g] = 0; s.held = None
+    def geoms(s, body): return np.where((s.root[s.m.geom_bodyid] == s.root[body]) & s.on)[0]
+    def _carry(s):
+        p, R = s.fk(); h = s.held; a = h["adr"]; s.d2.qpos[a:a + 3] = p + R @ h["p"]
+        x = Rot.from_matrix(R @ h["R"]).as_quat(); s.d2.qpos[a + 3:a + 7] = x[[3, 0, 1, 2]]; mujoco.mj_kinematics(s.m2, s.d2)
+    # ---- planning
+    def rrt(s, qa, qb, ignore=None, budget=3.0, step=.12):
+        t0 = time.time(); chk = lambda q: s.free(q, ignore, pen=.004)
+        def line(a, b):
+            n = int(np.ceil(np.abs(b - a).max() / step)); last = a
+            for i in range(1, n + 1):
+                c = a + (b - a) * i / n
+                if not chk(c): return last, False
+                last = c
+            return b, True
+        if line(qa, qb)[1]: return [qa, qb]
+        T = [[(qa, -1)], [(qb, -1)]]; k = 0
+        while time.time() - t0 < budget:
+            A, B = T[k], T[1 - k]
+            r = s.rng.uniform(np.maximum(s.lo, s.q0 - 1.8), np.minimum(s.hi, s.q0 + 1.8)) if s.rng.random() > .15 else B[0][0]
+            Q = np.array([x[0] for x in A]); i = int(np.argmin(((Q - r) ** 2).sum(1))); n = Q[i] + (r - Q[i]) * min(1, .6 / np.linalg.norm(r - Q[i]))
+            e, _ = line(Q[i], n)
+            if np.linalg.norm(e - Q[i]) > .05:
+                A.append((e, i)); Q2 = np.array([x[0] for x in B]); j = int(np.argmin(((Q2 - e) ** 2).sum(1))); f, ok = line(Q2[j], e)
+                if ok:
+                    def back(tr, i):
+                        o = []
+                        while i >= 0: o.append(tr[i][0]); i = tr[i][1]
+                        return o
+                    pa, pb = back(A, len(A) - 1)[::-1], back(B, j); path = pa + pb
+                    if k == 1: path = path[::-1]
+                    for _ in range(60):          # shortcut
+                        if len(path) < 3: break
+                        a, b = sorted(s.rng.choice(len(path), 2, replace=False))
+                        if b - a > 1 and line(path[a], path[b])[1]: path = path[:a + 1] + path[b:]
+                    return path
+                if np.linalg.norm(f - Q2[j]) > .05: B.append((f, j))
+            k = 1 - k
+        return None
+    def follow(s, path, v=.045, tol=.015, settle=15):
+        """drive the hand along the planned joint path"""
+        pts = []
+        s.sync()
+        for a, b in zip(path[:-1], path[1:]):
+            n = max(1, int(np.ceil(np.abs(b - a).max() / .1)))
+            for i in range(1, n + 1): s.set_q(a + (b - a) * i / n); pts.append(s.fk())
+        for P, R in pts[:-1]: s.go(P, R, v=v, settle=0)
+        e = s.go(*pts[-1], v=v, tol=tol, settle=settle)
+        for _ in range(14):              # let the elbow arrive too
+            if np.abs(s.q() - path[-1]).max() < .15: break
+            s.step(pts[-1])
+        return s.err(*pts[-1])[0]
+    def reach(s, p, R, ignore=None, v=.045, budget=3.0, q=None, tol=.015):
+        """collision-free move of the hand to a pose, base still"""
+        s.sync(); qa = s.q(); qb = s.ik(p, R) if q is None else q
+        if qb is None: raise Miss("no arm pose")
+        s.sync()
+        if not s.free(qb, ignore, pen=.004): raise Miss(f"goal blocked {s.why(qb, ignore)[:3]}")
+        start = {(a, b) for a, b, _ in s.hits(qa)}; ig = lambda a, b: (a, b) in start or (ignore is not None and ignore(a, b))
+        path = s.rrt(qa, qb, ig, budget)
+        if path is None: raise Miss("no path")
+        e = s.follow(path, v=v, tol=tol)
+        if e > .05: raise Miss(f"arm stopped {e:.2f} m short, touching {s.touching()}, elbow off {np.abs(s.q() - qb).max():.2f}")
+        return e
+    # ---- driving
+    def nav_free(s, b, pen=.003):
+        s.put_base(b)
+        if s.held: s._carry()
+        return s.free(pen=pen)
+    def drive_path(s, goal, res=.08, nyaw=16, budget=6.0):
+        cur = s.base(); t0 = time.time(); s.sync(); Y = 2 * np.pi / nyaw
+        if not s.nav_free(goal): return None
+        def straight(a, b):
+            n = int(np.ceil(max(np.linalg.norm(b[:2] - a[:2]) / .04, abs(wrap(b[2] - a[2])) / .08, 1)))
+            return all(s.nav_free([*(a[:2] + (b[:2] - a[:2]) * i / n), a[2] + wrap(b[2] - a[2]) * i / n], .004) for i in range(1, n + 1))
+        if straight(cur, goal): return [goal]
+        pose = lambda k: np.array([goal[0] + k[0] * res, goal[1] + k[1] * res, goal[2] + k[2] * Y])
+        start = (*np.round((cur[:2] - goal[:2]) / res).astype(int), int(round(wrap(cur[2] - goal[2]) / Y)) % nyaw)
+        H = lambda k: np.hypot(k[0], k[1]) * res * 2 + min(k[2], nyaw - k[2]) * Y
+        seen = {start: 0.0}; par = {start: None}; Q = [(H(start), start)]; ok = {start: True}
+        mv = [(i, j, 0) for i in (-1, 0, 1) for j in (-1, 0, 1) if i or j] + [(0, 0, 1), (0, 0, -1)]
+        while Q and time.time() - t0 < budget:
+            _, k = heapq.heappop(Q)
+            if k[:2] == (0, 0) and k[2] == 0:
+                P = []
+                while k is not None: P.append(pose(k)); k = par[k]
+                P = P[::-1]; out = []; i = 0; pts = [cur] + P
+                while i < len(pts) - 1:
+                    j = len(pts) - 1
+                    while j > i + 1 and not straight(pts[i], pts[j]): j = i + max(1, (j - i) // 2) if j - i > 2 else i + 1
+                    out.append(pts[j]); i = j
+                return out
+            for dx, dy, dk in mv:
+                n = (k[0] + dx, k[1] + dy, (k[2] + dk) % nyaw); c = seen[k] + np.hypot(dx, dy) * res * 2 + abs(dk) * Y
+                if c < seen.get(n, 1e9) - 1e-9:
+                    if n not in ok: ok[n] = s.nav_free(pose(n))
+                    if ok[n]: seen[n] = c; par[n] = k; heapq.heappush(Q, (c + 1.3 * H(n), n))
+        return None
+    def goto(s, b):
+        """carry pose, drive, lift; nothing to do if already there"""
+        c = s.base4()
+        if np.linalg.norm(b[:2] - c[:2]) < .02 and abs(wrap(b[2] - c[2])) < .03 and (len(b) < 4 or abs(b[3] - c[3]) < .015): return False
+        s.tuck()
+        if np.linalg.norm(b[:2] - c[:2]) > .02 or abs(wrap(b[2] - c[2])) > .03: s.drive(b[:3], lift=b[3] if len(b) > 3 else None)
+        if len(b) > 3: s.torso(b[3])
+        return True
+    def drive(s, goal, tol=(.02, .03), path=None, lift=None):
+        """base to world (x, y, yaw), hand kept still relative to the base"""
+        goal = np.asarray(goal, float); path = path or s.drive_path(goal)
+        if path is None: raise Miss("no way to drive there")
+        L = s.eef_local() if s.ctl.goal_pos is None else (np.array(s.ctl.goal_pos), np.array(s.ctl.goal_ori)); best = 9; still = 0
+        for i, g in enumerate(path):
+            last = i == len(path) - 1
+            for _ in range(400):
+                b = s.base(); e = g[:2] - b[:2]; ey = wrap(g[2] - b[2]); c, k = np.cos(b[2]), np.sin(b[2]); n = np.linalg.norm(e)
+                if n < (tol[0] if last else .05) and abs(ey) < (tol[1] if last else .1): break
+                v = np.array([c * e[0] + k * e[1], -k * e[0] + c * e[1]]) * 4; v = np.where(np.abs(v) > .03, v + .25 * np.sign(v), v); v = v / max(1, np.abs(v).max())   # the wheels stick below 0.25
+                w = np.clip(ey * 4 + .06 * np.sign(ey), -1, 1)
+                s.step(None, (*v, w), torso=0 if lift is None else np.clip((lift - s.lift_h()) * 20, -1, 1))
+                nb = s.base(); still = still + 1 if np.linalg.norm(nb[:2] - b[:2]) < .002 and abs(wrap(nb[2] - b[2])) < .003 else 0
+                if still > 12: s.note(stuck="base", at=nb.round(3).tolist(), goal=g.round(3).tolist(), touch=s.touching()); raise Miss("base stuck")
+        for _ in range(2): s.step(None)
+    def torso(s, h):
+        for _ in range(140):
+            e = h - s.d.qpos[s.bq[3]]
+            if abs(e) < .01: break
+            s.step(None, torso=np.clip(e * 20, -1, 1))
