@@ -21,7 +21,7 @@ static inline void affine(const float *restrict W, const float *restrict x, int 
 static inline void hswish(float *restrict y, int n) {
     for (int i = 0; i < n; i++) { float t = y[i] * (1 / 6.0f) + 0.5f; t = t < 0 ? 0 : t > 1 ? 1 : t; y[i] *= t; }
 }
-char hh_err[200]; int hh_words; __thread const float *hh_was;
+char hh_skill[32]; char hh_err[200]; int hh_words; __thread const float *hh_was;
 #define BUF(name, n) float name[n] __attribute__((aligned(64)))
 
 static void net_tail(const Net *n, const float *D, float *h1, float *h2, float *out) { /* h1: first layer before activation; out holds the skip */
@@ -89,11 +89,13 @@ static int source(const World *w, const char *s) {
 static int number(const char *s, float *v) { char *e; *v = strtof(s, &e); return e != s && !*e && isfinite(*v); }
 int reflex_rules(Reflex *r, const char *path, const World *w) {
     FILE *f = fopen(path, "r"); if (!f) return 0;
-    char line[400]; int ln = 0;
+    char line[400]; int ln = 0; hh_skill[0] = 0; static __thread char al[40][24];
     while (fgets(line, sizeof line, f)) {
         ln++; char *h = strchr(line, '#'); if (h) *h = 0;
         char *t[40], *sv; int n = 0; for (char *k = strtok_r(line, " \t\r\n", &sv); k && n < 40; k = strtok_r(NULL, " \t\r\n", &sv)) t[n++] = k;
         if (!n) continue;
+        if (n == 2 && !strcmp(t[0], "skill")) { snprintf(hh_skill, sizeof hh_skill, "%.20s", t[1]); continue; }
+        if (hh_words) for (int i = 0; i < n; i++) { char *z = strstr(t[i], "price."); if (!z || z - t[i] > 4) continue; const char *q = z + 6; int k = !strcmp(q, "battery") ? 3 : !strcmp(q, "hole") ? 2 : !strcmp(q, "near") ? 1 : -1; if (k > 0) { snprintf(al[i], 24, "%.*ssay.%d", (int)(z - t[i]), t[i], k); t[i] = al[i]; } }     /* prices are the free slots under their one fixed meaning */
         if (n == 2 && !strcmp(t[0], "onto")) { snprintf(r->ontoname, sizeof r->ontoname, "%s", t[1]); continue; }
         Rule q = { find(w->aname, w->na, t[0]), 0, -1, 0, 0, 0, 1, -1, -1, -1, 0, 0, 0, 0 }; const char *bad = NULL; int i = 3;
         if (r->nrule == HH_RULES) bad = "too many rules"; else if (n < 3 || strcmp(t[1], "+=")) bad = "expected OUT += ..."; else if (q.out < 0) bad = t[0]; else if (!number(t[2], &q.c)) bad = t[2];
