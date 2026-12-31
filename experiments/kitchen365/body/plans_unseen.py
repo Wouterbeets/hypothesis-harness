@@ -5,7 +5,7 @@ from mind import task
 from robocasa.models.fixtures import *
 # ---- small helpers, in the plans' own words
 def dist(b, x, y): return float(np.linalg.norm(b.bodypos(b.obj(x))[:2] - b.bodypos(b.obj(y))[:2]))
-def geoms(b, fx): n = set(fx.contact_geoms); return {g for g in range(b.m.ngeom) if b.m.geom(g).name in n}
+def geoms(b, fx): n = set(fx.contact_geoms); return {g for g in range(b.m.ngeom) if b.m.geom(g).name in n or b.m.geom(g).name.startswith(fx.naming_prefix)}
 def mine(b):
     """what to look through: the thing in the hand (or about to be) and what lies in it"""
     x = b.held["body"] if b.held else getattr(b, "skip", None); h = set() if x is None else {b.root[y] for y in [x, *(b.held["load"] if b.held else b.load(x))]}
