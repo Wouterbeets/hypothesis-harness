@@ -113,7 +113,7 @@ class Hands(Body):
     # ---- where to stand
     def stands(s, pt, dist=(.55, .68, .8, .92), n=24, yaws=(0, .35, -.35), maxn=14, facing=None, q=None):
         cur = s.base(); out = []; keep = s.d2.qpos.copy(); s.sync(); h = float(np.clip(pt[2] - 1.12, 0, .33)) if len(pt) > 2 else 0.0; h = h if h > .05 else 0.0
-        s.d2.qpos[s.aq] = s.q0 if q is None else q
+        s.d2.qpos[s.aq] = s.tuck_pose()[2] if q is None else q
         for r in dist:
             for a in np.arange(n) * 2 * np.pi / n:
                 if facing is not None and abs(wrap(a - facing)) > 1.0: continue
@@ -126,11 +126,23 @@ class Hands(Body):
             if s.nav_free(b): good.append(np.array([*b, h]))
             if len(good) >= maxn: break
         s.d2.qpos[:] = keep; return good
+    def tuck_pose(s):
+        """the carrying pose of the hand (world) and of the arm; something in the hand keeps its tilt, so nothing is spilled"""
+        o, O = s.origin(); p, R = o + O @ s.home[0], O @ s.home[1]
+        if not s.held or s.held.get("maybe"): return p, R, s.q0.copy()
+        if s.__dict__.get("_tuck", (None,))[0] == s.t: k = s._tuck[1]; return o + O @ k[0], O @ k[1], k[2].copy()
+        e, E = s.eef(); s.sync(); keep = s.d2.qpos.copy(); best = None
+        for dx, dz in ((0, 0), (0, .1), (.08, 0), (.08, .15), (-.05, .05), (.15, .1)):
+            for a in (0, .5, -.5, 1, -1, 1.5, -1.5, 2.2, -2.2, 3):
+                x = p + O @ [dx, 0, dz]; Q = rz(a) @ E; q = s.ik(x, Q)
+                if q is not None and s.free(q, None, pen=.002): best = (O.T @ (x - o), O.T @ Q, q); break
+            if best: break
+        s.d2.qpos[:] = keep; mujoco.mj_kinematics(s.m2, s.d2); best = best or (O.T @ (e - o), O.T @ E, s.q()); s._tuck = (s.t, best); return o + O @ best[0], O @ best[1], best[2].copy()
     def tuck(s):
         """hand back to its carrying pose"""
-        o, O = s.origin(); p, R = o + O @ s.home[0], O @ s.home[1]
+        p, R, q = s.tuck_pose()
         if s.err(p, R)[0] < .03: return
-        try: s.reach(p, R, q=s.q0.copy(), v=.05, budget=2, tol=.03)
+        try: s.reach(p, R, q=q, v=.05, budget=2, tol=.03)
         except Miss: s.go(s.eef()[0] + [0, 0, .06], v=.04, settle=2); s.go(p, R, v=.04, settle=4)
     # ---- pick
     def pick(s, name, tries=4, prefer=(0, 0, -1), maxw=.074, here=True, lift=.10, filt=None, budget=14, body=None, then=None):
@@ -158,14 +170,14 @@ class Hands(Body):
                 m += 1
                 if m > (500 if not then else 1500): break
                 if not s.hand_free(p, R, mine, tag=s.no) or not s.hand_free(p - R[:, 2] * .09, R, tag=s.no) or not s.hand_free(p - R[:, 2] * .045, R, mine, tag=s.no): continue
-                if then and not s.hand_there(body, p, R, **then[1]): continue
+                if then and not s.hand_there(body, p, R, **then[1]): s.no['hand would not fit there'] = s.no.get('hand would not fit there', 0) + 1; continue
                 n += 1; ok = s.grasp_ok(body, p, R)
                 if ok and not s.drivable(b): s.no['no way there'] = s.no.get('no way there', 0) + 1; break
                 if ok: s.sync(); s.put_base(b)
                 if ok:
                     best = (b, p, R, ok, w, sc)
                     if not then: break
-                    plan_b = plan_b or best; nthen += 1; s.attach(body, (p, R)); there = there or s.stands(np.mean([x[:3] for x in then[0]], 0), facing=then[1].get("facing"), q=s.q0)
+                    plan_b = plan_b or best; nthen += 1; s.attach(body, (p, R)); s.held['maybe'] = True; there = there or s.stands(np.mean([x[:3] for x in then[0]], 0), facing=then[1].get("facing"))
                     fit = s._fit(then[0], [b] + there[:6], n=6, budget=3, **then[1]); s.detach(); s.sync(); s.put_base(b)
                     if fit[0]: break
                     best = None
@@ -178,6 +190,10 @@ class Hands(Body):
         b, p, R, (q, qp), w, sc = best; z = R[:, 2]; s.note(pick=name, w=round(w, 3), down=round(-z[2], 2), move=round(float(np.linalg.norm(b[:2] - cur[:2])), 2), plan_s=round(time.time() - t0, 1))
         if s.goto(b):
             s.sync(); ok = s.grasp_ok(body, p, R)
+            for k in range(40):          # the base never stops exactly where planned: look for a grasp close to the planned one
+                if ok: break
+                D = exp(s.rng.normal(0, .06 + .005 * k, 3)); ok = s.grasp_ok(body, p, D @ R)
+                if ok: R = D @ R; z = R[:, 2]
             if ok: q, qp = ok
         bad.append((p, z)); s.grip = -1.0
         s.reach(p - z * .09, R, q=qp); sh = s.d.xpos[body] - p0
@@ -244,7 +260,7 @@ class Hands(Body):
         t0 = time.time(); h = s.held
         if not h: raise Miss("hand is empty")
         body = h["body"]; P, _ = s.cloud(body); R0 = s.upright(body) if R0 is None else R0; cur = s.base4(); spots = [np.asarray(x, float) for x in spots]
-        c = np.mean([x[:3] for x in spots], 0); st = ([cur] if here else []) + s.stands(c, facing=facing, q=s.q0, dist=dist)
+        c = np.mean([x[:3] for x in spots], 0); st = ([cur] if here else []) + s.stands(c, facing=facing, dist=dist)
         p, R = s.eef(); X, Q = s.pose(body); h["p"], h["R"] = R.T @ (X - p), R.T @ Q             # refresh how the thing sits in the hand
         best, why, ntest = s._fit(spots, st, 24 if not drop else 50, budget, R0, yaws, gap, over, ignore, drop)
         if not best: best, why, n = s._fit(spots, [np.array([*x[:3], h_]) for h_ in (.18, .32) for x in st[:7]], 24, budget, R0, yaws, gap, over, ignore, drop); ntest += n
