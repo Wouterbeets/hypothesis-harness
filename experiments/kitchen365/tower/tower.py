@@ -63,7 +63,7 @@ class Level:
         def want(terms, secs=None):
             """hand a fitness function to the level below. True if all of it was earned. secs: take the wheel back after that long"""
             if s.below is None: raise Miss("there is no level below me: use(command, ...)")
-            v = s.below.pursue(terms, secs); s.hear("below.earned", want=terms, got={k: round(x, 2) for k, x in v.items()}); return all(x > .97 if terms[k] > 0 else x < .03 for k, x in v.items())
+            v = s.below.pursue(terms, secs); s.handed = s.below.gave or s.handed; s.hear("below.earned", want=terms, got={k: round(x, 2) for k, x in v.items()}); return all(x > .97 if terms[k] > 0 else x < .03 for k, x in v.items())
         def must(terms, secs=None):
             if not want(terms, secs): raise Miss(f"the level below did not earn {terms}")
         def fact(fn, *a): return T.F.get(fn, a)
@@ -95,7 +95,7 @@ class Level:
                 if (n, "offers") not in s.lost: s.lost[n, "offers"] = 1; s.hear("command.broke", command=n, why=f"offers: {type(e).__name__}: {e}")
             if best:
                 g, a, then = best; prom = {k: (then[k], p > 0) for k, p in s.want.terms.items() if (then[k] - now[k]) * p > .01}
-                P[n] = dict(act={"command": n, "args": a}, expect={k: True for k in prom}, want=min(1.0, g), void={"refused": True}), prom
+                P[n] = dict(act={"command": n, "args": a}, expect={**{k: True for k in prom}, "paid": True}, want=min(1.0, g), void={"refused": True}), prom
         return P
     def pursue(s, terms, secs=None):
         """earn what my parent pays for; returns what every term is worth now"""
@@ -110,11 +110,12 @@ class Level:
                     if not s.wake("empty: none of my commands promises anything for what I am paid for") and s.up is None: s.up = "nothing I can do"
                     continue
                 s.stake(bet, P[bet["id"]][1], state)
+            s.gave = s.up
             if s.k > 1: s.hear("intent.closed", name=f"pay/{T.id}", outcome="earned" if s.want.done() else "not earned", reason=s.up or "")
             return s.want.values()
         finally: s.want, s.t0, s.end, s.lost, s.up = was
     def stake(s, bet, prom, state):
-        T = s.T; b = T.b; n, a = bet["act"]["command"], tuple(bet["act"]["args"]); t0 = b.t; why = ""; over = None; before = s.want.values()
+        T = s.T; b = T.b; n, a = bet["act"]["command"], tuple(bet["act"]["args"]); t0 = b.t; why = ""; over = None; s.handed = None; before = s.want.values()
         s.log.append([dict(by=T.id, via="embody", name="embody.step", payload=dict(state=state, result=None, bet={k: v for k, v in bet.items()}, wake=None, tick=t0))]); s.sync(); T.stack.append(s)
         try: s.me.run(n, *a)
         except T.Over as e: over = e                        # the kitchen closed around me: what is true now counts, what is not yet true is not held against the bet
@@ -127,21 +128,22 @@ class Level:
         if why and not over and s.k == min(2, T.n) and b.t > t0:
             try: b.recover(0)                                # an empty hand and a folded arm, whatever went wrong
             except T.Miss: pass
-        after, v = s.look(prom); kept = all(after[k] for k in prom); after["refused"] = bool((over or why and b.t - t0 < 3) and not kept)
+        after, v = s.look(prom); after["paid"] = bool(s.want.gain(before, v) >= .5 * bet["want"] or over and b.success); kept = after["paid"] and all(after[k] for k in prom)      # true, but one wish given up for another: not paid
+        after["refused"] = bool((over or why and b.t - t0 < 3 and not s.handed) and not kept)      # declined at once is no miss, unless a mind below looked at it and handed it back
         wake = None if kept or after["refused"] else "miss"; s.why = why
         s.log.append([dict(by=T.id, via="embody", name="embody.wake" if wake else "embody.step", payload=dict(state=after, result=dict(id=n, args=a, kept=kept, earned=round(s.want.gain(before, v), 2), secs=(b.t - t0) / 20, why=why[:300]), bet=None, wake=wake, tick=b.t))]); s.sync()
         T.trace.append(dict(t=b.t, level=s.k, command=n, args=a, kept=kept, refused=after["refused"], by=s.me.commands[n].get("by", "birth"), secs=(b.t - t0) / 20, why=why[:160]))
         if over: raise over
         if kept: s.lost = {k: v for k, v in s.lost.items() if k[1] == "offers"}
         else: s.lost[n, a] = s.me.commands[n]["source"]
-        if wake: s.wake(f"miss: {n}{a} promised {', '.join(prom)} and did not bring it. {why}")
+        if wake: s.wake(f"miss: {n}{a} promised {', '.join(prom)} and did not bring it{'' if all(after[k] for k in prom) is False else ' at a gain: something else I am paid for was lost on the way'}. {why}" + (f" The level below handed it back: {s.handed}" if s.handed else ""))
     # ---- my mind
     def wake(s, why):
         """my mind looks after me until it goes to sleep. The kitchen stands still meanwhile. True if it changed me"""
         T = s.T; b = T.b
         if any(l.awake for l in T.levels) and not T.nest: return False          # (only where a mind cannot be started while another one waits)
         s.wakes += 1; s.sync(); b.sync(); id = f"{T.id}-{s.name}-{s.wakes}"; box = T.box / id; (box / "scratch").mkdir(parents=True); old = dict(s.me.state["commands"]), s.fitness if s.k == T.n else None; s.known = {(k, n): p["source"] for k in ("command", "view") for n, p in s.me.state[k + "s"].items()}; s.hear("mind.woke", why=why)
-        me = box / "scratch" / "me"; me.write_text(f"#!/bin/sh\nexec python3 {H}/me.py {box} \"$@\"\n"); me.chmod(0o755); (box / "prompt.md").write_text(T.prompt(s, why, box)); t = time.time(); s.awake = True; proc = None; note = "(the mind ended without a word)"
+        me = box / "scratch" / "me"; me.write_text(f"#!/bin/sh\nexec python3 {H}/me.py {box} \"$@\"\n"); me.chmod(0o755); (box / "prompt.md").write_text(T.prompt(s, why, box)); t = time.time(); s.awake = True; proc = None; closed = None; note = "(the mind ended without a word)"
         if T.mind: proc = subprocess.Popen(T.mind, shell=True, cwd=box / "scratch", stdin=open(box / "prompt.md"), stdout=open(box / "said.txt", "w"), stderr=subprocess.STDOUT)
         else: (T.box / f"{id}.wake").write_text(str(box))
         try:
@@ -149,18 +151,22 @@ class Level:
                 q = sorted(box.glob("ask-*.json"))
                 for f in q:
                     r = json.loads(f.read_text()); f.unlink()
+                    if closed and r["cmd"] in ("do", "offers", "look", "fact"): r = dict(r, cmd="log", args=[3])
                     if r["cmd"] == "sleep": note = " ".join(r["args"]); s.up = r["up"] and (note or "handed back up") or None; out = "Good night. Everything in scratch is gone now."
                     else:
                         try: out = s.ask(r["cmd"], r["args"], r["text"])
-                        except T.Over: raise
+                        except T.Over as e:              # the kitchen closed under my hands; I still decide myself when to sleep
+                            closed = e; s.hear("mind.did", command=" ".join(r["args"]), outcome="the kitchen closed while I did this: " + ("the job was finished" if b.success else "not finished")); out = ("The kitchen closed while I did this: " + ("the job is finished." if b.success else "the job was not finished.") + " I can no longer act here, but I am awake and can still work on myself.")
                         except Exception as e: out = f"{type(e).__name__}: {e}"
                     p = box / f.name.replace("ask", "reply"); p.with_suffix(".tmp").write_text(out if isinstance(out, str) else json.dumps(out, indent=1, default=str)); p.with_suffix(".tmp").rename(p)
+                    if r["cmd"] == "sleep" and closed: raise closed
                     if r["cmd"] == "sleep": return (s.me.state["commands"], s.fitness if s.k == T.n else None) != old
+                if closed and proc and proc.poll() is not None: raise closed
                 if proc and proc.poll() is not None: return (s.me.state["commands"], s.fitness if s.k == T.n else None) != old
                 time.sleep(.15)
         finally:
             s.awake = False; s.hear("mind.slept", note=note, secs=round(time.time() - t)); T.letters.append(dict(level=s.k, t=b.t, why=why, note=note, secs=round(time.time() - t))); T.dreams.append((box / "prompt.md").read_text()); shutil.rmtree(box, ignore_errors=True)
-    awake = False; fitness = None; why = ""
+    awake = False; fitness = None; why = ""; gave = None; handed = None
     def ask(s, cmd, a, text):
         """what `./me ...` can do while my mind is awake"""
         T = s.T; me = s.me; s.sync()

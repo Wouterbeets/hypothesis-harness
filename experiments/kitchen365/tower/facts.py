@@ -24,6 +24,7 @@ class Facts:
                     if s.under_water(k): s.ev[f"soaked({k})"] = s.ev.get(f"soaked({k})", 0) + dt
             if isinstance(f, Microwave) and f.get_state()["turned_on"]: s.ev[f"secs_running({n})"] = s.ev.get(f"secs_running({n})", 0) + dt
     def get(s, fn, a):
+        if fn == "at_aim": return float(s.at_aim())          # the aim can change within one tick
         if s.b.t != s.t: s.t, s.c = s.b.t, {}
         k = canon(fn, a)
         if k not in s.c: s.c[k] = float(getattr(s, fn)(*a))
