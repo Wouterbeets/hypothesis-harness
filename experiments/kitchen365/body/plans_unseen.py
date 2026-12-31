@@ -124,7 +124,7 @@ def _(b, e):
             x = b.d.site(q.get("name")).xpos
             for i, k in ((0, 0), (.04, 0), (-.04, 0), (0, .04), (0, -.04)): z = b.ray_down(x[0] + i, x[1] + k, x[2] + .25, mine(b))[0]; o += [(x[0] + i, x[1] + k, z)] if z else []
         return o
-    o = b.obj(pan); rad = np.ptp(b.points(o)[0][:, :2], 0).min() / 2; first(b, *[(lambda r=r: b.pick(pan, tries=3, filt=lambda p, R: np.linalg.norm(p - v()) > .10 and np.linalg.norm((p - b.d.xpos[o])[:2]) > r)) for r in (rad * 1.08, rad * .8)]); pour(b, pan, food, "plate"); move(b, pan, burners, drop=True)
+    o = b.obj(pan); rad = np.ptp(b.points(o)[0][:, :2], 0).min() / 2; first(b, *[(lambda r=r: b.pick(pan, tries=3, filt=lambda p, R: np.linalg.norm(p - v()) > .10 and np.linalg.norm((p - b.d.xpos[o])[:2]) > r)) for r in (rad * 1.08, rad * .8)]); pour(b, pan, food, "plate"); move(b, pan, burners, drop=True); b.tuck(); b.note(burner=e._check_obj_location_on_stove(pan), touched=e._robot_touched_food, on=in_(b, food, 'plate'), far=round(float(np.linalg.norm(b.eef()[0] - b.bodypos(b.obj(pan)))), 2))
 def pour(b, pan, food, onto):
     """bring the held pan over a plate and tip it about its lip, the lip staying above the middle of the plate"""
     P = b.d.xpos[b.obj(onto)].copy(); p, R = b.eef(); body = b.obj(pan); c = b.d.xpos[body].copy(); arm = c - p; best = None; top = b.top(b.obj(onto)); X = b.points(body)[0]; rad = np.ptp(X[:, :2], 0).min() / 2; Z = np.array([0, 0, 1.0])

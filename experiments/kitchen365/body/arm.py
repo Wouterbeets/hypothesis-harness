@@ -30,7 +30,7 @@ class Body:
         s.lo, s.hi = m.jnt_range[[J(f"robot0_joint{i}").id for i in range(1, 8)]].T; s.lo = s.lo + .05; s.hi = s.hi - .05
         s.q0 = np.array(env.robots[0].init_qpos)
         s.ctl = env.robots[0].composite_controller.part_controllers["right"]
-        s.grip = -1.0; s.held = None; s.look = None
+        s.grip = -1.0; s.held = None; s.tip = .35; s.look = None
         # scratch model: only robot-vs-world contacts, with a margin
         import copy
         s.m2 = m2 = copy.copy(m); s.d2 = mujoco.MjData(m2)
@@ -238,10 +238,10 @@ class Body:
             if np.abs(s.q() - path[-1]).max() < .15: break
             s.step(pts[-1])
         return s.err(*pts[-1])[0]
-    def level(s, most=.35):
+    def level(s):
         """in the scratch copy: something with a load must stay about level"""
         if not s.held or not s.held["load"]: return True
-        b = s.held["body"]; return float(s.d2.xmat[b].reshape(3, 3)[:, 2] @ s.d.xmat[b].reshape(3, 3)[:, 2]) > np.cos(most)
+        b = s.held["body"]; return float(s.d2.xmat[b].reshape(3, 3)[:, 2] @ s.d.xmat[b].reshape(3, 3)[:, 2]) > np.cos(s.tip)
     def shadow(s, q, pts, ig):
         """would the real arm, whose elbow goes where the controller lets it, follow these hand poses freely? returns the last arm pose or None"""
         p, R = pts[0]
@@ -280,7 +280,9 @@ class Body:
         s.sync()
         if not s.free(qb, ignore, pen=.004): raise Miss(f"goal blocked {s.why(qb, ignore)[:3]}")
         start = {(a, b) for a, b, _ in s.hits(qa)}; ig = lambda a, b: (a, b) in start or (ignore is not None and ignore(a, b))
-        pts = s.ways(qa, p, R, ig, budget, qb)
+        for s.tip in (.35, .65):
+            pts = s.ways(qa, p, R, ig, budget, qb)
+            if pts or not (s.held and s.held["load"]): break
         if pts is None: raise Miss("no path")
         for P, Q in pts[:-1]: s.go(P, Q, v=v, settle=0)
         e = s.go(*pts[-1], v=v, tol=tol, settle=15)
