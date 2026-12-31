@@ -68,13 +68,12 @@ class Body:
         r.close(); imageio.imwrite(f"{os.environ['SNAP']}/{type(s.env).__name__}-{s.t}-{tag}.png", np.concatenate(o, 1))
     def note(s, **k): s.events.append(dict(t=s.t, **k))
     def touching(s):
-        """what the real robot is touching now"""
-        n = s.d.ncon; o = set()
+        """what the real robot, or the thing in its hand, is touching now: base and held thing first"""
+        n = s.d.ncon; o = set(); h = s.root[s.held["body"]] if s.held else -1; r = s.root[s.m.geom_bodyid]; nm = lambda g: s.m.body(s.m.geom_bodyid[g]).name
         for a, b in s.d.contact.geom[:n]:
-            if s.robot[a] != s.robot[b]:
-                if s.robot[b]: a, b = b, a
-                o.add((s.m.body(s.m.geom_bodyid[a]).name, s.m.geom(b).name or s.m.body(s.m.geom_bodyid[b]).name))
-        return sorted(o)[:4]
+            for a, b in ((a, b), (b, a)):
+                if s.robot[a] and not s.robot[b] or r[a] == h and r[b] != h and not s.robot[b]: o.add((0 if r[a] == h else 1 if s.basegeom[a] else 2 if not s.hand[a] else 3, nm(a), s.m.geom(b).name or nm(b)))
+        return [x[1:] for x in sorted(o)][:4]
     # ---- acting
     def step(s, target=None, base=(0, 0, 0), torso=0.0, vmax=.05, wmax=.5):
         if s.t >= s.horizon: raise Over()
@@ -388,10 +387,12 @@ class Body:
         for i, g in enumerate(path):
             last = i == len(path) - 1
             for _ in range(400):
-                b = s.base(); e = g[:2] - b[:2]; ey = wrap(g[2] - b[2]); c, k = np.cos(b[2]), np.sin(b[2]); n = np.linalg.norm(e)
+                b = s.base(); e = g[:2] - b[:2]; ey = wrap(g[2] - b[2]); n = np.linalg.norm(e)
                 if n < (tol[0] if last else .05) and abs(ey) < (tol[1] if last else .1): break
-                v = np.array([c * e[0] + k * e[1], -k * e[0] + c * e[1]]) * 4; v = np.where(np.abs(v) > .03, v + .25 * np.sign(v), v); v = v / max(1, np.abs(v).max() / (1 if not s.held else .35 if s.held["load"] else .6))   # the wheels stick below 0.25
-                v_ = v = v_ + np.clip(v - v_, -.15, .15) if s.held else v          # no jerks with a load
+                # the wheels stick along two axes fixed where the robot was put, whatever way it faces now: push past that on each axis by itself
+                yj = b[2] - s.d.qpos[s.bq[2]]; cj, kj = np.cos(yj), np.sin(yj); v = np.array([cj * e[0] + kj * e[1], -kj * e[0] + cj * e[1]]) * 4; cap = .75 if not s.held else .14 if s.held["load"] else .35; v = v * min(1, cap / max(np.linalg.norm(v), 1e-9))
+                v_ = v = v_ + np.clip(v - v_, -.10, .10) if s.held else v          # no jerks with a load
+                v = v + .25 * np.sign(v) * (np.abs(v) > .02); f = b[2] - yj; c, k = np.cos(f), np.sin(f); v = np.array([c * v[0] + k * v[1], -k * v[0] + c * v[1]]); v = v / max(1, np.abs(v).max())
                 w = np.clip(ey * 4 + .06 * np.sign(ey), -1, 1)
                 if s.held: w = w_ = w_ + np.clip(np.clip(w, -.5, .5) - w_, -.08, .08)      # a load swings out at arm's length: turn gently too
                 s.step(None, (*v, w), torso=0 if lift is None else np.clip((lift - s.lift_h()) * 20, -1, 1))

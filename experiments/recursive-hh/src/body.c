@@ -187,4 +187,5 @@ static Body *g1_open(void) {
     s->b.sub = 1; s->b.tick = M->opt.timestep; s->b.mass = M->body_subtreemass[1]; s->b.reset = g1_reset; s->b.push = g1_push; s->b.trace = g1_trace; s->b.goal = g1_goal;
     return &s->b;
 }
-Body *body_open(const char *n) { return !strcmp(n, "lip") ? lip_open() : !strcmp(n, "g1") ? g1_open() : NULL; }
+Body *kitchen_open(void);               /* src/kitchen.c */
+Body *body_open(const char *n) { return !strcmp(n, "kitchen") ? kitchen_open() : !strcmp(n, "lip") ? lip_open() : !strcmp(n, "g1") ? g1_open() : NULL; }

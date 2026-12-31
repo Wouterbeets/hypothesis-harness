@@ -1,0 +1,17 @@
+# Go to a spot 6 cm before the part, line up, then push along the way it has to go. The base follows when the spot is far.
+#OUT += c * IN + c0 [if GATE > t]
+hx += 0.5 * dx + 0
+hy += 0.5 * dy + 0
+hz += 0.5 * dz + 0
+hx += -0.3 * way_x + 0
+hy += -0.3 * way_y + 0
+hz += -0.3 * way_z + 0
+hx += 0.8 * way_x + 0 if near > 0.5
+hy += 0.8 * way_y + 0 if near > 0.5
+hz += 0.8 * way_z + 0 if near > 0.5
+rx += 0.4 * aim_x + 0
+ry += 0.4 * aim_y + 0
+rz += 0.4 * aim_z + 0
+bx += 0.08 * dx + 0
+by += 0.08 * dy + 0
+grip += 0 * dx + 1
