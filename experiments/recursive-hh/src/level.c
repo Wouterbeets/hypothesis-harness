@@ -147,22 +147,26 @@ static float worth(Level *l, const float *y) {
  * different action had been sent: h * a + o instead of a. Find that h and o by least squares, using my own model's
  * sensitivity to each action, and where the evidence is strong send the action that arrives as the one I meant. */
 #define ADN 32
-typedef struct { double A[2 * ADN][2 * ADN], b[2 * ADN], s2; float h[ADN], o[ADN], J[ADN][HH_MAXX]; long n; } Wire;
+typedef struct { short echo[HH_MAXX], miss[HH_MAXX]; double A[2 * ADN][2 * ADN], b[2 * ADN], s2; float h[ADN], o[ADN], J[ADN][HH_MAXX]; long n; } Wire;
 static void adapt_action(Level *l, float *a) {
     Wire *w = l->wire; if (!w) return;
-    for (int j = 0; j < l->below->na; j++) if (w->h[j] != 1 || w->o[j]) a[j] = fminf(1, fmaxf(-1, (a[j] - w->o[j]) * w->h[j] / (w->h[j] * w->h[j] + 0.05f)));
+    for (int j = 0; j < l->below->na; j++) if (w->h[j] != 1 || w->o[j]) a[j] = fminf(1, fmaxf(-1, (a[j] - w->o[j]) * w->h[j] / fmaxf(w->h[j] * w->h[j], 0.16f)));
 }
+static void adapt_arrive(const Level *l, float *a) { const Wire *w = l->wire; if (w) for (int j = 0; j < l->below->na; j++) a[j] = w->h[j] * a[j] + w->o[j]; }
 static void adapt_learn(Level *l, const Reflex *m, const Reflex *m2, const float *x, const float *a, const float *y) {
     int na = l->below->na, np = NP(l->below->nx), D = 2 * na; if (na > ADN) return;
     Wire *w = l->wire; if (!w) { w = l->wire = calloc(1, sizeof *w); for (int j = 0; j < ADN; j++) w->h[j] = 1; }
     /* what I believe arrived, and how sensitive the outcome is around it */
     static __thread float Ab[ADN + 1][HH_MAXA], Y[(ADN + 1) * HH_MAXX], Y2[(ADN + 1) * HH_MAXX], K[ADN][HH_MAXX]; const float *ap[ADN + 1]; const float d = 0.1f; float got[HH_MAXA];
+    /* a channel that merely repeats what I sent says nothing about what arrived */
+    if (w->n < 100) for (int i = 0; i < np; i++) if (!w->miss[i]) { int hit = 0; for (int j = 0; j < na && !hit; j++) if (y[i] == a[j] && a[j] != 0) hit = j + 1; if (hit && (!w->echo[i] || w->echo[i] == hit)) w->echo[i] = hit; else w->miss[i] = 1, w->echo[i] = 0; }
     for (int j = 0; j < na; j++) got[j] = w->h[j] * a[j] + w->o[j];
     for (int j = 0; j <= na; j++) { memcpy(Ab[j], got, 4 * na); if (j < na) Ab[j][j] += d; ap[j] = Ab[j]; }
     reflex_predict(m, x, na + 1, ap, Y); reflex_predict(m2, x, na + 1, ap, Y2);     /* two models, so that one's mistakes about sensitivity do not pass for certainty (instrumental variables) */
     double F = l->c.amem, u[2 * ADN], ss = 0; float r[HH_MAXX];
-    for (int i = 0; i < np; i++) { r[i] = fminf(20, fmaxf(-20, (y[i] - 0.5f * (Y[na * np + i] + Y2[na * np + i])) / l->sdx[i])); ss += r[i] * r[i]; }
+    for (int i = 0; i < np; i++) { r[i] = fminf(20, fmaxf(-20, (y[i] - 0.5f * (Y[na * np + i] + Y2[na * np + i])) / l->sdx[i])); if (w->echo[i]) r[i] = 0; ss += r[i] * r[i]; }
     for (int j = 0; j < na; j++) for (int i = 0; i < np; i++) w->J[j][i] = (Y[j * np + i] - Y[na * np + i]) / d / l->sdx[i], K[j][i] = (Y2[j * np + i] - Y2[na * np + i]) / d / l->sdx[i];
+    for (int i = 0; i < np; i++) if (w->echo[i]) for (int j = 0; j < na; j++) w->J[j][i] = K[j][i] = 0;
     w->s2 += 0.01 * (ss / np - w->s2); w->n++;
     for (int j = 0; j < na; j++) { double q = 0; for (int i = 0; i < np; i++) q += w->J[j][i] * (r[i]); for (int k = 0; k < na; k++) { double g = 0; for (int i = 0; i < np; i++) g += w->J[j][i] * K[k][i]; u[k] = g; q += g * (got[k] - a[k]); }
         w->b[j] = F * w->b[j] + q * a[j]; w->b[na + j] = F * w->b[na + j] + q * 0.3;      /* regress on (arrived - a) = (h-1) a + o */
@@ -239,12 +243,12 @@ void level_tick(Level *l) {
     if (win != l->driver) { l->switches++; l->held = 0; l->driver = win; }
     l->held++; l->drove[win]++;
     float a[HH_MAXA]; memcpy(a, A[win], 4 * na);
-    if (l->c.adapt > 0 && !b->is_v && J) adapt_action(l, a);
     if (l->explore) wander(l, a);
+    float meant[HH_MAXA]; memcpy(meant, a, 4 * na); float got[HH_MAXA]; if (l->c.adapt > 0 && !b->is_v) adapt_action(l, a); memcpy(got, a, 4 * na); if (l->c.adapt > 0 && !b->is_v) adapt_arrive(l, got);     /* bets are about what arrives */
     memcpy(l->act, a, 4 * na);
 
     /* everyone bets, on the action that runs and on one that does not */
-    const float *two[2] = { a, A[second] };
+    const float *two[2] = { got, A[second] };
     char bets[HH_MAXR]; memset(bets, !fixed, sizeof bets); if (fixed) for (int j = 0; j < J; j++) bets[jud[j]] = 1;
     for (int i = 1; i < R; i++) if (bets[i]) reflex_predict(l->r[i], x0, 2, two, B[i][0]), memmove(B[i][1], B[i][0] + np, 4 * np);
     float st = 0; memset(ens, 0, sizeof ens);
@@ -257,7 +261,8 @@ void level_tick(Level *l) {
 
     t0 = now_ns();
     see(l);
-    const float *y = l->x;
+    const float *y = l->x; float yraw[HH_MAXX]; memcpy(yraw, y, 4 * np);
+    if (l->wire) for (int i = 0; i < np; i++) if (((Wire *)l->wire)->echo[i]) l->x[i] = meant[((Wire *)l->wire)->echo[i] - 1];   /* remember what I meant, not what it took */
     if (l->tap.buf) {
         if (l->tap.mute) l->tap.n -= l->tap.left > 0 ? 8 - l->tap.left : 0, l->tap.left = 0;   /* drop a run the coach cut short */
         if (!l->tap.mute && l->tap.left == 0 && rng_f(&l->rng) < l->tap.keep / 8 / (1 - l->tap.keep * 0.875f) && l->tap.n + 8 <= l->tap.cap) l->tap.left = 8;
@@ -269,7 +274,7 @@ void level_tick(Level *l) {
     }
     if (cut && !b->dead(b)) { l->ticks++; l->sincewake++; l->surprised = 1; l->ns_think += el; return; }
     ring_put(&l->ring, x0, b->nx, l->Vin, a, na, y, nv);
-    if (l->c.adapt > 0 && !b->is_v && J) adapt_learn(l, l->r[jud[0]], l->r[jud[J > 1]], x0, a, y);
+    if (l->c.adapt > 0 && !b->is_v && J) adapt_learn(l, l->r[jud[0]], l->r[jud[J > 1]], x0, a, yraw);
     /* everyone is graded, against "nothing changes" */
     float k = l->c.fade, e0 = 0, ee = 0, adiff = 0;
     for (int i = 0; i < np; i++) {
