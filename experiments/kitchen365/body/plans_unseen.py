@@ -5,7 +5,7 @@ from mind import task
 from robocasa.models.fixtures import *
 # ---- small helpers, in the plans' own words
 def dist(b, x, y): return float(np.linalg.norm(b.bodypos(b.obj(x))[:2] - b.bodypos(b.obj(y))[:2]))
-def geoms(b, fx): n = set(fx.contact_geoms); return {g for g in range(b.m.ngeom) if b.m.geom(g).name in n or b.m.geom(g).name.startswith(fx.naming_prefix)}
+def geoms(b, fx): n = set(fx.contact_geoms) if fx else set(); return {g for g in range(b.m.ngeom) if b.m.geom(g).name in n or b.m.geom(g).name.startswith(fx.naming_prefix)}
 def mine(b):
     """what to look through: the thing in the hand (or about to be) and what lies in it"""
     x = b.held["body"] if b.held else getattr(b, "skip", None); h = set() if x is None else {b.root[y] for y in [x, *(b.held["load"] if b.held else b.load(x))]}
@@ -75,8 +75,8 @@ def fill(b, name, box, avoid=(), n=3, drop=True, upright=False, **k):
         if in_(b, name, box) and (not upright or b.d.xmat[b.obj(name)][8] > .97): return
         move(b, name, lambda: on(b, box, avoid) or b.inside(box), drop=drop, **k); b.wait(4)
     if not in_(b, name, box): raise Miss(f"{name} is not in {box}")
-def fridge(b, to, part="fridge"):
-    f = b.env.fridge
+def fridge(b, to, part="fridge", f=None):
+    f = f or b.env.fridge
     N = list(f._fridge_door_joint_names if part == "fridge" else f._freezer_door_joint_names); ok = lambda n: f.get_joint_state(b.env, [n])[n] > .88 if to > .5 else f.get_joint_state(b.env, [n])[n] < .005
     for r in range(3):                       # one door can stand in the way of the other: take whichever goes
         for n in [n for n in N if not ok(n)]:

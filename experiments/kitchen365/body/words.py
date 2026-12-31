@@ -50,7 +50,7 @@ class Scene:
         stools = [f.pos[:2] for f in b.env.fixtures.values() if type(f).__name__ == "Stool"]
         for d, n, f in s.seen():
             t = type(f).__name__; J = []
-            for j in s.joints(f): lo, hi = b.m.jnt_range[b.jid(j)]; J.append(f"{j[len(f.naming_prefix):]}={b.jval(b.jid(j)):.2f}[{lo:.2f},{hi:.2f}]")
+            for j in s.joints(f): lo, hi = b.m.jnt_range[b.jid(j)]; k = 2 if abs(hi - lo) > .1 else 4; J.append(f"{j[len(f.naming_prefix):]}={b.jval(b.jid(j)):.{k}f}[{lo:.{k}f},{hi:.{k}f}]")
             if brief and not J: continue
             reg = list(f.get_int_sites(relative=False)) if hasattr(f, "get_int_sites") and not isinstance(f, Counter) else []
             seat = isinstance(f, Counter) and any(np.linalg.norm(np.asarray(q) - f.pos[:2]) < max(f.size[:2]) / 2 + .6 for q in stools)
@@ -60,7 +60,7 @@ class Scene:
             if isinstance(f, Sink): h = f.get_handle_state(b.env); extra = f" water running: {h['water_on']}, spout: {h['spout_ori']}"
             L.append(f"  {n} {t}{' (dining counter, stools here)' if seat else ''} at ({f.pos[0]:.2f} {f.pos[1]:.2f} {f.pos[2]:.2f}), {d:.1f} m" + (f" compartments: {' '.join(reg)}" if reg else "") + (f" joints: {' '.join(J)}" if J else "") + (f" buttons: {' '.join(s.buttons(f))}" if s.buttons(f) else "") + extra)
         return "\n".join(L)
-WORDS = """{"do":"open","what":FIXTURE}  or "close": doors and drawers. For a fridge add "part":"fridge" or "freezer".
+WORDS = """{"do":"open","what":FIXTURE}  or "close": doors and drawers. For a fridge add "part":"fridge" or "freezer". Closing a blender puts its lid on.
 {"do":"put","obj":OBJECT,"in":OBJECT}: into or onto a bowl, plate, tray, pan, board, or any other object. Optional "avoid":[OBJECTS already there].
 {"do":"put","obj":OBJECT,"in":FIXTURE}: into a cabinet, fridge, microwave, drawer, sink, toaster oven rack, dishwasher rack, coffee machine (under its spout). Optional "part": a compartment name as listed (for a sink "under_water" puts it below the tap).
 {"do":"put","obj":OBJECT,"on":COUNTER}: on a counter or table. Optional "near": OBJECT or FIXTURE to stay close to.
@@ -70,16 +70,23 @@ WORDS = """{"do":"open","what":FIXTURE}  or "close": doors and drawers. For a fr
 {"do":"press","what":FIXTURE,"button":NAME}
 {"do":"turn","what":FIXTURE,"joint":NAME,"to":VALUE}: moves any listed joint to a value in its range (knob, lever, tap handle, spout, lid, mixer head, timer, rack). Knobs and handles are gripped and turned, the rest is pushed or pulled.
 {"do":"pour","obj":OBJECT,"onto":OBJECT}: tips a pan over a plate.
-{"do":"go","to":FIXTURE}: drive to stand in front of it.   {"do":"back_up"}: roll 25 cm back.   {"do":"wait","secs":N}   {"do":"let_go"}: put down whatever is held."""
+{"do":"go","to":FIXTURE}: drive to stand in front of it.   {"do":"back_up"}: roll 25 cm back.   {"do":"wait","secs":N up to 20}   {"do":"let_go"}: put down whatever is held."""
 MANUAL = """Notes on the machines: a stove knob is off at 0; |value| from 0.35 to 1.39 is low, above 1.4 high. The tap runs when handle_joint is between 0.4 and 3.1 (0.8 is good). The spout points right (as seen facing the sink) above 0.55, left below -0.55. A toaster lever goes down to the end of its range furthest from where it is. A drawer, oven rack or dishwasher rack is out at the end of its range away from 0. A microwave runs only with its door closed, after its start button is pressed. A toaster oven or timer knob runs when its time joint is well above 0. The coffee machine starts with one of its start buttons. Nothing may still be in the hand when the job is finished, and the hand should be clear of the things it placed."""
 def do(b, S, s):
     """carry out one step, or raise Miss with the reason"""
     e = b.env; w = s.get("do"); b.round = 0; b.skip = None
     if w in ("open", "close"):
         f = S.f(s["what"]); to = 1.0 if w == "open" else 0.0
-        if isinstance(f, Fridge): return fridge(b, to, s.get("part", "fridge"))
-        if w == "close" and hasattr(f, "is_closed") and not isinstance(f, Drawer): return shut(b, f)
-        return b.door(f, to)
+        if isinstance(f, Fridge): return fridge(b, to, s.get("part", "fridge"), f)
+        if isinstance(f, Blender) and w == "close":
+            if f.blender_lid is None: raise Miss("this blender has no lid")
+            lid = b.m.body(f"{f.blender_lid.name}_main").id; b.start_R[lid] = b.start_R.get(lid, b.pose(lid)[1]); g = np.asarray(f.get_lid_closed_pos(e)); low = b.points(lid)[0][:, 2].min() - b.d.xpos[lid][2]; b.pick("blender lid", body=lid); return b.place([(g[0], g[1], g[2] + low)], drop=True, away=.2)
+        L = b.joints(f); D = lambda: [(b.jval(b.jid(n)) - c) / (o - c) for n, c, o in L]
+        if w == "close" and hasattr(f, "is_closed") and not isinstance(f, Drawer): shut(b, f)
+        else: b.door(f, to)
+        b.wait(2); bad = [(n[len(f.naming_prefix):], round(v, 2)) for (n, _, _), v in zip(L, D()) if abs(v - to) > (.12 if to else .03)]
+        if bad: raise Miss(f"not {w} yet, share open: {bad}")
+        return
     if w == "press":
         f = S.f(s["what"]); g = [i for i in range(b.m.ngeom) if b.m.geom(i).name.startswith(f.naming_prefix) and b.m.geom(i).name[len(f.naming_prefix):].lstrip("_") == s["button"]]
         if not g: raise Miss(f"no button {s['button']} on {s['what']}")
@@ -99,7 +106,9 @@ def do(b, S, s):
         return
     if w == "go":
         f = S.f(s["to"]); b.tuck()
-        for x in b.stands(np.asarray(f.pos[:2]), dist=(.7, .8, .9, 1.0, 1.2), facing=b.facing(f)):
+        a = b.facing(f); u = np.array([np.cos(a), np.sin(a)])
+        for x in [np.array([*(np.asarray(f.pos[:2]) - u * r), a, b.lift_h()]) for r in (.75, .8, .85, .9, 1.0, 1.1)] + b.stands(np.asarray(f.pos[:2]), dist=(.7, .8, .9, 1.0, 1.2), facing=a):
+            if not b.nav_free(x): continue
             if b.drivable(x): return b.goto(x)
         raise Miss("no free place in front of it")
     if w == "back_up": x = b.base(); return b.drive([x[0] - .25 * np.cos(x[2]), x[1] - .25 * np.sin(x[2]), x[2]], tol=(.05, .1))

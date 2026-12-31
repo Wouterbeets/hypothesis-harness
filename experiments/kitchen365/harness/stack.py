@@ -7,6 +7,7 @@ import contextlib, io, json, os, struct, sys, time
 H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H, H + "/..", H + "/../body"]; os.environ.setdefault("MUJOCO_GL", "egl"); os.environ["OMP_NUM_THREADS"] = "1"
 import yaml; yaml.safe_load = lambda f: yaml.load(f, Loader=yaml.CSafeLoader)
 import numpy as np, mail
+if os.environ.get("HH_NOMIND"): import nomind; mail.ask = nomind.ask          # LLMs off: the same letters, answered by word matching
 NX = 51; ORD = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 class Pipe:
     """the C harness in the loop: every action the body wants goes up as channels, what comes down is what is done"""
@@ -54,6 +55,7 @@ def live(b, pipe, task_id, say):
         ask += 1; now = f"time used {b.t} of {b.horizon} ticks (20 per second)"
         a = letter("task", f"INSTRUCTION: {lang}\n{now}\n\n{S.tell()}\n\n" + ("SO FAR:\n" + "\n".join(log[-14:]) + "\nThe job is not finished yet, or you would not get this letter. Look at the scene as it is now, think about what the instruction really asks (every part of it, the exact places, hands clear, doors), and give the steps that are still missing.\n" if log else ""))
         steps = a.get("steps") or []
+        if a.get("give_up"): return log
         if not steps: b.wait(20)
         todo = list(steps); n0 = max(len(todo), 1)
         while todo:

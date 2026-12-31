@@ -178,7 +178,7 @@ class Hands(Body):
     def pick(s, name, tries=4, prefer=(0, 0, -1), maxw=.074, here=True, lift=.10, filt=None, budget=14, body=None, then=None):
         """then = (spots, options of place): only take it in a way that also lets it be set down there, if such a way is found"""
         body = s.obj(name) if body is None else body; bad = []
-        M = s.__dict__.setdefault("_nograsp", {}); key = (body, s.t, then is None)          # nothing has moved since the last search found nothing: do not search again
+        M = s.__dict__.setdefault("_nograsp", {}); key = (body, s.t, then is None, tuple(np.round(prefer, 1)))          # nothing has moved since the last search found nothing: do not search again
         if M.get(key, 0) > 1: raise Miss(f"no grasp of {name} (looked already)")
         for k in range(tries):
             try:
@@ -187,7 +187,7 @@ class Hands(Body):
                 s.soft = False; s.snap("pick_" + str(e)[:10].replace(' ', '_')); s.note(miss=f"pick {name}", why=str(e), k=k); s.detach(); s.grip = -1.0
                 if s.eef()[0][2] < s.d.xpos[body][2] + .15:
                     p, R = s.eef(); s.go(p - R[:, 2] * .08, v=.03, settle=2)
-                if str(e).startswith("no grasp"): key = (body, s.t, then is None); M[key] = M.get(key, 0) + 1
+                if str(e).startswith("no grasp"): key = (body, s.t, then is None, tuple(np.round(prefer, 1))); M[key] = M.get(key, 0) + 1
                 if k == tries - 1 or str(e).startswith("no grasp") and k: raise
                 s.soft = str(e).startswith("no grasp")
                 if s.soft: then = None

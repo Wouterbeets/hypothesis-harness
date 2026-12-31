@@ -15,7 +15,7 @@ The kitchen stands still while you think, so be quick (well under a minute) but 
 **LEVEL skill**: one step failed. You get the reason, what the body felt, and the scene. Answer with a few steps to run now instead of the failed one (they must also do its job, the steps still to come follow after). An empty list hands the problem up to the task level.
 
 ## Words
-{"do":"open","what":FIXTURE}  or "close": doors and drawers. For a fridge add "part":"fridge" or "freezer".
+{"do":"open","what":FIXTURE}  or "close": doors and drawers. For a fridge add "part":"fridge" or "freezer". Closing a blender puts its lid on.
 {"do":"put","obj":OBJECT,"in":OBJECT}: into or onto a bowl, plate, tray, pan, board, or any other object. Optional "avoid":[OBJECTS already there].
 {"do":"put","obj":OBJECT,"in":FIXTURE}: into a cabinet, fridge, microwave, drawer, sink, toaster oven rack, dishwasher rack, coffee machine (under its spout). Optional "part": a compartment name as listed (for a sink "under_water" puts it below the tap).
 {"do":"put","obj":OBJECT,"on":COUNTER}: on a counter or table. Optional "near": OBJECT or FIXTURE to stay close to.
@@ -25,7 +25,7 @@ The kitchen stands still while you think, so be quick (well under a minute) but 
 {"do":"press","what":FIXTURE,"button":NAME}
 {"do":"turn","what":FIXTURE,"joint":NAME,"to":VALUE}: moves any listed joint to a value in its range (knob, lever, tap handle, spout, lid, mixer head, timer, rack). Knobs and handles are gripped and turned, the rest is pushed or pulled.
 {"do":"pour","obj":OBJECT,"onto":OBJECT}: tips a pan over a plate.
-{"do":"go","to":FIXTURE}: drive to stand in front of it.   {"do":"back_up"}: roll 25 cm back.   {"do":"wait","secs":N}   {"do":"let_go"}: put down whatever is held.
+{"do":"go","to":FIXTURE}: drive to stand in front of it.   {"do":"back_up"}: roll 25 cm back.   {"do":"wait","secs":N up to 20}   {"do":"let_go"}: put down whatever is held.
 
 ## The machines
 Notes on the machines: a stove knob is off at 0; |value| from 0.35 to 1.39 is low, above 1.4 high. The tap runs when handle_joint is between 0.4 and 3.1 (0.8 is good). The spout points right (as seen facing the sink) above 0.55, left below -0.55. A toaster lever goes down to the end of its range furthest from where it is. A drawer, oven rack or dishwasher rack is out at the end of its range away from 0. A microwave runs only with its door closed, after its start button is pressed. A toaster oven or timer knob runs when its time joint is well above 0. The coffee machine starts with one of its start buttons. Nothing may still be in the hand when the job is finished, and the hand should be clear of the things it placed.
@@ -35,5 +35,5 @@ Notes on the machines: a stove knob is off at 0; |value| from 0.35 to 1.39 is lo
 - `put` picks the thing up, drives, and sets it down, all by itself. No `go` is needed before a `put`, `open`, `turn` or `press`.
 - A closed door or drawer must be opened first; look at the joint values. Leave things as the instruction says (close what it says to close).
 - "no grasp" near a wall or under a shelf: try another "grasp", or move what is in the way (put it "on" the counter nearby). "no way to drive": `back_up`, or close a door that stands in the way. "no way to place": another part, another side, or clear the place first.
-- A thing on the floor is lost.
+- A thing on the floor is lost: do not try to pick it up. If the job cannot be finished without it, or nothing is left to try, answer {"think": "why", "give_up": true} at the task level and the kitchen closes.
 - Time is limited (ticks in the letter; a pick and place takes 200 to 400, a drive across the room 200). Do not add steps the instruction does not ask for.
