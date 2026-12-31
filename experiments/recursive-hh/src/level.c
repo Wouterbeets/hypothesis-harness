@@ -26,6 +26,7 @@ static void see(Level *l) {            /* what I pass up: my world's state, and 
 static void up_step(World *w, const float *V) {
     Level *l = w->self; int nv = l->up.nv;
     memcpy(l->Vin, V, sizeof(float) * l->up.na); if (l->c.deaf) memset(l->Vin + l->up.na - 4, 0, 16);
+    memcpy(l->price, V + l->up.na - 4, 16); if (l->c.skills) memset(l->Vin + l->up.na - 4, 0, 16);       /* skills are not told why they are wanted */
     float v0 = V_of(V, l->x, nv);
     l->cut_up = 0;
     for (int k = 0; k < l->c.ratio && !up_dead(w); k++) {

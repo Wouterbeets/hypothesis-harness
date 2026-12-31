@@ -170,7 +170,7 @@ typedef struct Level {
     /* exploration, used only while collecting */
     int explore; Rng rng; float xsig, xhold, xoff[HH_MAXA]; int xleft, xwho; float xmask;
     struct { float *buf; int n, cap, left; float keep; float tag; int mute; } tap;  /* rows kept for learning, in runs of 8 */
-    void *skills;
+    void *skills; float price[4], income;     /* what my parent pays per ball metre nearer (1), hole (2), full battery (3), next to always 1 for a metre of progress; and what I earned at its prices */
     void *wire;                  /* what I have learned about how my actions really arrive (see level.c) */
     int wake_flag;               /* set when this level's mind is asked for */
     char wake_why[128]; float vow, got, slack, lapse, lapsed, fadeout; /* my last tick: how much V I promised, how much came */
@@ -183,10 +183,18 @@ void level_look(Level *l);
 void level_tick(Level *l);
 int level_row(const Level *l);
 Level *level_blame(Level *l, const char *what, char *why, int n);
+extern char hh_skill[32];            /* the skill the last rule file says it is, or empty */
 int level_mind(Level *l, const char *path);       /* add a mind's reflex to a running level; its index, or -1 */
 float level_wire(const Level *l, int j, float *o);
 void level_wire_copy(Level *l, const Level *from);
 void level_letter(const Level *l, double tick, FILE *f);          /* what this level's mind is told when it wakes */
 int level_skills_n(const Level *l); void level_skills_save(const Level *l, FILE *f); void level_skills_say(const Level *l, FILE *f);
+enum { SKF = 13, SKO = 4, SKH = 13, SKM = 12 };      /* features; samples 0.64 s apart that make up 8 s; most skills */
+typedef struct {
+    char nm[SKM][24]; int fresh; float c0, d0; int n, id[SKM], drv, held, at, cnt, left; float phi[SKH][SKF], gone[SKH], chg[SKH], sunk[SKH], far[SKH], run, last, h0, sink;
+    double A[SKM][SKF][SKF], b[SKM][SKO][SKF]; float th[SKM][SKO][SKF], e[SKM], e0[SKM]; int nx[5], fit; long picks[SKM]; float say[SKM], pr, bias[SKM][SKO];
+} Skills;
+void sk_fit(Skills *s, int i); Skills *sk_open(Level *l);
+int level_skill_add(Level *l, const char *name, int reflex, const char *data);
 int level_admit(Level *l, const char *path, char *why, int n);    /* load a mind's reflex, test it on the saved window, let it in or not */
 #endif
