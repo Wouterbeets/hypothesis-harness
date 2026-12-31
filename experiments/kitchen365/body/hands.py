@@ -117,10 +117,10 @@ class Hands(Body):
         else: return bad("lift", s.hits(qu, ig, pen=.004))
         return q, qp
     # ---- where to stand
-    def stands(s, pt, dist=(.55, .62, .68, .74, .8, .92), n=24, yaws=(0, .35, -.35), maxn=14, facing=None, q=None):
+    def stands(s, pt, dist=(.55, .62, .68, .74, .8, .92), n=24, yaws=(0, .35, -.35), maxn=14, facing=None, q=None, high=True):
         cur = s.base(); out = []; keep = s.d2.qpos.copy(); s.sync(); h = float(np.clip(pt[2] - 1.12, 0, .33)) if len(pt) > 2 else 0.0; h = h if h > .05 else 0.0
         s.d2.qpos[s.aq] = s.tuck_pose()[2] if q is None else q
-        up = pt[2] - s.d.site_xpos[s.org][2] + s.lift_h() - h if len(pt) > 2 else 0.0; dist = [r for r in dist if np.hypot(r, up) < .90] or dist       # too far for the arm once the height is counted
+        up = pt[2] - s.d.site_xpos[s.org][2] + s.lift_h() - h if len(pt) > 2 else 0.0; full = dist; dist = [r for r in dist if np.hypot(r, up) < .92] if high else dist       # too far for the arm once the height is counted
         for r in dist:
             for a in np.arange(n) * 2 * np.pi / n:
                 if facing is not None and abs(wrap(a - facing)) > 1.0: continue
@@ -133,7 +133,8 @@ class Hands(Body):
             if s.nav_free(b, -.015): good.append(np.array([*b, h]))          # the base stops 2 cm off: keep that much room
             elif s.nav_free(b): tight.append(np.array([*b, h]))
             if len(good) >= 4 * maxn: break
-        s.d2.qpos[:] = keep; L = good + tight; far = []          # near ones first, but not ten versions of the same place
+        s.d2.qpos[:] = keep; L = good + tight; far = []
+        if high and len(L) < 3 and len(dist) < len(full): return L + s.stands(pt, full, n, yaws, maxn, facing, q, False)          # near ones first, but not ten versions of the same place
         for b in L:
             if all(np.linalg.norm(b[:2] - x[:2]) > .13 for x in far): far.append(b)
         ids = {id(x) for x in far}; rest = [b for b in L if id(b) not in ids]; out = []
@@ -306,10 +307,10 @@ class Hands(Body):
         t0 = time.time(); h = s.held
         if not h: raise Miss("hand is empty")
         body = h["body"]; P, _ = s.cloud(body); R0 = s.upright(body) if R0 is None else R0; cur = s.base4(); spots = [np.asarray(x, float) for x in spots]
-        c = np.mean([x[:3] for x in spots], 0); st = ([cur] if here else []) + s.stands(c, facing=facing, dist=dist)
+        c = np.mean(sorted([x[:3] for x in spots], key=lambda x: np.linalg.norm(x[:2] - cur[:2]))[:4], 0); st = ([cur] if here else []) + s.stands(c, facing=facing, dist=dist)
         p, R = s.eef(); X, Q = s.pose(body); h["p"], h["R"] = R.T @ (X - p), R.T @ Q             # refresh how the thing sits in the hand
         best, why, ntest = s._fit(spots, st, 24 if not drop else 50, budget, R0, yaws, gap, over, ignore, drop)
-        if not best: best, why, n = s._fit(spots, [np.array([*x[:3], h_]) for h_ in (.18, 0.0, .32) for x in st[:7] if abs(x[3] - h_) > .07], 24, budget, R0, yaws, gap, over, ignore, drop); ntest += n
+        if not best: best, why2, n = s._fit(spots, [np.array([*x[:3], h_]) for h_ in (.18, 0.0, .32) for x in st[:7] if abs(x[3] - h_) > .07], 24, budget, R0, yaws, gap, over, ignore, drop); ntest += n; why.update(why2)
         if not best: raise Miss(f"no way to place ({ntest} tested from {len(st)} places) {sorted(why.items(), key=lambda x: -x[1])[:3]}")
         b, e, E, q, (pu, qu) = best; s.note(place=h.get("name"), move=round(float(np.linalg.norm(b[:2] - cur[:2])), 2), plan_s=round(time.time() - t0, 1))
         if s.goto(b):

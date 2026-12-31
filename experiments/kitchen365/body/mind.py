@@ -11,6 +11,7 @@ def task(*names):
         return f
     return w
 class Mind(Works):
+    round = 0
     def joints(s, fx, names=None):
         """(joint name, closed value, open value) of a fixture's doors"""
         out = []
@@ -62,7 +63,8 @@ def act(b, name):
     if name not in TASKS: raise Miss("no plan for this task yet")
     b.wait(8)                # things are still dropping onto their places
     t0 = time.time()
-    for k in range(5):                       # as long as there is time, look again at how things stand and go through the plan once more
+    for b.round in range(5):                 # as long as there is time, look again at how things stand and go through the plan once more
+        k = b.round
         try: TASKS[name](b, b.env); b.settle(); err = None
         except Miss as e: err = e
         b.note(again=k + 1, why=str(err)[:120])
@@ -75,8 +77,6 @@ def act(b, name):
 def _(b, e): b.pick("obj"); b.place(b.inside("container"), drop=True)
 @task("PickPlaceToasterToCounter")
 def _(b, e): b.pick("obj", prefer=(0, 0, -1)); b.place(b.inside("plate"), drop=True)
-@task("PickPlaceCounterToCabinet")
-def _(b, e): b.pick("obj"); b.place(b.room(e.cab)[:12], facing=b.facing(e.cab))
 @task("OpenCabinet")
 def _(b, e): b.door(e.fxtr, 1.0)
 @task("CloseFridge")
@@ -116,3 +116,5 @@ def _(b, e): m = e.coffee_machine; f = b.facing(m); move(b, "obj", lambda: [spot
 def _(b, e):
     lid = b.m.body(f"{e.blender.blender_lid.name}_main").id; b.start_R[lid] = b.pose(lid)[1]; g = np.asarray(e.blender.get_lid_closed_pos(e)); low = b.points(lid)[0][:, 2].min() - b.d.xpos[lid][2]
     b.pick("blender lid", body=lid); b.place([(g[0], g[1], g[2] + low)], drop=True, away=.2)
+@task("PickPlaceCounterToCabinet")
+def _(b, e): move(b, "obj", lambda: b.room(e.cab)[:12], facing=b.facing(e.cab))          # taken from the side if that is the only way it fits under the shelf

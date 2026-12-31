@@ -410,7 +410,7 @@ class Body:
                 v_ = v = v_ + np.clip(v - v_, -.10, .10) if s.held else v          # no jerks with a load
                 v = v + .25 * np.sign(v) * (np.abs(v) > .02); f = b[2] - yj; c, k = np.cos(f), np.sin(f); v = np.array([c * v[0] + k * v[1], -k * v[0] + c * v[1]]); v = v / max(1, np.abs(v).max())
                 w = np.clip(ey * 4 + .06 * np.sign(ey), -1, 1)
-                if s.held: w = w_ = w_ + np.clip(np.clip(w, -.5, .5) - w_, -.08, .08)      # a load swings out at arm's length: turn gently too
+                if s.held: w = w_ = w_ + np.clip(np.clip(w, *((-.5, .5) if not s.held['load'] else (-.3, .3))) - w_, -.06, .06)      # a load swings out at arm's length: turn gently too
                 s.step(None, (*v, w), torso=0 if lift is None else np.clip((lift - s.lift_h()) * 20, -1, 1))
                 nb = s.base(); still = still + 1 if np.linalg.norm(nb[:2] - b[:2]) < .002 and abs(wrap(nb[2] - b[2])) < .003 else 0
                 if still > 12 and last and n < .10 and abs(ey) < .15: s.note(near_enough=round(float(n), 3), touch=s.touching()); break      # who asked looks again from here

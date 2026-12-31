@@ -83,7 +83,9 @@ class Works(Hands):
         s.d2.qpos[adr] = v0; return ok / n
     def work(s, joint, goal, tol=.03, kinds=("push", "hold", "hook"), turn=False, rounds=5, geoms=None, filt=None, budget=12, done=None, dist=(.5, .58, .66, .75, .9), away=True, lead=.16, need=.99):
         """bring a joint to a value. done() can say earlier that it is enough"""
-        j = s.jid(joint) if isinstance(joint, str) else joint; G = s.part(j) if geoms is None else list(geoms); bad = []
+        j = s.jid(joint) if isinstance(joint, str) else joint
+        if s.m.jnt_limited[j]: lo, hi = s.m.jnt_range[j]; g = float(np.clip(goal, lo, hi)); tol = max(tol - abs(goal - g), .03 * (hi - lo)) if g != goal else tol; goal = g
+        G = s.part(j) if geoms is None else list(geoms); bad = []
         if not G: raise Miss(f"nothing to hold on joint {s.m.joint(j).name}")
         fin = lambda: (done() if done else abs(s.jval(j) - goal) < tol)
         for k in range(rounds):
@@ -164,8 +166,9 @@ class Works(Hands):
                 P, N = s.points(body, g); cur = s.base4(); best = None; c = P.mean(0)
                 for b in [cur] + s.stands(c, dist=(.5, .62, .75, .85), maxn=10):
                     f = np.array([np.cos(b[2]), np.sin(b[2]), 0]); s.sync(); s.put_base(b); s.d2.qpos[s.fq] = [0, 0]
-                    for i in s.rng.choice(len(P), 150):
-                        z = -N[i] + s.rng.normal(0, .25, 3); z /= np.linalg.norm(z)
+                    Z = [(i, -N[i] + s.rng.normal(0, .25, 3)) for i in s.rng.choice(len(P), 150)]
+                    for i, z in sorted(Z, key=lambda x: np.linalg.norm(P[x[0]] - c) / .01 - 2 * (x[1] @ -N[x[0]]) / np.linalg.norm(x[1])):          # the middle of the button, straight on, before its edges
+                        z = z / np.linalg.norm(z)
                         if prefer is not None and z @ prefer < .5 or z[2] > .4 or any(np.linalg.norm(P[i] - x) < .004 for x in bad) or f @ z < -.3: continue
                         R = frame(z, np.cross(z, [0, 0, 1.0]) + s.rng.normal(0, .3, 3)); p = P[i] - z * (TIP + .012)
                         if not s.hand_free(p, R, None, 0, .004) or not s.hand_free(p - z * .06, R, None, 0): continue
@@ -178,7 +181,7 @@ class Works(Hands):
                 if not best: raise Miss("no way to the button")
                 b, p, R, qp, x = best; bad.append(x); s.note(press=str(geom), move=round(float(np.linalg.norm(b[:2] - cur[:2])), 2))
                 s.goto(b)
-                s.gripper(True, 2); s.reach(p - R[:, 2] * .06, R, q=qp); s.go(p, R, v=.03, settle=6); s.go(p + R[:, 2] * (.012 + depth), R, v=.008, settle=8, stop=done)
+                s.gripper(True, 2); s.reach(p - R[:, 2] * .06, R, q=qp); s.go(p, R, v=.03, tol=.004, settle=26); off = s.target_now()[0] - p; off -= R[:, 2] * (off @ R[:, 2]); s.go(p + off + R[:, 2] * (.012 + depth), R, v=.008, settle=8, stop=done)          # keep the correction that brought the finger in front of the button
                 hit = done(); s.back_off()
                 if hit or done(): return True
                 raise Miss(f"pressed, nothing happened")

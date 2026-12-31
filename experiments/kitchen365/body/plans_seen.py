@@ -24,7 +24,7 @@ def over(b, st, loc, r=.07):
 def light(b, st, loc):
     n = f"{st.naming_prefix}knob_{loc}_joint"; lo, hi = b.m.jnt_range[b.jid(n)]; v = b.jval(b.jid(n)); g = hi if hi - v > v - lo else lo
     b.work(n, v + np.sign(g - v) * min(abs(g - v), .8), tol=.1, turn=True, kinds=("hold",), done=lambda: st.is_burner_on(b.env, loc, th=.45))
-def water(b, sink): b.work(f"{sink.naming_prefix}handle_joint", 1.0, tol=.4, done=lambda: .5 < b.jval(b.jid(f"{sink.naming_prefix}handle_joint")) < 3)
+def water(b, sink): b.work(f"{sink.naming_prefix}handle_joint", 1.0, done=lambda: sink.get_handle_state(b.env)["water_on"])
 def lengthwise(b, body):
     """orientations with the long axis of a thing upright, both ways up"""
     P, _ = b.cloud(body); w, V = np.linalg.eigh(np.cov((P - P.mean(0)).T)); a = V[:, 2]; o = []

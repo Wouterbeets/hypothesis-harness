@@ -10,7 +10,7 @@ def mine(b):
     """what to look through: the thing in the hand (or about to be) and what lies in it"""
     x = b.held["body"] if b.held else getattr(b, "skip", None); h = set() if x is None else {b.root[y] for y in [x, *(b.held["load"] if b.held else b.load(x))]}
     return lambda g: b.root[b.m.geom_bodyid[g]] in h
-def on(b, name, avoid=(), frac=.62, most=10):
+def on(b, name, avoid=(), frac=.5, most=10):
     """spots on a plate, tray or board, away from what lies on it already"""
     c = b.obj(name); p = b.d.xpos[c]; r = b.env.objects[name].horizontal_radius * frac; A = [b.d.xpos[b.obj(a)][:2] for a in avoid]; o = []
     for x in np.linspace(-r, r, 7):
@@ -47,6 +47,9 @@ def first(b, *ways):
             if i == len(ways) - 1: raise
 def move(b, name, spots, tries=3, pick={}, **k):
     """pick a thing the way its goal asks for, and set it on one of the spots (a function, looked up again once it is in the hand); a lost thing is picked again"""
+    if b.round and not b.held:               # a second time through the plan: leave alone what already lies where it should
+        b.skip = b.obj(name); S = spots(); b.skip = None; X = b.points(b.obj(name))[0]; m = (X.max(0) + X.min(0)) / 2
+        if any(np.linalg.norm(m[:2] - np.asarray(x[:2], float)) < .08 and -.02 < X[:, 2].min() - x[2] < .05 for x in S): return
     for i in range(tries):
         try:
             if not b.held: b.skip = b.obj(name); S = spots(); b.skip = None; b.pick(name, then=(S, k) if S else None, **pick)
