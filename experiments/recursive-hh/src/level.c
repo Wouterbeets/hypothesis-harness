@@ -16,7 +16,7 @@ static int up_dead(World *w) { Level *l = w->self; return l->below->dead(l->belo
 static void see(Level *l) {            /* what I pass up: my world's state, and how my own loop is doing */
     const float *o = l->below->obs(l->below);
     int nb = l->below->nx - HH_META;
-    memcpy(l->x, o, sizeof(float) * nb);
+    memcpy(l->x, o, sizeof(float) * nb); if (l->below->naux) memcpy(l->x + l->below->nx, o + l->below->nx, sizeof(float) * l->below->naux);
     float best = 0; l->oracle = 0; for (int i = 1; i < l->nr; i++) if (l->trust[i] > best) { best = l->trust[i]; l->oracle = i; }
     float v = V_of(l->Vin, l->x, l->up.nv), sw = 1e-3f;
     for (int i = 0; i < l->up.nv; i++) sw += l->Vin[l->up.nv + i];
@@ -58,6 +58,7 @@ void level_init(Level *l, World *below, Level *child, const char *name, Cfg c) {
     vn = calloc(NVA(nv), HH_NAME); for (int i = 0; i < HH_SLOT; i++) snprintf(vn[2 * nv + i], HH_NAME, "who.%d", i);
     for (int i = 0; i < nv; i++) { snprintf(vn[i], HH_NAME, "g.%.20s", below->xname[i]); snprintf(vn[nv + i], HH_NAME, "w.%.20s", below->xname[i]); }
     l->up = (World){ below->nx, nv, NVA(nv), 1, below->xname, (const char (*)[HH_NAME])vn, l, up_obs, up_step, up_dead };
+    l->up.naux = below->naux; if (hh_words) for (int i = 0; i < 4; i++) snprintf(vn[2 * nv + HH_SLOT - 4 + i], HH_NAME, "say.%d", i);
     Reflex *r = calloc(1, sizeof *r);
     l->slip = 0.05f; strcpy(r->name, "rest"); r->nx = below->nx; r->nv = nv; r->na = below->na; r->is_v = below->is_v;
     l->r[0] = r; l->nr = 1;
@@ -107,7 +108,7 @@ int level_load(Level *l, const char *dir) {
 void level_look(Level *l) { if (l->child) level_look(l->child); see(l); }      /* the world changed between ticks: look again */
 void level_reset(Level *l) {
     if (l->child) level_reset(l->child);
-    l->e0 = 1; l->driver = l->first; l->held = 1 << 20; l->missrate = 0; l->gain = 0; l->xleft = 0; l->sincewake = 1 << 20; l->ring.n = l->ring.at = 0;
+    memset(l->act, 0, sizeof l->act); l->e0 = 1; l->driver = l->first; l->held = 1 << 20; l->missrate = 0; l->gain = 0; l->xleft = 0; l->sincewake = 1 << 20; l->ring.n = l->ring.at = 0;
     for (int i = 0; i < l->nr; i++) { l->ein[i] = 0.5f; l->ealt[i] = 1; l->trust[i] = l->r[i]->has_model ? 0.5f : 0; if (!l->c.remember) reflex_forget(l->r[i]); if (l->r[i]->mem) memset(l->r[i]->mem, 0, l->r[i]->memsize); }
     if (l->wire && !l->c.remember) { free(l->wire); l->wire = NULL; }
     see(l);
@@ -203,7 +204,7 @@ void level_wire_copy(Level *l, const Level *from) { if (!from->wire) return; if 
 void level_tick(Level *l) {
     double t0 = now_ns();
     World *b = l->below; int nv = b->nv, np = NP(b->nx), na = b->na, R = l->nr;
-    float x0[HH_MAXX]; memcpy(x0, l->x, 4 * b->nx);
+    float x0[HH_MAXX]; memcpy(x0, l->x, 4 * (b->nx + b->naux)); hh_was = l->act;
 
     /* everyone proposes */
     static __thread float A[HH_MAXR][HH_MAXA] __attribute__((aligned(64)));
@@ -360,9 +361,9 @@ void level_letter(const Level *l, double tick, FILE *f) {
         for (int k = 0; k < 4; k++) { int m = -1; for (int i = 0; i < na; i++) if (i != used[0] && i != used[1] && i != used[2] && (m < 0 || fabsf(a[i]) > fabsf(a[m]))) m = i; used[k] = m; if (m >= 0) fprintf(f, " %s=%.2f", b->aname[m], a[m]); }
         fprintf(f, "\n");
     }
-    fprintf(f, "\n## Channels I can read\n"); for (int i = 0; i < nx; i++) fprintf(f, "%s ", b->xname[i]);
-    fprintf(f, "\n\n## Outputs I can write\n"); for (int i = 0; i < na; i++) fprintf(f, "%s ", b->aname[i]);
-    fprintf(f, "\n\n## Reply with a reflex: up to 64 lines of\nOUT += c * CHANNEL + c0 [if CHANNEL > t]\nThe \"+ c0\" part is required, and '<' works too. Terms add up on top of doing nothing (or of passing my goal straight down).\n");
+    fprintf(f, "\n## Channels I can read\n"); for (int i = 0; i < nx; i++) fprintf(f, "%s ", b->xname[i]); for (int i = 0; i < b->naux; i++) fprintf(f, "%s ", b->xname[nx + i]);
+    fprintf(f, "\nand what my parent asks of me: my.g.CHANNEL, my.w.CHANNEL, my.say.0 to my.say.3; and what I did last tick: was.OUT\n\n## Outputs I can write\n"); for (int i = 0; i < na; i++) fprintf(f, "%s ", b->aname[i]);
+    fprintf(f, "\n\n## Reply with a reflex: up to 160 lines of\nOUT += c * A [* B] [+ c0] [if G > t [and G2 < t2 [and G3 > t3]]]\n Terms add up on top of doing nothing (or of passing my goal straight down).\n");
 }
 int level_mind(Level *l, const char *path) {
     if (l->nr >= HH_MAXR) return -1;

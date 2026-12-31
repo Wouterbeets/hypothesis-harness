@@ -14,7 +14,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#define HH_MAXX 128              /* state channels, meta included */
+#define HH_MAXX 160              /* state channels, meta included */
 #define HH_MAXA 160              /* action size */
 #define HH_META 4                /* what a level adds to the state it passes up */
 #define HH_MAXR 256              /* reflexes per level */
@@ -35,6 +35,7 @@ struct World {
     void (*step)(World *, const float *a);
     int (*dead)(World *);
     const char *about;           /* one paragraph for the minds: units and what the injected parts expect */
+    int naux;                    /* extra sensors after the nx channels: rules can read them, world models never saw them */
     int slots; char slot[HH_SLOT][64]; /* reflexes of this world that a V may name */
 };
 
@@ -66,6 +67,7 @@ typedef struct Body {
     float tour, pace; long reached, falls; Rng trng; /* tour > 0: one target after another, about that many metres apart */
     void (*revive)(struct Body *);
     void (*hook)(struct Body *); void *hookarg;   /* called after every command: pacing, mail, and new reflexes on a running ladder */
+    int sport; float score, wind; long empties, outs; /* golf with the feet: metres the ball came nearer to its hole; wind from hurtat on */
     float sense;                                  /* sensor noise, in channel units */
 } Body;
 Body *body_open(const char *name);
@@ -73,14 +75,20 @@ Body *body_open(const char *name);
 /* ---- reflexes: data, not code ---- */
 #define NP(nx) ((nx) - HH_META)     /* channels a model predicts: all but the harness's own */
 typedef struct { int in, h, out; float *W1, *b1, *W2, *b2, *W3, *b3, *S; } Net;
-typedef struct { int out, in, gate; float c, c0, t, sign; } Rule;   /* out += c*in + c0  if sign*(gate-t)>0 */
+typedef struct { int out, in, gate; float c, c0, t, sign; int by, gate2, gate3; float t2, s2, t3, s3; } Rule;   /* out += c*in*by + c0  if sign*(gate-t)>0 and the same for gates 2 and 3 */
+#define HH_RULES 160
+#define HH_MY 1000                  /* a rule's input from here on is what my parent asked of me: my.g.X, my.w.X, my.say.K */
+#define HH_WAS 2000                 /* and from here on what I did last tick: was.OUT */
+extern char hh_err[200];             /* why the last rule file could not be read */
+extern int hh_words;                /* the last 4 who-slots are free words, say.0..3, handed down until a level says otherwise */
+extern __thread const float *hh_was;
 typedef struct Reflex {
     char name[64];
     int nx, nv, na, is_v, nea, nev;               /* nea/nev: encoded action / V sizes */
     Net pi, f;
     float *sdx, *ascale, *amu, *asd;
     float who[HH_SLOT];          /* the injected reflex it leans on: the driver it asks for below, or at the bottom the one here it corrects */
-    int nrule; Rule rule[64];
+    int nrule; Rule rule[HH_RULES];
     int mind, onto; char ontoname[64]; /* written by a mind (.mind file): its rules add to what reflex number `onto` proposes */
     int has_model;
     void (*fn)(void *mem, const float *x, const float *Vin, float *a); void *mem; int memsize; /* an injected reflex: C code with private memory */
