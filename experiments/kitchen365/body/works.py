@@ -56,13 +56,16 @@ class Works(Hands):
         return sorted(out, key=lambda x: x[0])
     def _pre(s, j, p, R, closed, part, back):
         q = s.ik(p, R)
-        if q is None: return None
+        if q is None: return s.nope("ik")
         s.d2.qpos[s.fq] = [0, 0] if closed else [.04, -.04]
         ig = lambda a, b: b in part and s.hand[a]
-        if s.hits(q, ig, pen=.003 if not s.gentle else -.001): return None
-        if any(x < -(.004 if closed else .002) for a, b, x in s.hits(q) if ig(a, b)): return None
+        H = s.hits(q, ig, pen=.003 if not s.gentle else -.001)
+        if H: return s.nope("at", H)
+        if any(x < -(.004 if closed else .002) for a, b, x in s.hits(q) if ig(a, b)): return s.nope("hand in part")
         qp = s.ik(p - R[:, 2] * back, R, q)
-        if qp is None or s.hits(qp, None, pen=.003) or np.abs(qp - q).max() > 1.3: return None
+        if qp is None or np.abs(qp - q).max() > 1.3: return s.nope("before ik")
+        H = s.hits(qp, None, pen=.003)
+        if H: return s.nope("before", H)
         return q, qp
     def _reachable(s, j, v0, v1, p, R, q, part, n=5):
         adr = s.m.jnt_qposadr[j]; ok = 0; ig = lambda a, b: b in part and s.hand[a]
@@ -88,15 +91,17 @@ class Works(Hands):
         if s.grip > 0 and s.width() > .004: s.gripper(False, 5)
         p, R = s.eef(); s.go(p - R[:, 2] * d, R, v=.03, settle=3); s.grip = -1.0
     def _work(s, j, goal, tol, kinds, turn, G, filt, budget, fin, bad, dist, lead, need):
-        s.gentle = turn; t0 = time.time(); v0 = s.jval(j); sg = np.sign(goal - v0); part = set(G); cur = s.base4(); best = None; body = s.m.jnt_bodyid[j]; n = 0
+        s.gentle = turn; s.no = {}; mine = lambda a, b: b in part; t0 = time.time(); v0 = s.jval(j); sg = np.sign(goal - v0); part = set(G); cur = s.base4(); best = None; body = s.m.jnt_bodyid[j]; n = 0
         c = s.points(body, G)[0].mean(0); mid = s.moved(j, (goal - v0) / 2, c, np.eye(3))[0]
         for b in [cur] + s.stands((c + mid) / 2, dist=dist, maxn=12):
             f = np.array([np.cos(b[2]), np.sin(b[2])]); C = sorted(((sc + 1.0 * sum(np.linalg.norm(p - x) < .03 and R[:, 2] @ z > .8 and kd == kind for x, z, kd in bad), p, R, cl, kind) for sc, p, R, cl, kind in s.handles(j, sg, G, f, kinds, turn)), key=lambda x: x[0]); s.sync(); s.put_base(b); m = 0; quota = {x: n_ * (2 if len(kinds) == 1 else 1) for x, n_ in dict(push=30, hold=50, hook=30).items()}
             for sc, p, R, closed, kind in C:
                 if filt and not filt(p, R): continue
                 if not .2 < np.linalg.norm(p - s.d2.site_xpos[s.org]) < .86: continue
-                m += 1; quota[kind] -= 1
-                if quota[kind] < 0: continue
+                if quota[kind] <= 0 or m > 700: continue
+                m += 1; wd = 0 if closed else .08
+                if not s.hand_free(p, R, mine, wd, .003 if not s.gentle else -.001, s.no) or not s.hand_free(p - R[:, 2] * .07, R, None, wd, tag=s.no): continue
+                quota[kind] -= 1
                 ok = s._pre(j, p, R, closed, part, .07)
                 if not ok: continue
                 fr = s._reachable(j, v0, goal, p, R, ok[0], part); val = fr - .12 * sc - .08 * np.linalg.norm(b[:2] - cur[:2])
@@ -104,7 +109,7 @@ class Works(Hands):
                 if fr >= need: break
             n += m
             if best and best[7] >= need or time.time() - t0 > budget: break
-        if not best: raise Miss(f"no way to work it ({n} tested)")
+        if not best: raise Miss(f"no way to work it ({n} tested) {sorted(s.no.items(), key=lambda x: -x[1])[:5]}")
         _, b, p, R, closed, kind, (q, qp), fr = best; z = R[:, 2]; s.note(work=s.m.joint(j).name, kind=kind, frm=round(v0, 3), to=round(goal, 3), reach=fr, move=round(float(np.linalg.norm(b[:2] - cur[:2])), 2), plan_s=round(time.time() - t0, 1))
         if s.goto(b):
             s.sync(); ok = s._pre(j, p, R, closed, part, .07)
@@ -115,7 +120,7 @@ class Works(Hands):
         if not closed:
             e = s.err(p, R)
             if e[0] > .008 or e[1] > .1: s.note(off=[round(float(x), 3) for x in e], touch=s.touching(), elbow=round(float(np.abs(s.q() - q).max()), 2))
-            s.gripper(True, 8)
+            s.pinch(part, 14)
             if not s.hand_on(part): raise Miss("closed on nothing")
         s.ride(j, goal, tol, fin, part, lead, kind)
         if not fin() and abs(s.jval(j) - v0) < .02 * max(1, abs(goal - v0)): raise Miss(f"{kind}: did not move")
@@ -149,10 +154,12 @@ class Works(Hands):
                 P, N = s.points(body, g); cur = s.base4(); best = None; c = P.mean(0)
                 for b in [cur] + s.stands(c, dist=(.5, .62, .75, .85), maxn=10):
                     f = np.array([np.cos(b[2]), np.sin(b[2]), 0]); s.sync(); s.put_base(b); s.d2.qpos[s.fq] = [0, 0]
-                    for i in s.rng.choice(len(P), 40):
+                    for i in s.rng.choice(len(P), 150):
                         z = -N[i] + s.rng.normal(0, .25, 3); z /= np.linalg.norm(z)
                         if prefer is not None and z @ prefer < .5 or z[2] > .4 or any(np.linalg.norm(P[i] - x) < .004 for x in bad) or f @ z < -.3: continue
-                        R = frame(z, np.cross(z, [0, 0, 1.0]) + s.rng.normal(0, .3, 3)); p = P[i] - z * (TIP + .012); q = s.ik(p, R)
+                        R = frame(z, np.cross(z, [0, 0, 1.0]) + s.rng.normal(0, .3, 3)); p = P[i] - z * (TIP + .012)
+                        if not s.hand_free(p, R, None, 0, .004) or not s.hand_free(p - z * .06, R, None, 0): continue
+                        q = s.ik(p, R)
                         if q is None or s.hits(q, None, pen=.004): continue
                         qp = s.ik(p - z * .06, R, q)
                         if qp is None or s.hits(qp, None, pen=.003): continue

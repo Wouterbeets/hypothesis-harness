@@ -36,9 +36,11 @@ class Mind(Works):
     def settle(s):
         """the plan is finished: wait a little for the world to agree"""
         for _ in range(30): s.wait(1)
+        s.note(finished_but={n: [round(float(np.linalg.norm(s.eef()[0] - s.d.xpos[b])), 2), *s.d.xpos[b].round(2).tolist()] for n, b in s.env.obj_body_id.items()})
 def make(env, horizon, on_step, seed): b = Mind(env, horizon, on_step, seed); b.remember(); return b
 def act(b, name):
     if name not in TASKS: raise Miss("no plan for this task yet")
+    b.wait(8)                # things are still dropping onto their places
     TASKS[name](b, b.env)
 @task("PickPlaceCounterToStove", "PickPlaceSinkToCounter")
 def _(b, e): b.pick("obj"); b.place(b.inside("container"), drop=True)
@@ -70,3 +72,8 @@ def _(b, e):
 def _(b, e): k = e.electric_kettle; n = b.joints(k, [k._joint_names["switch"]])[0]; b.work(n[0], n[2], kinds=("push",), done=lambda: k.get_state(e)["turned_on"])
 @task("OpenStandMixerHead")
 def _(b, e): k = e.stand_mixer; n = b.joints(k, [k._joint_names["head"]])[0]; b.work(n[0], n[2])
+try: import plans_unseen
+except ImportError: pass
+try: import plans_seen
+except ImportError as e:
+    if e.name != 'plans_seen': raise
