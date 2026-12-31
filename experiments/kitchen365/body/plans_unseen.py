@@ -63,6 +63,7 @@ def move(b, name, spots, tries=3, pick={}, **k):
         except Miss as e:
             b.note(miss=f"move {name}", why=str(e), k=i)
             if b.held and not b.touch(b.held["body"]): b.detach(); b.grip = -1.0
+            if b.d.xpos[b.obj(name)][2] < .25: raise Miss(f"{name} was dropped and lies on the floor, out of reach ({e})")
             if i == tries - 1: raise
 def until(b, ok, *ways):
     """do each way, look, and stop as soon as the world agrees"""

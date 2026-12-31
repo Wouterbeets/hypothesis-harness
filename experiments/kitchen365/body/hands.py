@@ -45,7 +45,7 @@ class Hands(Body):
             y = -N[i]; D = P - P[i]; a = D @ y; perp = np.linalg.norm(D - a[:, None] * y, axis=1)
             j = np.where((perp < .009) & (N @ y > .75) & (a > .002) & (a < maxw))[0]
             if not len(j): continue
-            jj = j[np.argmin(a[j])]; w = a[jj]; A = N[np.linalg.norm(D, axis=1) < .011] @ -y; B = N[np.linalg.norm(P - P[jj], axis=1) < .011] @ y; slant = 1 - (np.clip(A, 0, 1).mean() + np.clip(B, 0, 1).mean()) / 2; c = P[i] + y * w / 2
+            jj = j[np.argmin(a[j])]; w = a[jj]; A = N[np.linalg.norm(D, axis=1) < .011] @ -y; B = N[np.linalg.norm(P - P[jj], axis=1) < .011] @ y; slant = 1 - (np.clip(A, 0, 1).mean() + np.clip(B, 0, 1).mean()) / 2; na, nb = N[np.linalg.norm(D, axis=1) < .011].mean(0), N[np.linalg.norm(P - P[jj], axis=1) < .011].mean(0); wedge = max(np.arccos(np.clip(-na @ y / max(np.linalg.norm(na), 1e-6), -1, 1)), np.arccos(np.clip(nb @ y / max(np.linalg.norm(nb), 1e-6), -1, 1))); c = P[i] + y * w / 2
             y = y + rng.normal(0, .02, 3); y /= np.linalg.norm(y)
             for _ in range(3):
                 z = prefer + rng.normal(0, .45, 3); u = rng.random()
@@ -65,7 +65,7 @@ class Hands(Body):
                     tip = c + z * (deep + TIP)
                     if tip[2] < low and z[2] < -.3: deep -= (low - tip[2]) / -z[2]
                     if deep < -.007: continue            # the tips must really reach past the contact
-                    sc = near * np.linalg.norm(c - com) / max(ext, .05) + .5 * (1 - z @ prefer) + 4 * max(0, w - .06) + (.4 if w < .006 else 0) + end + .8 * (1 - grip) + 2.5 * slant + 6 * max(0, .012 - deep) + 25 * max(0, .002 - deep) + rng.random() * .25
+                    sc = near * np.linalg.norm(c - com) / max(ext, .05) + .5 * (1 - z @ prefer) + 4 * max(0, w - .06) + (.4 if w < .006 else 0) + end + .8 * (1 - grip) + 2.5 * slant + 1.5 * max(0, wedge - .08) + 6 * max(0, .012 - deep) + 25 * max(0, .002 - deep) + rng.random() * .25
                     out.append((sc, c + z * deep, frame(z, y if rng.random() < .5 else -y), w))
         return s.mixed(out)
     @staticmethod

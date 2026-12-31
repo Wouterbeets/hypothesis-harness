@@ -11,7 +11,7 @@ class Scene:
         s.b = b; e = b.env; s.names = {}; n = {}
         for k in e.objects:                                    # things are called what they are, not what the task's source calls them
             w = e.get_obj_lang(k).replace(" ", "_"); n[w] = n.get(w, 0) + 1; s.names[f"{w}_{n[w]}"] = k
-        s.start = b.base()
+        s.start = b.base(); s.named = set()          # named: fixtures a step has spoken of
     def o(s, x):
         if x in s.names: return s.names[x]
         raise Miss(f"there is no object called {x}")
@@ -39,7 +39,8 @@ class Scene:
         b = s.b; hold = {w.split("/")[0] for k in s.names.values() for w in s.where(k)}; o = []
         for n, f in b.env.fixtures.items():
             if not isinstance(f, KINDS) or type(f).__name__ in ("PanelCabinet", "HousingCabinet"): continue
-            if isinstance(f, (Drawer, Cabinet)) and n not in hold and np.linalg.norm(np.asarray(f.pos[:2]) - s.start[:2]) > far: continue
+            ajar = any(abs(b.jval(b.jid(j))) > .1 * max(abs(np.diff(b.m.jnt_range[b.jid(j)])[0]), .1) for j in s.joints(f))
+            if isinstance(f, (Drawer, Cabinet)) and n not in hold and not ajar and n not in s.named and np.linalg.norm(np.asarray(f.pos[:2]) - s.start[:2]) > far: continue
             o.append((np.linalg.norm(np.asarray(f.pos[:2]) - s.start[:2]), n, f))
         return sorted(o, key=lambda t: t[0])
     def tell(s, brief=False):
@@ -93,7 +94,7 @@ def tilt(b, w, secs):
     if not b.touch(b.held["body"]): b.detach(); raise Miss("lost it while tilting")
 def do(b, S, s):
     """carry out one step, or raise Miss with the reason"""
-    e = b.env; w = s.get("do"); b.round = 0; b.skip = None
+    S.named |= {v for v in s.values() if isinstance(v, str) and v in b.env.fixtures}; e = b.env; w = s.get("do"); b.round = 0; b.skip = None
     if w in ("open", "close"):
         f = S.f(s["what"]); to = 1.0 if w == "open" else 0.0
         if isinstance(f, Fridge): return fridge(b, to, s.get("part", "fridge"), f)
