@@ -91,7 +91,7 @@ class Works(Hands):
         s.gentle = turn; t0 = time.time(); v0 = s.jval(j); sg = np.sign(goal - v0); part = set(G); cur = s.base4(); best = None; body = s.m.jnt_bodyid[j]; n = 0
         c = s.points(body, G)[0].mean(0); mid = s.moved(j, (goal - v0) / 2, c, np.eye(3))[0]
         for b in [cur] + s.stands((c + mid) / 2, dist=dist, maxn=12):
-            f = np.array([np.cos(b[2]), np.sin(b[2])]); C = sorted(((sc + 1.0 * sum(np.linalg.norm(p - x) < .03 and R[:, 2] @ z > .8 and kd == kind for x, z, kd in bad), p, R, cl, kind) for sc, p, R, cl, kind in s.handles(j, sg, G, f, kinds, turn)), key=lambda x: x[0]); s.sync(); s.put_base(b); m = 0; quota = dict(push=30, hold=50, hook=30)
+            f = np.array([np.cos(b[2]), np.sin(b[2])]); C = sorted(((sc + 1.0 * sum(np.linalg.norm(p - x) < .03 and R[:, 2] @ z > .8 and kd == kind for x, z, kd in bad), p, R, cl, kind) for sc, p, R, cl, kind in s.handles(j, sg, G, f, kinds, turn)), key=lambda x: x[0]); s.sync(); s.put_base(b); m = 0; quota = {x: n_ * (2 if len(kinds) == 1 else 1) for x, n_ in dict(push=30, hold=50, hook=30).items()}
             for sc, p, R, closed, kind in C:
                 if filt and not filt(p, R): continue
                 if not .2 < np.linalg.norm(p - s.d2.site_xpos[s.org]) < .86: continue

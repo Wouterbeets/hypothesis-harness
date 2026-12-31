@@ -47,8 +47,8 @@ class Hands(Body):
             w = a[j].min(); c = P[i] + y * w / 2
             y = y + rng.normal(0, .02, 3); y /= np.linalg.norm(y)
             for _ in range(3):
-                z = prefer + rng.normal(0, .45, 3)
-                if toward is not None and rng.random() < .5: z = np.array([*toward, 0.0]) + rng.normal(0, .3, 3) + prefer * rng.uniform(0, 1)
+                z = prefer + rng.normal(0, .45, 3); u = rng.random()
+                if toward is not None and u < .7: z = np.array([*toward, 0.0]) * (1 if u < .35 else .6) + rng.normal(0, .25, 3) + prefer * (rng.uniform(0, .3) if u < .35 else rng.uniform(.5, 1))
                 z = z - y * (z @ y)
                 if np.linalg.norm(z) < .3: continue
                 z /= np.linalg.norm(z)
@@ -63,7 +63,13 @@ class Hands(Body):
                     if deep < -.032: continue
                     sc = near * np.linalg.norm(c - com) / max(ext, .05) + .5 * (1 - z @ prefer) + 4 * max(0, w - .06) + (.4 if w < .006 else 0) + end + 6 * max(0, .012 - deep) + rng.random() * .25
                     out.append((sc, c + z * deep, frame(z, y if rng.random() < .5 else -y), w))
-        return sorted(out, key=lambda x: x[0])
+        return s.mixed(out)
+    @staticmethod
+    def mixed(out):
+        """best first, but steep, slanted and level approaches take turns, so one blocked direction cannot hide the others"""
+        C = {}
+        for x in sorted(out, key=lambda x: x[0]): C.setdefault(0 if x[2][2, 2] < -.85 else 1 if x[2][2, 2] < -.4 else 2, []).append(x)
+        return [x for _, _, x in sorted(((i * (1 + .6 * k), k, x) for k, L in C.items() for i, x in enumerate(L)), key=lambda t: t[:2])]
     def grasp_ok(s, body, p, R, back=.09, deep_ok=.002):
         """in the scratch copy: can the open hand be here, and in front of here?"""
         s.d2.qpos[s.fq] = [.04, -.04]; g0 = s.root[body]
@@ -114,7 +120,7 @@ class Hands(Body):
         st = ([cur] if here else []) + s.stands(p0); tested = 0
         for b in st:
             f = np.array([np.cos(b[2]), np.sin(b[2])]); n = 0
-            G = sorted(((sc + 1.0 * sum(np.linalg.norm(p - x) < .025 and R[:, 2] @ Z > .8 for x, Z in bad), p, R, w) for sc, p, R, w in s.grasps(body, prefer=prefer, toward=f, maxw=maxw)), key=lambda x: x[0])
+            G = sorted(((sc + 1.0 * sum(np.linalg.norm(p - x) < .025 and R[:, 2] @ Z > .8 for x, Z in bad), p, R, w) for sc, p, R, w in s.grasps(body, prefer=prefer, toward=f, maxw=maxw)), key=lambda x: x[0]); G = s.mixed(G)
             s.sync(); s.put_base(b)
             for sc, p, R, w in G:
                 if filt and not filt(p, R): continue

@@ -224,7 +224,7 @@ class Body:
             if np.abs(s.q() - path[-1]).max() < .15: break
             s.step(pts[-1])
         return s.err(*pts[-1])[0]
-    def reach(s, p, R, ignore=None, v=.045, budget=3.0, q=None, tol=.015):
+    def reach(s, p, R, ignore=None, v=.045, budget=3.0, q=None, tol=.015, again=True):
         """collision-free move of the hand to a pose, base still"""
         s.sync(); qa = s.q(); qb = s.ik(p, R) if q is None else q
         if qb is None: raise Miss("no arm pose")
@@ -234,6 +234,8 @@ class Body:
         path = s.rrt(qa, qb, ig, budget)
         if path is None: raise Miss("no path")
         e = s.follow(path, v=v, tol=tol)
+        if e > .05 and again:            # the elbow went another way than planned: plan again from here
+            p0, R0 = s.eef(); s.go(p0 - R0[:, 2] * .05 + [0, 0, .03], v=.03, settle=3); return s.reach(p, R, ignore, v, budget, qb, tol, again=False)
         if e > .05: raise Miss(f"arm stopped {e:.2f} m short, touching {s.touching()}, elbow off {np.abs(s.q() - qb).max():.2f}")
         return e
     # ---- driving
