@@ -141,6 +141,10 @@ void reflex_act(const Reflex *r, const float *x, const float *Vin, const float *
         if (q->gate3 >= 0 && !(q->s3 * (SRC(q->gate3) - q->t3) > 0)) continue;
         a[q->out] += (q->c ? q->c * SRC(q->in) * (q->by >= 0 ? SRC(q->by) : 1) : 0) + q->c0;
     }
+    reflex_clamp(r, a);
+}
+void reflex_free(Reflex *r) { cell_close(r->cell); free(r); }
+void reflex_clamp(const Reflex *r, float *a) {
     if (r->is_v) for (int i = 0; i < r->nv; i++) {
         a[i] = fminf(8, fmaxf(-8, a[i])); a[r->nv + i] = fminf(1, fmaxf(0, a[r->nv + i]));
         if (hh_words && i < 4) { float *z = a + 2 * r->nv + HH_SLOT - 4 + i; *z = fminf(8, fmaxf(-8, *z)); }

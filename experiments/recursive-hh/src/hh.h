@@ -37,6 +37,7 @@ struct World {
     const char *about;           /* one paragraph for the minds: units and what the injected parts expect */
     int naux;                    /* extra sensors after the nx channels: rules can read them, world models never saw them */
     int slots; char slot[HH_SLOT][64]; /* reflexes of this world that a V may name */
+    void (*raw)(const World *, double *q, double *v, int *nq, int *nqv, double *t); const char *xml;   /* the body's exact pose and speed, and its model file, for reflexes written in C (NULL: it has none) */
 };
 
 /* ---- small deterministic rng ---- */
@@ -82,8 +83,9 @@ typedef struct { int out, in, gate; float c, c0, t, sign; int by, gate2, gate3; 
 extern char hh_err[200];             /* why the last rule file could not be read */
 extern int hh_words;                /* the last 4 who-slots are free words, say.0..3, handed down until a level says otherwise */
 extern __thread const float *hh_was;
+typedef struct Cell Cell;             /* C code written by a mind, running in a process of its own (src/incell.c) */
 typedef struct Reflex {
-    char name[64];
+    char name[64]; Cell *cell; int back;          /* back: the reflex that acts when the cell crashes or is late */
     int nx, nv, na, is_v, nea, nev;               /* nea/nev: encoded action / V sizes */
     Net pi, f;
     float *sdx, *ascale, *amu, *asd;
@@ -107,6 +109,9 @@ Reflex *reflex_native(const char *path, const World *w);   /* injected C reflexe
 void reflex_learn_model(Reflex *r, const float *x, const float *a, const float *y, float rate, float fade);
 void reflex_learn_policy(Reflex *r, const float *x, const float *Vin, const float *base, float rate); /* one step up V through its own model */
 void reflex_forget(Reflex *r);
+void reflex_clamp(const Reflex *r, float *a); void reflex_free(Reflex *r);
+Cell *cell_open(const char *path, const World *w); void cell_close(Cell *k); void cell_life(Cell *k, double dt); void cell_say(const Cell *k, FILE *f); void cell_names(const World *w, const char *path);
+int cell_act(Cell *k, const float *x, const float *V, const float *was, float *a);
 
 /* how bad a miss is: d^2 when small, 2|d| when large, so one far-off wish cannot drown everything else */
 static inline float miss_of(float d) { return 2 * (sqrtf(1 + d * d) - 1); }
@@ -155,7 +160,7 @@ typedef struct Level {
     float trust[HH_MAXR];
     float debt[HH_MAXR]; long owned[HH_MAXR];   /* how far results fell short of what judges promised when this reflex drove */
     float sdx[HH_MAXX];
-    int driver, held;
+    int driver, held; double tick; long stood_in;   /* seconds per tick of mine; ticks in which an older reflex stood in for a crashed or late cell */
     float lean[HH_SLOT * HH_MAXA / 8]; int nlean;  /* bottom only: what each injected reflex proposed this tick */
     int slotof[HH_SLOT];         /* slot -> my reflex */
     int surprised, cut_up; long lastcut, cuts;     /* my bet broke this tick / my child stopped me early */

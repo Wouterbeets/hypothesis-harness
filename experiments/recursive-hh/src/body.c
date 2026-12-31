@@ -135,6 +135,7 @@ static void g1_look(G1 *s) {
 static const float *g1_obs(World *w) { return ((G1 *)w->self)->x; }
 static int g1_dead(World *w) { return ((G1 *)w->self)->down; }
 static void g1_reset(Body *b, uint64_t seed, float n);
+static void g1_raw(const World *w, double *q, double *v, int *nq, int *nqv, double *t) { const G1 *s = w->self; if (nq) *nq = M->nq, *nqv = M->nv; if (q) memcpy(q, s->d->qpos, 8 * M->nq), memcpy(v, s->d->qvel, 8 * M->nv); if (t) *t = s->b.time; }
 static void tour_next(G1 *s) {
     double far = s->b.tour * (0.7 + 0.6 * rng_f(&s->b.trng)), th = s->gyaw + 2.0 * (2 * rng_f(&s->b.trng) - 1); const double *c = s->d->subtree_com + 3;
     s->gx = c[0] + far * cos(th); s->gy = c[1] + far * sin(th); s->gyaw = th;        /* face the way it walks */
@@ -242,7 +243,7 @@ static Body *g1_open(int golf) {
     G1 *s = calloc(1, sizeof *s); s->d = mj_makeData(M);
     s->foot[0] = mj_name2id(M, mjOBJ_BODY, "left_ankle_roll_link"); s->foot[1] = mj_name2id(M, mjOBJ_BODY, "right_ankle_roll_link");
     s->torso = mj_name2id(M, mjOBJ_BODY, "torso_link"); s->pelvis = mj_name2id(M, mjOBJ_BODY, "pelvis");
-    s->b.w = (World){ NXG, NVG, NJ, 0, g1x, g1a, s, g1_obs, g1_step, g1_dead };
+    s->b.w = (World){ NXG, NVG, NJ, 0, g1x, g1a, s, g1_obs, g1_step, g1_dead }; s->b.w.raw = g1_raw; s->b.w.xml = getenv("HH_G1") ? getenv("HH_G1") : golf ? "assets/g1_ball.xml" : "assets/g1_feet.xml";
     s->b.w.about = "A 33 kg humanoid, 1.3 m tall, that gets shoved. x is forward, y is left, all in the robot's own heading. "
         "Units of 1.0: height 10 cm off the usual, lean 0.2 rad, com (centre of mass relative to the feet) and cop 10 cm, vel 0.3 m/s, spin 1 rad/s, step_x 20 cm between the feet, step_y 10 cm, "
         "load 1 = twice the usual share, pace = targets reached lately (a leaky count over 40 s, halved), goal_x/goal_y (where the target is, seen from me) 40 cm, goal_yaw 0.5 rad, q 0.3 rad, dq 3 rad/s. down is 10 when it has fallen. "

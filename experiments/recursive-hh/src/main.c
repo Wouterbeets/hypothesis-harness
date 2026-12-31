@@ -61,7 +61,7 @@ static void stack_open(Stack *s, const char *path, int depth, char **over, int n
     /* the file gives each level its own ratio to the level below; a level as a world runs parent-ratio ticks */
     int r[12]; for (int i = 0; i < s->n; i++) r[i] = s->lv[i].c.ratio;
     s->b->sub = r[0]; double t = s->b->tick * r[0]; extern float walker_every, walker_tick; walker_tick = t; walker_every = fmax(1, round(0.02 / t));
-    for (int i = 0; i < s->n; i++) { t *= i ? r[i] : 1; s->tick[i] = t; s->lv[i].fadeout = expf(-t); s->lv[i].slack = 1; s->lv[i].c.ratio = i + 1 < s->n ? r[i + 1] : 1; }
+    for (int i = 0; i < s->n; i++) { t *= i ? r[i] : 1; s->tick[i] = t; s->lv[i].tick = t; s->lv[i].fadeout = expf(-t); s->lv[i].slack = 1; s->lv[i].c.ratio = i + 1 < s->n ? r[i + 1] : 1; }
 }
 static void stack_reset(Stack *s, uint64_t seed, float noise) { s->b->reset(s->b, seed, noise); level_reset(&s->lv[s->n - 1]); }
 
@@ -336,6 +336,7 @@ static void report(Stack *all, int nt) {
         printf("%-6s tick %7.3f s  think %6.1f us  missed %.1f%%  switches %.1f%%  cut short %.1f%%  wakes %ld  V promised %+.3f got %+.3f ", q->name, all[0].tick[l], ns / tk / 1e3, 100.0 * ms / tk, 100.0 * sw / tk, 100.0 * ct / tk, wk, said / tk, did / tk);
         int shown = 0; for (int i = 0; i < R && shown < 8; i++) if (dr[i] * 50 > tk) { printf(" %s:%.0f%%(t%.2f)", q->r[i]->name, 100.0 * dr[i] / tk, q->trust[i]); shown++; }
         printf("\n");
+        for (int i = 1; i < R; i++) if (q->r[i]->cell) for (int t = 0; t < nt; t++) if (all[t].lv[l].drove[i]) { printf("       %s in C, thread %d: ", q->r[i]->name, t); cell_say(all[t].lv[l].r[i]->cell, stdout); }
     }
 }
 
