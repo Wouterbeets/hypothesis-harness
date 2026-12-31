@@ -1,0 +1,8 @@
+G1, 3 injected+learned, 02:20 UTC, 200 lives per cell, seeds 50001+, target 0.7 m away. fell counts as 2.0 m
+0 / 10 / 20 / 30 / 40 N s: upright, mean distance to target (0.7 m away at start)
+stander alone                100.0% 0.70m |  76.0% 1.01m |   0.0% 2.00m |   0.0% 2.00m |   0.0% 2.00m |
+walker alone                 100.0% 0.85m | 100.0% 1.19m |  85.5% 1.65m |  51.5% 1.81m |  22.0% 2.00m |
+level 1 learned              100.0% 0.80m | 100.0% 0.85m |  99.5% 1.16m |  68.5% 1.80m |  15.5% 1.99m |
+2 levels                     100.0% 0.33m | 100.0% 0.31m |  98.5% 0.42m |  57.0% 1.33m |  15.0% 1.91m |
+3 levels                     100.0% 0.33m | 100.0% 0.31m |  99.0% 0.42m |  56.0% 1.34m |  15.5% 1.92m |
+3 levels, no minds           100.0% 0.80m | 100.0% 0.85m |  99.0% 1.16m |  71.5% 1.80m |  16.0% 1.99m |

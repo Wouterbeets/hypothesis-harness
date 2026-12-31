@@ -1,0 +1,6 @@
+w.vel_x += 0 * height + 1
+w.vel_y += 0 * height + 1
+w.spin_z += 0 * height + 1
+g.vel_x += 0.25 * goal_x + 0
+g.vel_y += 0.2 * goal_y + 0
+g.spin_z += 0.3 * goal_yaw + 0

@@ -7,6 +7,8 @@ r.set('model', 'g1_feet')
 for c in r.findall('compiler'): c.attrib.pop('meshdir', None)
 def feet(g): return g.get('class') == 'foot'
 def strip(b):
+    for j in list(b.findall('joint')):          # arms hold still: weld them
+        if any(k in j.get('name') for k in ('shoulder', 'elbow', 'wrist')): b.remove(j)
     for g in list(b.findall('geom')):
         if not feet(g): b.remove(g)
     for c in b.findall('body'): strip(c)
@@ -18,6 +20,12 @@ for tag in ('contact', 'sensor'):
     for e in r.findall(tag): r.remove(e)
 for d in r.iter('default'):          # no materials/meshes left to refer to
     for g in d.findall('geom'): g.attrib.pop('material', None)
+act = r.find('actuator')
+for p in list(act):
+    if any(k in p.get('name') for k in ('shoulder', 'elbow', 'wrist')): act.remove(p)
+for k in r.iter('key'):
+    for a_ in ('qpos', 'ctrl'):
+        if k.get(a_): k.set(a_, ' '.join(k.get(a_).split()[:22 if a_ == 'qpos' else 15]))
 KP = dict(hip_pitch=150, hip_roll=150, hip_yaw=100, knee=200, ankle=80, waist=200, shoulder=60, elbow=60, wrist=20)
 KD = dict(hip_pitch=4, hip_roll=4, hip_yaw=3, knee=5, ankle=2.5, waist=5, shoulder=2, elbow=2, wrist=1)
 for p in r.find('actuator'):
