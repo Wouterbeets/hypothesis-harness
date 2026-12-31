@@ -96,7 +96,8 @@ In this run auditions copied what the real robots had learned about their broken
 | 41 s: slower and slightly left | 6.48 | 2.69 | +0.21 ± 0.23 |
 | 10 ms: tip the trunk toward a far target | 6.83 | 2.90 | +0.15 ± 0.25 |
 
-They were judged losers live. The 80 ms one looks real but is not proven at under 2 standard errors, picked from three.
+They were judged losers live. The 80 ms one was run again on 24 new robots: 6.82 against 6.43 targets, +0.35 ± 0.20. Over both sets targets rise by
+0.44 ± 0.06 a minute with falls unchanged, so `ladders/g1_stack2.cfg` now drives with it. The live audition threw away a real improvement.
 
 **What this says**
 - Minds at every level beat one mind at the top in the first run, and both beat none. The gain is speed between targets, not fewer falls.
