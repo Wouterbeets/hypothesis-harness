@@ -137,7 +137,7 @@ def _(b, e):
             free = [x for x in B if not has(x, n[:-1])]
             if not free or any(in_(b, n, x) for x in B): continue
             other = ("meat" if n[0] == "v" else "vegetable")
-            try: fill(b, n, free[0], avoid=[f"{other}{i}" for i in (0, 1) if in_(b, f"{other}{i}", free[0])], n=1)
+            try: fill(b, n, free[0], avoid=[f"{other}{i}" for i in (0, 1) if in_(b, f"{other}{i}", free[0])], n=1, tries=1)
             except Miss as x: b.note(later=n, why=str(x)[:120])
         if all(has(x, y) for x in B for y in ("vegetable", "meat")): return b.tuck()
     raise Miss("lunches not complete")
