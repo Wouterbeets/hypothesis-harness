@@ -137,7 +137,7 @@ The learned rules on fresh lives, no minds running, no wind (16 robots x 10 min)
 - 10 rewrites won: five at 80 ms, one at 0.64 s, two at 5 s, two at 41 s. The 10 ms and 5.5 min levels won none.
 - Here the slower levels matter: taking away their rules costs 4.7 +/- 0.3 points a minute. They turn the body slowly towards the hole and choose cheap moments to recharge.
 - The levels made up their own words. `say.3 = 3` came to mean "go and charge now", sent by the 5 s level and obeyed at 80 ms.
-- Not solved: the wind. It was stronger than intended: a resting ball rolls off by itself, faster than the robot walks. Two rewrites won about 1 point each, and play stayed near -8.
+- Not solved: the wind. It was stronger than intended: a resting ball rolls off by itself, faster than the robot walks. Two rewrites won about 1 point each, and play stayed near -8. On fresh lives with wind: start -7.8, the calm-weather rules -8.7, the rules after the wind rewrites -7.3 (+0.4 +/- 0.4 over start, so nothing proven).
 - A naming bug: a winner called `l1_006` had the same name as an older rule, so live robots ran the old one from minute 24.6 until the next winner. Fixed. The minutes in between are left out above.
 
 ### Speed
