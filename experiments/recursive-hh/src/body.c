@@ -5,7 +5,9 @@
 #include <string.h>
 
 static inline float ache(const Body *b, int i) { return b->time >= b->hurtat ? 1 + b->hurt[i] : 1; }
-static inline void due(Body *b) { if (b->pat > 0 && b->time >= b->pat - 1e-5f) { b->pat = 0; b->push(b, b->pjx, b->pjy, 0.1f); } }
+static inline void due(Body *b) {
+    if (b->rain > 0 && b->time >= b->rat) { float j = b->rain * rng_f(&b->rrng), th = 6.2832f * rng_f(&b->rrng); b->push(b, j * cosf(th), j * sinf(th), 0.1f); b->rat = b->time + b->rmin + b->rspan * rng_f(&b->rrng); }
+    if (b->pat > 0 && b->time >= b->pat - 1e-5f) { b->pat = 0; b->push(b, b->pjx, b->pjy, 0.1f); } }
 
 /* ------------------------------------------------------------------ simple balance model */
 typedef struct { Body b; float c[2], v[2], p[2], J[2]; int left; float x[11]; int down; } Lip;
@@ -34,7 +36,7 @@ static void lip_step(World *w, const float *a) {
 }
 static int lip_dead(World *w) { return ((Lip *)w->self)->down; }
 static void lip_reset(Body *b, uint64_t seed, float n) {
-    Lip *s = b->w.self; Rng r = { seed }; s->down = 0; s->left = 0; b->time = b->pat = 0;
+    Lip *s = b->w.self; Rng r = { seed }; s->down = 0; s->left = 0; b->time = b->pat = b->rain = 0;
     for (int i = 0; i < 2; i++) { s->c[i] = n * 0.03f * rng_n(&r); s->v[i] = n * 0.08f * rng_n(&r); s->p[i] = 0; }
 }
 static void lip_push(Body *b, float jx, float jy, float secs) {
@@ -137,7 +139,7 @@ static void g1_reset(Body *b, uint64_t seed, float n) {
     mj_forward(M, d);
     double lo = 1e9; for (int g = 0; g < M->ngeom; g++) if (M->geom_type[g] != mjGEOM_PLANE) lo = fmin(lo, d->geom_xpos[3 * g + 2] - M->geom_size[3 * g]);
     d->qpos[2] -= lo; mj_forward(M, d); mj_subtreeVel(M, d);
-    memset(s->last, 0, sizeof s->last); s->left = 0; b->time = b->pat = 0; s->gx = d->subtree_com[3]; s->gy = d->subtree_com[4]; s->gyaw = 0; g1_look(s);
+    memset(s->last, 0, sizeof s->last); s->left = 0; b->time = b->pat = b->rain = 0; s->gx = d->subtree_com[3]; s->gy = d->subtree_com[4]; s->gyaw = 0; g1_look(s);
 }
 static void g1_push(Body *b, float jx, float jy, float secs) { G1 *s = b->w.self; s->left = (int)(secs / b->tick + 0.5f); if (s->left < 1) s->left = 1; s->F[0] = jx / (s->left * b->tick); s->F[1] = jy / (s->left * b->tick); }
 const double *g1_pose(void) { return q0; }

@@ -60,6 +60,7 @@ typedef struct Body {
     float mass;
     float time;
     float pat, pjx, pjy;                          /* a push waiting for its moment (pat <= 0: none), so its timing does not depend on who is watching */
+    float rain, rat, rmin, rspan; Rng rrng;       /* a rain of random pushes up to `rain` N s, every rmin..rmin+rspan seconds */
     float hurt[16], hurtat;                       /* damage: from hurtat on, action i is worth (1 + hurt[i]) of what was asked; -2 reverses it */
     float sense;                                  /* sensor noise, in channel units */
 } Body;

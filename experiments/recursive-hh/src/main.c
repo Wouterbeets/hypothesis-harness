@@ -117,9 +117,9 @@ static void collect(Stack *all, int c, char **v) {
             stack_reset(s, rng_u64(&r), noise * 2 * rng_f(&r));
             top->explore = rng_f(&r) < 0.85f; top->rng = r; rng_u64(&r);
             top->xsig = sig * powf(10, -1.5f + 1.5f * rng_f(&r)); top->xhold = powf(10, 1.7f * rng_f(&r)) - 1; top->xmask = powf(10, -1.2f + 1.2f * rng_f(&r));
-            float T = secs * (0.3f + rng_f(&r)), nextpush = rng_f(&r) * 3, nextV = 0, ngoal = 0, V[HH_MAXA], tick = s->tick[s->n - 1]; Coach k; coach_init(&k, s, coach);
+            float T = secs * (0.3f + rng_f(&r)), nextV = 0, ngoal = 0, V[HH_MAXA], tick = s->tick[s->n - 1]; Coach k; coach_init(&k, s, coach);
+            b->rain = pushmax; b->rat = rng_f(&r) * 3; b->rmin = 1; b->rspan = 2; b->rrng.s = rng_u64(&r);
             while (b->time < T && !b->w.dead(&b->w)) {
-                if (b->time >= nextpush && pushmax > 0) { float j = pushmax * rng_f(&r), th = 6.2832f * rng_f(&r); b->push(b, j * cosf(th), j * sinf(th), 0.1f); nextpush = b->time + 1 + 2 * rng_f(&r); }
                 if (goal > 0 && b->goal && b->time >= ngoal) { float d = goal * rng_f(&r), th = 6.2832f * rng_f(&r); set_goal(s, d * cosf(th), d * sinf(th), rng_f(&r) < 0.5f ? 0 : rng_n(&r)); ngoal = b->time + 3 + 5 * rng_f(&r); }
                 coach_tick(&k, s, &r);
                 if (b->time >= nextV) { if (rng_f(&r) < vmix) random_V(&r, s, top->x, V); else memcpy(V, s->root, 4 * NVA(nv)); nextV = b->time + tick * (1 + 16 * rng_f(&r)); }
@@ -169,9 +169,8 @@ static void live(Stack *all, int c, char **v) {
             q->c.solo = rng_f(&r) < 0.25f ? boss(q, &r) : -1; q->tap.cap = 8192; if (!q->tap.buf) q->tap.buf = malloc(4ul * q->tap.cap * level_row(q));
             q->tap.n = q->tap.left = 0; q->tap.tag = e; q->tap.keep = fminf(1, rows * s->tick[l] / (E * expect));
         }
-        float next = rng_f(&r) * 2, ngoal = 0; Coach k; coach_init(&k, s, coach);
+        float ngoal = 0; b->rain = pushmax; b->rat = rng_f(&r) * 2; b->rmin = 1.5f; b->rspan = 2; b->rrng.s = rng_u64(&r); Coach k; coach_init(&k, s, coach);
         while (b->time < mins && !b->w.dead(&b->w)) {
-            if (b->time >= next) { float j = pushmax * rng_f(&r), th = 6.2832f * rng_f(&r); b->push(b, j * cosf(th), j * sinf(th), 0.1f); next = b->time + 1.5f + 2 * rng_f(&r); }
             if (goal > 0 && b->goal && b->time >= ngoal) { float d = goal * rng_f(&r), th = 6.2832f * rng_f(&r); set_goal(s, d * cosf(th), d * sinf(th), rng_f(&r) < 0.5f ? 0 : rng_n(&r)); ngoal = b->time + 3 + 5 * rng_f(&r); }
             coach_tick(&k, s, &r);
             top->up.step(&top->up, s->root);
