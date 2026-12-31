@@ -35,11 +35,12 @@ nV = 2 * nv + 8; nE = 3 * nv + 8; nA = nE if isv else na; X, V, U, Y = D[:, :nx]
 D[:, np_:nx] *= 1
 dx = Y - X[:, :np_]
 sdx = torch.quantile(dx[torch.randint(0, n, (min(n, 200000),))].abs(), 0.9, dim=0) / 1.645
-sdx = torch.maximum(sdx, 0.7 * dx.std(0)).clamp(min=1e-4)
+sdx = torch.maximum(sdx, float(os.environ.get('FLOOR', 0.7)) * dx.std(0)).clamp(min=1e-4)
 def encv(V, x): g, w = V[..., :nv], V[..., nv:2 * nv]; return torch.cat([w * (g - x[..., :nv]), V[..., nv:], w * g], -1)
 def phys(x): return torch.cat([x[..., :np_], torch.zeros_like(x[..., np_:])], -1)
 def enca(a, x): return encv(a, x) if isv else a
 E = torch.cat([enca(U[i:i + 65536], X[i:i + 65536]) for i in range(0, n, 65536)]); amu, asd = E.mean(0), E.std(0) + 1e-3
+if not os.environ.get('NOTAIL'): s_ = (E[torch.randint(0, n, (100000,))] - amu).abs(); asd = torch.maximum(asd, s_.kthvalue(98000, 0).values / 2)     # tried now and then is still tried: only what was hardly ever seen counts as odd
 ascale = torch.cat([torch.full((nv,), A.gscale), torch.full((nv,), A.wscale), torch.zeros(8)]) if isv else torch.ones(na)
 
 class Net(torch.nn.Module):
@@ -98,6 +99,8 @@ with torch.no_grad():
     x = X[r]; sh = enca(U[r][torch.randperm(len(r))], x); w = mdl(torch.cat([phys(x), sh], -1).expand(K, -1, -1)) - y
     print(f'{time.time()-t0:.0f}s rows {n}  model R2 by channel:', ' '.join(f'{v:.2f}' for v in r2.max(0).values), '| mean', ' '.join(f'{v:.3f}' for v in r2.mean(1)),
           '| share', ' '.join(f'{(best == k).float().mean():.2f}' for k in range(K)), '| err real/shuffled action', ' '.join(f'{a:.3f}/{b:.3f}' for a, b in zip(q.clamp(-3,3).pow(2).mean((1, 2)), w.clamp(-3,3).pow(2).mean((1, 2)))))
+    if not os.environ.get('NOSHRINK'):       # a model keeps quiet about channels it cannot predict: its forecast shrinks to 'no change' by its own skill
+        keep = r2.nan_to_num(0, 0, 0).clamp(0, 1); mdl.W3.data *= keep[:, None]; mdl.b3.data *= keep[:, None]; mdl.S.data *= keep[:, None]
 for q_ in mdl.parameters(): q_.requires_grad_(False)
 
 opt = torch.optim.Adam(pol.parameters(), lr=A.lr); N = A.psteps or A.steps; b = A.batch // 2; log = []
@@ -142,7 +145,7 @@ with torch.no_grad():                        # how far this level's actions can 
     a = rest + ascale * 0.5 * torch.randn(rest.shape); a = torch.cat([a[..., :nv].clamp(-8, 8), a[..., nv:2 * nv].clamp(0, 1), a[..., 2 * nv:]], -1) if isv else a.clamp(-1, 1)
     f = lambda a: lead(x[..., :np_] + sdx * mdl(torch.cat([phys(x), enca(a, x)], -1)), v); reach = (f(a) - f(rest)).pow(2).mean((1, 2), keepdim=True).sqrt() + 1e-7
     print('reach', ' '.join(f'{v:.1e}' for v in reach[-1, 0, 0]))
-eff = A.effort * 4. ** (torch.arange(K) - 1.)[:, None]; eff[-1] = A.effort     # from bold to timid: the audition picks the step size
+eff = A.effort * float(os.environ.get('SPREAD', 4)) ** (torch.arange(K) - 1.)[:, None]; eff[-1] = A.effort     # from bold to timid: the audition picks the step size
 for i in range(N):
     sched(opt, A.lr, i, N); r = torch.randint(0, n, (K, b)); x = X[r]; v = V[r]
     B = None if isv else lean(r); a, o = act(x, v, B); e = enca(a, x)

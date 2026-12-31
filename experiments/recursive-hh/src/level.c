@@ -99,6 +99,7 @@ int level_load(Level *l, const char *dir) {
     if (!l->below->is_v) l->nlean = l->up.slots;
     for (int i = 1; i < l->nr; i++) if (l->r[i]->has_model) { memcpy(l->sdx, l->r[i]->sdx, 4 * NP(l->up.nx)); break; }
     char p[600], nm[64]; snprintf(p, sizeof p, "%s/first.txt", dir); FILE *f = fopen(p, "r");
+    for (int i = l->nr - 1; i > 0; i--) if (l->r[i]->has_model) l->first = i;      /* before any audition: something that tries, rather than something that does nothing */
     if (f) { float pr = l->c.proof; if (fscanf(f, "%63s %f", nm, &pr) >= 1) for (int i = 0; i < l->nr; i++) if (!strcmp(l->r[i]->name, nm)) l->first = i; l->c.proof = pr; fclose(f); }
     for (int i = 1; i < l->nr; i++) if (l->r[i]->mind) for (int j = 0; j < l->nr; j++) if (!l->r[j]->mind && !strcmp(l->r[j]->name, l->r[i]->ontoname)) l->r[i]->onto = j;
     l->driver = l->first; return l->nr - 1;

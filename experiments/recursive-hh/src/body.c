@@ -125,6 +125,7 @@ static void g1_step(World *w, const float *a) {
     for (int n = 0; n < s->b.sub; n++) {
         due(&s->b); f[0] = f[1] = 0; if (s->left > 0) { f[0] = s->F[0]; f[1] = s->F[1]; s->left--; }
         mj_step(M, d); s->b.time += s->b.tick;
+        if (s->b.film && s->b.time >= s->b.frame) { s->b.trace(&s->b, s->b.film); s->b.frame += 0.02f; }
     }
     mj_kinematics(M, d); mj_comPos(M, d); mj_comVel(M, d); mj_subtreeVel(M, d);
     g1_look(s);
