@@ -74,12 +74,19 @@ def fridge(b, to, part="fridge"):
     f = b.env.fridge
     for n in f._fridge_door_joint_names if part == "fridge" else f._freezer_door_joint_names: b.door(f, to, names=[n], done=(lambda n=n: f.get_joint_state(b.env, [n])[n] > .88) if to > .5 else None)
 
+def close(b, fx):
+    """shut every door of a fixture and make sure"""
+    for i in range(3):
+        if fx.is_closed(b.env): return
+        first(b, lambda: b.door(fx, 0.0), lambda: b.tuck())
+def state(b, *pairs, fx=None): b.note(state={f"{a} in {c}": bool(in_(b, a, c)) for a, c in pairs}, doors=fx and {k: round(float(v), 4) for k, v in fx.get_joint_state(b.env, fx.door_joint_names).items()}, far=round(float(np.linalg.norm(b.eef()[0] - b.bodypos(b.obj(pairs[0][0])))), 2), tilt=round(float(np.degrees(np.arccos(np.clip(b.d.xmat[b.obj(pairs[0][0])][8], -1, 1)))), 0))
 @task("BreadSelection")
 def _(b, e): fill(b, "croissant", "cutting_board"); fill(b, "jam", "cutting_board", ["croissant"])
 @task("ArrangeTea")
-def _(b, e): fill(b, "obj2", "container"); fill(b, "obj", "container", ["obj2"]); b.door(e.cab, 0.0)
+def _(b, e): fill(b, "obj2", "container"); fill(b, "obj", "container", ["obj2"]); close(b, e.cab); b.tuck(); state(b, ("obj", "container"), ("obj2", "container"), fx=e.cab)
 @task("WeighIngredients")
-def _(b, e): fill(b, "obj", "digital_scale"); b.door(e.cab, 0.0)
+def _(b, e): 
+    for _ in range(3): fill(b, "obj", "digital_scale"); close(b, e.cab); b.tuck(); b.wait(5); state(b, ("obj", "digital_scale"), fx=e.cab)
 @task("CategorizeCondiments")
 def _(b, e):
     for x, y in (("obj1", "cab_obj1"), ("obj2", "cab_obj2")): move(b, x, lambda: beside(b, y, e.cab), facing=b.facing(e.cab))
@@ -154,9 +161,9 @@ def _(b, e):
     m = e.microwave; b.door(m, 1.0); move(b, "waffle_container", lambda: b.room(m, margin=.08)[:14], facing=b.facing(m)); b.door(m, 0.0); b.press(f"{m.name}_start_button", lambda: m.get_state()["turned_on"])
 @task("WashFruitColander")
 def _(b, e):
-    s = e.sink; w = b.d.site(f"{s.naming_prefix}water").xpos.copy()
-    def spots(): return [(w[0] + x, w[1] + y, z) for x, y in ((0, 0), (.03, 0), (-.03, 0), (0, .03), (0, -.03)) for z in [b.ray_down(w[0] + x, w[1] + y, w[2] - .02, mine(b))[0]] if z is not None]
-    move(b, "colander", spots, drop=True)
+    s = e.sink; w = b.d.site(f"{s.naming_prefix}water").xpos.copy(); rim = s.get_ext_sites(relative=False)[3][2]
+    def spots(): return [(w[0] + x, w[1] + y, z, rim) for x, y in ((0, 0), (.03, 0), (-.03, 0), (0, .03), (0, -.03)) for z in [b.ray_down(w[0] + x, w[1] + y, w[2] - .02, mine(b))[0]] if z is not None]
+    move(b, "colander", spots, drop=True, facing=b.facing(s))
     for i in range(e.num_fruit): fill(b, f"fruit{i}", "colander")
     b.work(f"{s.naming_prefix}handle_joint", 1.0, tol=.4, done=lambda: s.get_handle_state(e)["water_on"])
 @task("ArrangeBreadBasket")

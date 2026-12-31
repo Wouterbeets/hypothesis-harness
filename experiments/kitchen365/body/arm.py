@@ -96,8 +96,11 @@ class Body:
         if s.ctl.goal_pos is None: return s.eef()
         o, O = s.origin(); return o + O @ np.array(s.ctl.goal_pos), O @ np.array(s.ctl.goal_ori)
     def gripper(s, close, n=8):
-        T = s.target_now(); s.grip = 1.0 if close else -1.0
-        for i in range(n): s.step(T)
+        """close (or open) until the fingers stand still, at least n steps unless they stop sooner"""
+        T = s.target_now(); s.grip = 1.0 if close else -1.0; still = 0
+        for i in range(n if n < 5 else 16):
+            w = s.width(); s.step(T); still = still + 1 if abs(s.width() - w) < .0008 else 0
+            if i > 3 and still > 2: break
     def go(s, p, R=None, v=.04, tol=.01, rtol=.08, settle=12, base=None, stop=None):
         """straight line of the hand; returns the remaining distance"""
         p0, R0 = s.target_now(); R = R0 if R is None else R; w = log(R @ R0.T); L = np.linalg.norm(p - p0); A = np.linalg.norm(w)
@@ -105,11 +108,13 @@ class Body:
         for i in range(1, n + 1):
             f = i / n; s.step((p0 + (p - p0) * f, exp(w * f) @ R0))
             if stop and stop(): return s.err(p, R)[0]
-        I = np.zeros(3)
+        I = np.zeros(3); x = s.eef()[0]; still = False
         for _ in range(settle):
             e = s.err(p, R)
-            if e[0] < tol and e[1] < rtol: break
-            I = np.clip(I + .25 * (p - s.eef()[0]), -.025, .025); s.step((p + I, R))
+            if e[0] < tol and e[1] < rtol and (still or tol > .012): break
+            y = s.eef()[0]; m = np.linalg.norm(y - x); x = y; still = m < .0025       # correct only the error that stays, not the lag of a moving arm
+            if m < .005: I = np.clip(I + .25 * (p - y), -.025, .025)
+            s.step((p + I, R))
             if stop and stop(): break
         return s.err(p, R)[0]
     def err(s, p, R): e, E = s.eef(); return np.linalg.norm(e - p), np.linalg.norm(log(R @ E.T))

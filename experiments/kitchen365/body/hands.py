@@ -56,12 +56,15 @@ class Hands(Body):
                 r = P - c; up = -(r @ z); side = np.abs(r @ np.cross(y, z)) < .02      # what stands between the palm and the grip
                 d0 = min(.012, PALM - (up[side].max() if side.any() else 0))
                 low = P[:, 2].min() + .004 if floor else -9                                             # tips stay off whatever it lies on
-                x_ = np.cross(y, z); lat = (r @ x_)[(np.abs(r @ z) < .012) & (np.abs(r @ y) < w / 2 + .006)]; end = 0 if len(lat) and lat.max() > .008 and lat.min() < -.008 else .5
+                x_ = np.cross(y, z); al = N @ y; pad = (np.abs(r @ x_) < .009) & (np.abs(r @ z) < .010) & (np.abs(r @ y) < w / 2 + .004); grip = 1.0
+                for sd in (1, -1):                       # how much of each finger pad would lie flat on the thing
+                    k_ = pad & (al * sd > .9); grip = min(grip, 0 if k_.sum() < 3 else min(np.ptp(r[k_] @ x_), np.ptp(r[k_] @ z)) / .013)
+                lat = (r @ x_)[(np.abs(r @ z) < .012) & (np.abs(r @ y) < w / 2 + .006)]; end = 0 if len(lat) and lat.max() > .008 and lat.min() < -.008 else .5
                 for deep in (d0, d0 - .010):
                     tip = c + z * (deep + TIP)
                     if tip[2] < low and z[2] < -.3: deep -= (low - tip[2]) / -z[2]
                     if deep < -.032: continue
-                    sc = near * np.linalg.norm(c - com) / max(ext, .05) + .5 * (1 - z @ prefer) + 4 * max(0, w - .06) + (.4 if w < .006 else 0) + end + 6 * max(0, .012 - deep) + rng.random() * .25
+                    sc = near * np.linalg.norm(c - com) / max(ext, .05) + .5 * (1 - z @ prefer) + 4 * max(0, w - .06) + (.4 if w < .006 else 0) + end + 6 * max(0, .012 - deep) + .8 * (1 - grip) + rng.random() * .25
                     out.append((sc, c + z * deep, frame(z, y if rng.random() < .5 else -y), w))
         return s.mixed(out)
     @staticmethod
