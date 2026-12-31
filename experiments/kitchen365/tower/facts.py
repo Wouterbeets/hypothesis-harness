@@ -11,7 +11,7 @@ class Names(dict):
     def __missing__(s, k): return k                       # a bare word stands for itself
 class Facts:
     FN = "inside on held open joint dist beside running water under_water on_burner floor clear hand_empty near upright pressed tilted soaked secs_running lid pos_x pos_y pos_z elapsed at_aim".split()
-    def __init__(s, b, S): s.b, s.S, s.ev, s.t, s.c = b, S, {}, -1, {}; s.start = {k: b.pose(b.obj(k))[1].copy() for k in b.env.obj_body_id}
+    def __init__(s, b, S): s.b, s.S, s.ev, s.t, s.c = b, S, {}, -1, {}; s.own, s.mem = {}, {}; s.start = {k: b.pose(b.obj(k))[1].copy() for k in b.env.obj_body_id}
     def track(s):
         """things that only show over time; called ten times a second"""
         b = s.b; dt = .1
@@ -26,9 +26,15 @@ class Facts:
     def get(s, fn, a):
         if fn == "at_aim": return float(s.at_aim())          # the aim can change within one tick
         if s.b.t != s.t: s.t, s.c = s.b.t, {}
+        if fn in s.own: return Want(s, {canon(fn, a): 1}).raw(fn, a)
         k = canon(fn, a)
         if k not in s.c: s.c[k] = float(getattr(s, fn)(*a))
         return s.c[k]
+    def see(s, x):
+        """all there is to know about a thing by its name, for facts a mind makes itself"""
+        b = s.b
+        if x in s.S.names: k = s.S.names[x]; i = b.obj(k); return dict(pos=b.d.xpos[i].copy(), turned=b.pose(i)[1].copy(), points=b.points(i)[0].copy(), in_or_on=list(s.S.where(k)))
+        f = s.S.f(x); return dict(pos=np.array(f.pos, float), size=np.array(f.size, float), joints={j[len(f.naming_prefix):]: b.jval(b.jid(j)) for j in s.S.joints(f)})
     # ---- the facts
     def lies(s, x, seen=()):
         """everything x is in or on, through other things: the cup in the bowl on the shelf is on the shelf"""
@@ -89,10 +95,11 @@ class Want:
     def __init__(s, facts, terms, t0=0):
         s.f, s.t0 = facts, t0; s.terms = {str(k): float(v) for k, v in terms.items()}
         if not s.terms: raise Miss("an empty fitness function")
-        s.calls = [(m[1], tuple(a.strip().strip("'\"") for a in m[2].split(",") if a.strip())) for k in s.terms for m in re.finditer(r"(\w+)\(([^()]*)\)", k) if m[1] in Facts.FN]
+        s.calls = [(m[1], tuple(a.strip().strip("'\"") for a in m[2].split(",") if a.strip())) for k in s.terms for m in re.finditer(r"(\w+)\(([^()]*)\)", k) if m[1] in Facts.FN or m[1] in facts.own]
         s.code = {k: compile(k, k, "eval") for k in s.terms}; s.values()
-    def values(s, over=None):
-        """each term now, or as a skill forecasts it: over = {fact: value}, moved = things that leave where they are"""
+    def raw(s, fn, a): return float(s.names()[fn](*a))
+    def names(s, over=None):
+        """the words of an expression: the facts below, and the facts the levels made themselves, which are built from them"""
         over = over or {}; moved = over.get("@moved", ()); N = Names(min=min, max=max, abs=abs, clip=lambda x, a=0, b=1: min(max(x, a), b))
         def fact(fn):
             def g(*a):
@@ -102,10 +109,21 @@ class Want:
                 return 0.0 if fn in ("inside", "on") and a and a[0] in moved else s.f.get(fn, a)
             return g
         for fn in Facts.FN: N[fn] = fact(fn)
+        def made(fn, src):
+            def g(*a):
+                k = canon(fn, a)
+                if k in over: return over[k]
+                E = dict({f: N[f] for f in Facts.FN}, **{f: N[f] for f in s.f.own if f != fn and f in N}, see=s.f.see, mem=s.f.mem.setdefault(k, {}), secs=s.f.b.t / 20, np=np, Miss=Miss); exec(compile(src, f"<fact {fn}>", "exec"), E); return float(E["value"](*a))
+            return g
+        for fn, src in s.f.own.items(): N[fn] = made(fn, src)
+        return N
+    def values(s, over=None):
+        """each term now, or as a skill forecasts it: over = {fact: value}, moved = things that leave where they are"""
+        N = s.names(over)
         o = {}
         for k, c in s.code.items():
             try: o[k] = float(np.clip(float(eval(c, {"__builtins__": {}}, N)), 0, 1))
-            except (TypeError, NameError, ValueError, KeyError, IndexError, StopIteration, AttributeError) as e: raise Miss(f"cannot measure {k}: {type(e).__name__} {e}")
+            except (TypeError, NameError, ValueError, KeyError, IndexError, StopIteration, AttributeError, ZeroDivisionError) as e: raise Miss(f"cannot measure {k}: {type(e).__name__} {e}")
         return o
     def gain(s, now, then): return sum(p * (then[k] - now[k]) for k, p in s.terms.items()) / max(sum(abs(p) for p in s.terms.values()), 1e-9)
     def done(s, v=None): v = v or s.values(); return all(v[k] > .97 if p > 0 else v[k] < .03 for k, p in s.terms.items())

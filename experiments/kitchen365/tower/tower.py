@@ -39,13 +39,14 @@ class Broke(Exception):
     def __init__(s, level, why): super().__init__(why); s.level = level
 class Level:
     def __init__(s, T, k, below):
-        s.T, s.k, s.below = T, k, below; s.name = f"L{k}"; s.log = Log(T.home / s.name / "events.jsonl"); s.me = Self([], execute=s, by=T.id); s.me.history = s.log; s.bets = Loop(); s.want = None; s.t0 = 0; s.end = None; s.lost = {}; s.code = {}; s.up = None; s.wakes = 0; s.sync()
+        s.T, s.k, s.below = T, k, below; s.name = f"L{k}"; s.log = Log(T.home / s.name / "events.jsonl"); s.me = Self([], execute=s, by=T.id); s.me.history = s.log; s.bets = Loop(); s.want = None; s.t0 = 0; s.end = None; s.lost = {}; s.code = {}; s.facts = {}; s.up = None; s.wakes = 0; s.sync()
     # ---- my self
     def sync(s):
         from hh.self import evolve
         for e in s.log.new():
             s.me.state = evolve(s.me.state, e)
             if e["name"] in ("embody.step", "embody.wake"): s.bets.replay([json.dumps(e)])
+            if e["name"] == "fact.made": s.T.F.own[e["payload"]["name"]] = e["payload"]["source"]; s.facts[e["payload"]["name"]] = e["payload"]["summary"]
     def hear(s, name, /, _via="body", **p): s.me.hear({"name": name, "payload": dict(json.loads(json.dumps(p, default=str)), kitchen=s.T.id, tick=s.T.b.t)}, via=_via); s.sync()
     def read(s, spec, history, args):                        # a view: initial(), update(knowledge, event), answer(knowledge, args), a pure fold of my log
         from hh.self import project
@@ -141,11 +142,10 @@ class Level:
     def wake(s, why):
         """my mind looks after me until it goes to sleep. The kitchen stands still meanwhile. True if it changed me"""
         T = s.T; b = T.b
-        if any(l.awake for l in T.levels) and not T.nest: return False          # (only where a mind cannot be started while another one waits)
         s.wakes += 1; s.sync(); b.sync(); id = f"{T.id}-{s.name}-{s.wakes}"; box = T.box / id; (box / "scratch").mkdir(parents=True); old = dict(s.me.state["commands"]), s.fitness if s.k == T.n else None; s.known = {(k, n): p["source"] for k in ("command", "view") for n, p in s.me.state[k + "s"].items()}; s.hear("mind.woke", why=why)
         me = box / "scratch" / "me"; me.write_text(f"#!/bin/sh\nexec python3 {H}/me.py {box} \"$@\"\n"); me.chmod(0o755); (box / "prompt.md").write_text(T.prompt(s, why, box)); t = time.time(); s.awake = True; proc = None; closed = None; note = "(the mind ended without a word)"
         if T.mind: proc = subprocess.Popen(T.mind, shell=True, cwd=box / "scratch", stdin=open(box / "prompt.md"), stdout=open(box / "said.txt", "w"), stderr=subprocess.STDOUT)
-        else: (T.box / f"{id}.wake").write_text(str(box))
+        else: (T.box / f"{id}.wake").write_text(json.dumps(dict(box=str(box), inner=any(l.awake for l in T.levels if l is not s))))
         try:
             while True:
                 q = sorted(box.glob("ask-*.json"))
@@ -162,6 +162,7 @@ class Level:
                     if r["cmd"] == "sleep" and closed: raise closed
                     if r["cmd"] == "sleep": return (s.me.state["commands"], s.fitness if s.k == T.n else None) != old
                 if closed and proc and proc.poll() is not None: raise closed
+                if not proc and time.time() - t > 1200 and (T.box / f"{id}.wake").exists(): (T.box / f"{id}.wake").unlink(); note = "(nobody came to think)"; return False
                 if proc and proc.poll() is not None: return (s.me.state["commands"], s.fitness if s.k == T.n else None) != old
                 time.sleep(.15)
         finally:
@@ -176,7 +177,14 @@ class Level:
         if cmd == "log": return "\n".join(json.dumps(e) for e in list(s.log)[-int(a[0] if a else 40):])
         if cmd == "view": return me.view(a[0], *a[1:])
         if cmd == "make":
-            brief = "--brief" in a; kind, name, *summary = [x for x in a if x != "--brief"]; compile(text, name, "exec"); old = me.state[kind + "s"].get(name, {}).get("source")
+            brief = "--brief" in a; kind, name, *summary = [x for x in a if x != "--brief"]; compile(text, name, "exec")
+            if kind == "fact":
+                from facts import Facts
+                if name in Facts.FN or not name.isidentifier(): return "that name is taken, or is not a name"
+                N = {}; exec(text, N)
+                if not callable(N.get("value")): return "a fact needs value(*args)"
+                s.hear("fact.made", name=name, summary=" ".join(summary), source=text); return f"made fact/{name}: use {name}(...) in a fitness function, in calls() and in fact()"
+            old = me.state[kind + "s"].get(name, {}).get("source")
             if old is not None and old != s.known.get((kind, name)): s.known[kind, name] = old; return f"not made: another of my bodies wrote {kind}/{name} while I was awake. This is its text; make yours again if it should replace it:\n{old}"
             if kind == "command":
                 N = s.hands(); exec(compile(text, f"<{name}>", "exec"), N)
@@ -207,7 +215,7 @@ class Level:
 class Tower:
     def __init__(s, b, n, home, id, lang, official):
         from words import Scene; from facts import Facts; from arm import Miss, Over; import birth
-        s.official = official; s.b, s.n, s.home, s.id, s.lang, s.Miss, s.Over = b, n, Path(home), id, lang, Miss, Over; s.box = s.home / "box"; s.box.mkdir(parents=True, exist_ok=True); s.mind = os.environ.get("HH_MIND"); s.nest = bool(s.mind); s.S = Scene(b); s.F = Facts(b, s.S); s.stack, s.trace, s.letters, s.dreams, s.levels = [], [], [], [], []
+        s.official = official; s.b, s.n, s.home, s.id, s.lang, s.Miss, s.Over = b, n, Path(home), id, lang, Miss, Over; s.box = s.home / "box"; s.box.mkdir(parents=True, exist_ok=True); s.mind = os.environ.get("HH_MIND"); s.S = Scene(b); s.F = Facts(b, s.S); s.stack, s.trace, s.letters, s.dreams, s.levels = [], [], [], [], []
         s.raw = dict(reach=b.reach, goto=b.goto)
         for k in range(1, n + 1): s.levels.append(Level(s, k, s.levels[-1] if s.levels else None))
         for l in s.levels: birth.born(l, n)
@@ -260,8 +268,8 @@ class Tower:
         cmds = "\n".join(f"- `{n}` (kept {sc[n][0] - 1}, missed {sc[n][1] - 1}): {x}" for n, x in br["commands"].items()) or "- none yet"; views = "\n".join(f"- `{n}`: {x}" for n, x in br["views"].items()) or "- none yet"; ints = "\n".join(f"- `{n}`: {x}" for n, x in br["intents"].items()) or "- none"
         top = l.k == s.n; now = l.want.values() if l.want else {}
         return t.format(level=l.k, n=s.n, name=l.name, box=box / "scratch", why=why, time=f"{b.t / 20:.0f} s into this kitchen. The benchmark counts it as solved if it is done within {s.official / 20:.0f} s; after that the kitchen stays open and what I learn still counts", place=(H / "places" / (f"L{l.k}.md" if s.n > 1 else "one.md")).read_text().strip(),
-            paid=(f"The instruction of this kitchen: **{s.lang}**\n\n" if top else "") + ("I am paid for:\n" + "\n".join(f"- `{k}` at price {p:g}, now {now[k]:.2f}" for k, p in l.want.terms.items()) if l.want else "Nobody is above me: I write the fitness function of this kitchen myself (`./me fitness`)."),
-            log="\n".join(lines) or "(nothing yet in this kitchen)", commands=cmds, views=views, intents=ints, projected="\n\n".join(f"#### {k}\n{v if isinstance(v, str) else json.dumps(v)}" for k, v in br["projected"].items()) or "(I have no view that shows itself on waking)", dreams="\n".join(dreams) or "- this is my first wake ever", scene=s.S.tell(), source=src)
+            paid=(f"The instruction of this kitchen: **{s.lang}**\n\n" if top else "") + ("I am paid for:\n" + "\n".join(f"- `{k}` at price {p:g}, now {now[k]:.2f}" for k, p in l.want.terms.items()) + "".join(f"\n\n`{n}` is a fact made by a level of me:\n```python\n{s.F.own[n].strip()}\n```" for n in dict.fromkeys(c[0] for c in l.want.calls) if n in s.F.own) if l.want else "Nobody is above me: I write the fitness function of this kitchen myself (`./me fitness`)."),
+            log="\n".join(lines) or "(nothing yet in this kitchen)", commands=cmds, views=views, facts="\n".join(f"- `{n}`: {x}" for n, x in l.facts.items()) or "- none yet", intents=ints, projected="\n\n".join(f"#### {k}\n{v if isinstance(v, str) else json.dumps(v)}" for k, v in br["projected"].items()) or "(I have no view that shows itself on waking)", dreams="\n".join(dreams) or "- this is my first wake ever", scene=s.S.tell(), source=src)
     def live(s):
         top = s.levels[-1]; b = s.b; top.t0 = 0; top.wake("empty: a new kitchen, a new instruction, and no fitness function yet")
         while top.fitness and b.t < b.horizon:
