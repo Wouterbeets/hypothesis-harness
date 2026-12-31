@@ -1,6 +1,7 @@
 """Plans for the 16 composite_seen tasks."""
 from mind import task
 from arm import Miss, Over, rz, frame, wrap
+from plans_unseen import move, fill, until, in_
 import numpy as np
 
 # ---- helpers
@@ -34,7 +35,6 @@ def on_part(b, joint, n=7):
             z, g = b.ray_down(x, y, hi[2] + .3, lambda g: b.held and b.root[b.m.geom_bodyid[g]] == b.root[b.held["body"]])
             if g in G: o.append((np.hypot(x - m[0], y - m[1]), (x, y, z)))
     return [x for _, x in sorted(o, key=lambda t: t[0])]
-def move(b, name, to, off=((0, 0),), **k): b.pick(name); b.place(b.inside(to, off), drop=True, **k)
 
 # ---- plans
 @task("RinseSinkBasin")
@@ -42,16 +42,16 @@ def _(b, e):
     water(b, e.sink); n = f"{e.sink.naming_prefix}spout_joint"
     for sg in (1, -1): b.work(n, sg * .75, done=lambda: b.jval(b.jid(n)) * sg > .55)
 @task("WashLettuce")
-def _(b, e): water(b, e.sink); b.pick("lettuce"); b.place([spot(b, e.sink.water_site.get("name"), up=0)], drop=True); b.wait(40)
+def _(b, e): water(b, e.sink); move(b, "lettuce", lambda: [spot(b, e.sink.water_site.get("name"), up=0)], drop=True); b.wait(40)
 @task("KettleBoiling")
-def _(b, e): b.pick("obj"); loc, x = burners(b, e.stove)[0]; b.place([x], drop=True); light(b, e.stove, loc); b.tuck()
+def _(b, e): loc = burners(b, e.stove)[0][0]; move(b, "obj", lambda: [dict(burners(b, e.stove))[loc]], drop=True); light(b, e.stove, loc); b.tuck()
 @task("PreSoakPan")
 def _(b, e):
-    for n in ("obj1", "obj2"): b.pick(n); b.place(b.room(e.sink, margin=.12, level=.08)[:12], drop='middle')
+    for n in ("obj1", "obj2"): move(b, n, lambda: b.room(e.sink, margin=.12, level=.08)[:12], drop="middle")
     water(b, e.sink); b.tuck()
 @task("PrepareCoffee")
 def _(b, e):
-    m = e.coffee_machine; b.pick("obj"); b.place([spot(b, m.naming_prefix + "receptacle_place_site")], drop=True, facing=b.facing(m))
+    m = e.coffee_machine; move(b, "obj", lambda: [spot(b, m.naming_prefix + "receptacle_place_site")], drop=True, facing=b.facing(m))
     b.press([b.m.geom(m.naming_prefix + n).id for n in m._start_button_names], lambda: m.get_state()["turned_on"]); b.tuck()
 @task("ScrubCuttingBoard")
 def _(b, e):
@@ -61,16 +61,16 @@ def _(b, e):
     for x in (.16, 0): b.go(p + d * x + [0, 0, -.012], R, v=.008, settle=4)
     b.release()
 @task("StackBowlsCabinet")
-def _(b, e): b.pick("bowl2"); b.place(b.room(e.cabinet, margin=.1)[:12], facing=b.facing(e.cabinet)); move(b, "bowl1", "bowl2", facing=b.facing(e.cabinet))
+def _(b, e): move(b, "bowl2", lambda: b.room(e.cabinet, margin=.1)[:12], facing=b.facing(e.cabinet)); fill(b, "bowl1", "bowl2", facing=b.facing(e.cabinet))
 @task("SetUpCuttingStation")
-def _(b, e): move(b, "knife", "receptacle", ((0, 0), (.03, 0), (-.03, 0), (0, .03), (0, -.03))); move(b, "meat", "receptacle", ((0, 0), (.05, 0), (-.05, 0), (0, .05), (0, -.05)))
+def _(b, e): fill(b, "knife", "receptacle"); fill(b, "meat", "receptacle", avoid=("knife",))
 @task("GetToastedBread")
 def _(b, e):
     t = e.toaster; k = next(i for i in t._slot_pairs if t.check_slot_contact(e, "obj", slot_pair=i)); n = t._joint_names[f"lever_{k}"]; on = lambda: t.get_state(e, k)["turned_on"]
     lo, hi = b.m.jnt_range[b.jid(n)]; v = b.jval(b.jid(n)); b.work(n, hi if hi - v > v - lo else lo, kinds=("push",), done=on)
     b.tuck()
     while on(): b.wait(5)
-    b.wait(20); move(b, "obj", "plate")
+    b.wait(20); fill(b, "obj", "plate")
 @task("DeliverStraw")
 def _(b, e):
     b.door(e.drawer, 1.0); b.pick("straw")
@@ -81,25 +81,25 @@ def _(b, e):
 @task("LoadDishwasher")
 def _(b, e):
     d = e.dishwasher; r = d._joint_names["rack"]; r = r if isinstance(r, str) else r[0]
-    for n in ("dish0", "dish1"): b.pick(n); b.place(on_part(b, r)[:12], drop='middle')
+    for n in ("dish0", "dish1"): move(b, n, lambda: on_part(b, r)[:12], drop="middle")
     b.work(r, b.m.jnt_range[b.jid(r)][0], tol=.03); b.door(d, 0.0, done=lambda: d.is_closed(e, th=.04))
 @task("SearingMeat")
-def _(b, e): b.pick("pan"); b.place([dict(burners(b, e.stove))[e.knob]], drop=True); move(b, "meat", "pan"); light(b, e.stove, e.knob); b.tuck()
+def _(b, e): move(b, "pan", lambda: [dict(burners(b, e.stove))[e.knob]], drop=True); fill(b, "meat", "pan"); light(b, e.stove, e.knob); b.tuck()
 @task("PackIdenticalLunches")
 def _(b, e):
     for i in (0, 1):
-        for n, s in (("vegetable", 1), ("meat", -1)): move(b, f"{n}{i}", f"tupperware{i}", ((0, .035 * s), (.035 * s, 0), (0, 0)))
+        for n, s in (("vegetable", 1), ("meat", -1)): fill(b, f"{n}{i}", f"tupperware{i}", avoid=(f"vegetable{i}",) if s < 0 else ())
 @task("SteamInMicrowave")
 def _(b, e):
-    m = e.microwave; move(b, "vegetable", "bowl"); b.pick("bowl"); b.place(b.room(m)[:12], facing=b.facing(m))
+    m = e.microwave; fill(b, "vegetable", "bowl"); move(b, "bowl", lambda: b.room(m)[:12], facing=b.facing(m))
     b.door(m, 0.0); b.press(f"{m.name}_start_button", lambda: m.get_state()["turned_on"]); b.tuck()
 @task("StoreLeftoversInBowl")
 def _(b, e):
-    for n, s in (("chicken_drumstick", 1), ("vegetable", -1)): move(b, n, "bowl", ((0, 0), (.02 * s, 0), (0, .02 * s)))
-    b.pick("bowl"); names = list(e.fridge.get_reset_regions(e)); b.place([x for n in names for x in b.room(e.fridge, margin=.1, region=n)[:6]], facing=b.facing(e.fridge))
+    fill(b, "chicken_drumstick", "bowl"); fill(b, "vegetable", "bowl", avoid=("chicken_drumstick",))
+    names = list(e.fridge.get_reset_regions(e)); move(b, "bowl", lambda: [x for n in names for x in b.room(e.fridge, margin=.1, region=n)[:6]], facing=b.facing(e.fridge))
 @task("StirVegetables")
 def _(b, e):
-    for n, s in (("veg1", 1), ("veg2", -1)): move(b, n, "pot", ((.02 * s, 0), (0, .02 * s), (0, 0)))
+    fill(b, "veg1", "pot"); fill(b, "veg2", "pot", avoid=("veg1",))
     b.pick("spatula"); c = b.d.xpos[b.obj("pot")].copy()
     for k, R in enumerate(lengthwise(b, b.obj("spatula"))):
         try: b.place(b.inside("pot"), R0=R, drop=True, tries=2, let=False); break
