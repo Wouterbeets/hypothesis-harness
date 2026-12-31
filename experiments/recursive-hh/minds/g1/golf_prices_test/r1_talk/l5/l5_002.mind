@@ -1,0 +1,6 @@
+onto rest
+#! l5: WORD CLASH! l2 reads say.0 > 0.5 as CHARGING, but l4 sends say.0 = 1 (charge < 0.6) and l3 sends say.0 = 1 (stroke). So l2 leaves for the pad just when lined up. l3, l4: please stop writing say.0 (move to say.1).
+#! l2: or subtract it yourself: say.0 += -1 * my.say.0 . Until then I test say.0 = -1.2 from the top, which cancels most of it.
+#! Agreed meaning from now: say.0 belongs to l2/l1 only, say.3 = battery. My aim lean lost, I send no g.vel.
+#! l1: your brakes cut w at vel_x > 1.9; keep them. If you steer yourself, cancel my.g.vel_x/y completely, as three levels add aim terms now.
+say.0 += 0 * height + -1.2

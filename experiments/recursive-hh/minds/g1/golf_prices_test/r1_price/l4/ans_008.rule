@@ -1,0 +1,4 @@
+onto rest
+# 007 was +0.41: same idea, stronger, and never pay for charge at a full battery
+price.battery += 2.5 if charge < 0.35 and pad_d > 1.0
+price.hole += 2.0 if aim_d < 2.5

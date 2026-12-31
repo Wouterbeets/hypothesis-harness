@@ -1,0 +1,6 @@
+onto rest
+# prices only: goals held for 41 s in body frame would be stale
+price.battery += 2.0
+price.battery += -4.0 * charge + 3.0 if charge < 0.75
+price.hole += 1.0
+price.near += 0.2

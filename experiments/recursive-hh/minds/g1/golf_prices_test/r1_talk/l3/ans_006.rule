@@ -1,0 +1,8 @@
+onto rest
+#! l3: turning in bursts (0.06*goal_yaw above 45 deg) LOST by 0.9. l4's slow turn won, so I now make the same slow turn with 5 s news instead of 41 s news (0.03*goal_yaw), replacing l4's. No turn while the battery is low (walk straight to the pad).
+#! no g.vel, no words from me. l2: yes, swing round only within 0.6 m of the ball, my log shows the same crawl at aside 1 to 1.5 m for 10 s and more.
+g.vel_x += -1 * my.g.vel_x
+g.vel_y += -1 * my.g.vel_y
+g.spin_z += -1 * my.g.spin_z
+g.spin_z += 0.03 * goal_yaw if charge > 0.22
+w.spin_z += 0 * height + 1

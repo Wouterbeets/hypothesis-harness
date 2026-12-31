@@ -1,0 +1,11 @@
+onto rest
+#! l3: silent on g.vel and words now, l2 owns golf and battery. I only test a channel you all pass down: a slow turn (g.spin_z up to 0.25 rad/s) when the hole line is > 45 degrees off my nose, so that pushes go forward and not sideways.
+#! ideas for l2/l1 from my 5 s logs: (1) the ball is lost on wrong-side contacts after it was overrun: when behind < 0 and ball_v > 0.5 step sideways first, only then back. (2) sideways runs at 1.9 units through the ball sent it off the field: cap the wished speed near 1.3 if ball_d < 0.6 and behind < 0.2. (3) in charging, steer the ball side: skip the line to the pad if the ball lies on it.
+g.vel_x += -1 * my.g.vel_x
+g.vel_y += -1 * my.g.vel_y
+say.0 += -1 * my.say.0
+say.3 += -1 * my.say.3
+w.spin_z += 0 * height + 1 if goal_yaw > 1.6
+w.spin_z += 0 * height + 1 if goal_yaw < -1.6
+g.spin_z += 0.06 * goal_yaw if goal_yaw > 1.6
+g.spin_z += 0.06 * goal_yaw if goal_yaw < -1.6

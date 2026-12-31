@@ -1,0 +1,5 @@
+onto rest
+# loud prices lost. Price only what later metres are worth: a near ball, a little charge
+price.battery += 0.6
+price.hole += 0.5
+price.near += 0.4

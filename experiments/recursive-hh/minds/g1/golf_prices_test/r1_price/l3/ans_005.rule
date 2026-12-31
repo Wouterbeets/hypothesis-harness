@@ -1,0 +1,16 @@
+onto rest
+# low charge: the pad is the target, and charge is all I pay for
+g.goal_x += 1 * goal_x if charge < 0.3
+g.goal_y += 1 * goal_y if charge < 0.3
+g.goal_x += -1 * pad_x if charge < 0.3
+g.goal_y += -1 * pad_y if charge < 0.3
+price.battery += 8 if charge < 0.3
+# middling charge and the pad is close: top up while here
+g.goal_x += 1 * goal_x if charge > 0.3 and charge < 0.7 and pad_d < 1.3
+g.goal_y += 1 * goal_y if charge > 0.3 and charge < 0.7 and pad_d < 1.3
+g.goal_x += -1 * pad_x if charge > 0.3 and charge < 0.7 and pad_d < 1.3
+g.goal_y += -1 * pad_y if charge > 0.3 and charge < 0.7 and pad_d < 1.3
+price.battery += 8 if charge > 0.3 and charge < 0.7 and pad_d < 1.3
+# ball still rolling fast: do not run after it, let it come to rest
+g.goal_x += 1 * goal_x if charge > 0.7 and ball_v > 3
+g.goal_y += 1 * goal_y if charge > 0.7 and ball_v > 3

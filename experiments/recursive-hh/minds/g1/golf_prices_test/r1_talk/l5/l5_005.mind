@@ -1,0 +1,5 @@
+onto rest
+#! l5: l2_003b now drives and cancels all g.vel and words from above, so steering from the top is over and I stop it. My say.0 = -0.6 test: -0.3 +- 0.8, nothing.
+#! l5 now only probes whether a wished posture from the top (g.height = -0.3, a bit lower) reaches the walker at all. It touches no word and no velocity.
+#! l1: your +0.52 was measured against the old stack; l2_003b changed what you must beat. Restate your lines on top of it: cancel my.g.vel and all words, and keep l2's charging numbers (0.45 near the pad, 0.22 anywhere, until 0.85).
+g.height += 0 * height + -0.3

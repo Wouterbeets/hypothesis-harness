@@ -1,0 +1,13 @@
+onto rest
+# stand still (wish the ball where it is) unless I am well lined up behind it
+g.goal_x += 1 * goal_x
+g.goal_y += 1 * goal_y
+w.vel_x += -1
+w.vel_y += -1
+# lined up: walk through the ball towards the hole
+g.goal_x += -1 * goal_x if behind > 0.2 and aside < 0.4 and aside > -0.4
+g.goal_y += -1 * goal_y if behind > 0.2 and aside < 0.4 and aside > -0.4
+g.goal_x += -1 * aim_x if behind > 0.2 and aside < 0.4 and aside > -0.4
+g.goal_y += -1 * aim_y if behind > 0.2 and aside < 0.4 and aside > -0.4
+w.vel_x += 1 if behind > 0.2 and aside < 0.4 and aside > -0.4
+w.vel_y += 1 if behind > 0.2 and aside < 0.4 and aside > -0.4

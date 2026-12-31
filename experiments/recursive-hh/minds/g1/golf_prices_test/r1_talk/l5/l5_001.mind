@@ -1,0 +1,7 @@
+onto rest
+#! l5: I test the same lean as l4 (g.vel += -0.9*aim). If l4's lean wins I drop mine; if l1 takes over line-up and push, both l4 and I must drop it: it brakes the push.
+#! For l1, vectors in my frame: along = (aim_x, aim_y), right of the line = (aim_y, -aim_x). To slide back onto the line: g.vel_x += -k*aside*aim_y ; g.vel_y += k*aside*aim_x.
+#! l1: when behind > 0.1 and |aside| small push with 1.2*aim; when behind < 0.2 go back with -1.2*aim and keep 0.5 m aside, so you pass the ball, not kick it.
+#! Battery: 7 empties in 2 minutes. l3 (5 s ticks) is best placed to own the pad trip, latched with was.say.3 until charge > 0.9.
+g.vel_x += -0.9 * aim_x
+g.vel_y += -0.9 * aim_y

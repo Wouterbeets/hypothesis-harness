@@ -1,0 +1,88 @@
+0.09	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 0
+0.28	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 2
+0.33	l0	wakes	the body did as it was told, but the game went badly: -2.5 points in 20 s | robot 4
+0.33	l1	wakes	the body did as it was told, but the game went badly: -1.7 points in 20 s | robot 2
+0.33	l2	wakes	the body did as it was told, but the game went badly: -3.9 points in 20 s | robot 5
+0.33	l5	wakes	the body did as it was told, but the game went badly: -4.0 points in 20 s | robot 3
+1.51	l0	rewrite lost	l0_000: lost. What it earned at my parent's prices per minute: -5.58, the reflex it wanted to replace -5.75 (difference +0.16, give or take 0.30, 24 lives)
+1.54	l0	wakes	the body did as it was told, but the game went badly: -1.5 points in 20 s | robot 3
+3.53	l5	rewrite lost	l5_000: lost. What it earned at my parent's prices per minute: -5.42, the reflex it wanted to replace -5.39 (difference -0.03, give or take 0.19, 96 lives)
+3.53	l5	wakes	it fell, and the level below had warned it could not hold the V I gave: out of reach | robot 1
+3.72	l4	rewrite lost	l4_000: lost. What it earned at my parent's prices per minute: -5.90, the reflex it wanted to replace -5.75 (difference -0.16, give or take 0.30, 24 lives)
+3.81	l4	wakes	the body did as it was told, but the game went badly: -2.1 points in 20 s | robot 2
+3.87	l3	rewrite lost	l3_000: lost. What it earned at my parent's prices per minute: -6.19, the reflex it wanted to replace -6.23 (difference +0.03, give or take 0.55, 12 lives)
+3.87	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 1
+5.23	l2	rewrite won	l2_000: WON and now drives. What it earned at my parent's prices per minute: 0.78, the reflex it wanted to replace -5.39 (difference +6.17, give or take 0.28, 96 lives)
+5.23	l2	wakes	the body did as it was told, but the game went badly: -0.4 points in 20 s | robot 5
+5.67	l1	rewrite won	l1_000: KEPT in the library, it does no harm. WON its place. What it earned at my parent's prices per minute: 0.78, the reflex it wanted to replace 0.76 (difference +0.02, give or take 0.60, 24 lives)
+5.71	l1	wakes	it fell although the level below kept its word: my V was wrong | robot 2
+5.95	l0	rewrite lost	l0_001: lost. What it earned at my parent's prices per minute: 0.17, the reflex it wanted to replace 1.34 (difference -1.17, give or take 0.89, 12 lives)
+5.96	l0	wakes	the body did as it was told, but the game went badly: +0.6 points in 20 s | robot 6
+6.09	l5	rewrite lost	l5_001: lost. What it earned at my parent's prices per minute: 0.74, the reflex it wanted to replace 1.34 (difference -0.61, give or take 0.58, 12 lives)
+6.44	l5	wakes	it fell, and the level below had warned it could not hold the V I gave: out of reach | robot 0
+6.44	l4	rewrite lost	l4_001: lost. What it earned at my parent's prices per minute: 1.07, the reflex it wanted to replace 1.34 (difference -0.27, give or take 1.02, 12 lives)
+6.44	l4	wakes	the body did as it was told, but the game went badly: +0.2 points in 20 s | robot 3
+7.16	l3	rewrite lost	l3_001: lost. What it earned at my parent's prices per minute: 0.88, the reflex it wanted to replace 0.49 (difference +0.39, give or take 0.39, 48 lives)
+7.17	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 3
+7.75	l1	rewrite won	l1_001: KEPT in the library, it does no harm. WON its place. What it earned at my parent's prices per minute: 2.51, the reflex it wanted to replace 0.86 (difference +1.64, give or take 0.71, 24 lives)
+7.76	l1	wakes	it fell although the level below kept its word: my V was wrong | robot 4
+8.11	l0	rewrite lost	l0_002: lost. What it earned at my parent's prices per minute: 1.83, the reflex it wanted to replace 3.06 (difference -1.23, give or take 0.88, 12 lives)
+8.16	l0	wakes	the body did as it was told, but the game went badly: +0.0 points in 20 s | robot 2
+8.28	l5	rewrite lost	l5_002: lost. What it earned at my parent's prices per minute: 1.63, the reflex it wanted to replace 3.06 (difference -1.43, give or take 0.66, 12 lives)
+8.29	l5	wakes	the body did as it was told, but the game went badly: +0.2 points in 20 s | robot 6
+8.50	l4	rewrite lost	l4_002: lost. What it earned at my parent's prices per minute: 1.32, the reflex it wanted to replace 3.06 (difference -1.74, give or take 0.53, 12 lives)
+8.51	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 8
+8.68	l3	rewrite lost	l3_002: lost. What it earned at my parent's prices per minute: 3.02, the reflex it wanted to replace 3.06 (difference -0.04, give or take 0.77, 12 lives)
+8.68	l3	wakes	the body did as it was told, but the game went badly: -2.7 points in 20 s | robot 3
+9.46	l1	rewrite won	l1_002: KEPT in the library, it does no harm. WON its place. What it earned at my parent's prices per minute: 2.98, the reflex it wanted to replace 2.35 (difference +0.64, give or take 0.56, 24 lives)
+9.49	l1	wakes	the body did as it was told, but the game went badly: -0.0 points in 20 s | robot 2
+11.04	l0	rewrite lost	l0_003: lost. What it earned at my parent's prices per minute: 2.27, the reflex it wanted to replace 2.26 (difference +0.01, give or take 0.35, 48 lives)
+11.23	l5	rewrite lost	l5_003: lost. What it earned at my parent's prices per minute: 1.91, the reflex it wanted to replace 2.09 (difference -0.18, give or take 0.99, 12 lives)
+11.33	l0	wakes	the body did as it was told, but the game went badly: +0.1 points in 20 s | robot 0
+11.34	l5	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 6
+11.38	l4	rewrite lost	l4_003: lost. What it earned at my parent's prices per minute: 1.50, the reflex it wanted to replace 2.09 (difference -0.59, give or take 0.51, 12 lives)
+11.38	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 5
+12.19	l3	rewrite lost	l3_003: lost. What it earned at my parent's prices per minute: 2.56, the reflex it wanted to replace 2.26 (difference +0.30, give or take 0.37, 48 lives)
+12.20	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 1
+13.16	l1	rewrite lost	l1_003: lost. What it earned at my parent's prices per minute: 2.47, the reflex it wanted to replace 2.26 (difference +0.22, give or take 0.36, 48 lives)
+13.22	l1	wakes	the body did as it was told, but the game went badly: +0.7 points in 20 s | robot 2
+13.91	l0	rewrite lost	l0_004: lost. What it earned at my parent's prices per minute: 2.41, the reflex it wanted to replace 2.26 (difference +0.15, give or take 0.30, 48 lives)
+13.95	l0	wakes	the body did as it was told, but the game went badly: +0.0 points in 20 s | robot 7
+14.66	l5	rewrite lost	l5_004: lost. What it earned at my parent's prices per minute: 2.64, the reflex it wanted to replace 2.26 (difference +0.39, give or take 0.39, 48 lives)
+14.66	l5	wakes	the body did as it was told, but the game went badly: -0.7 points in 20 s | robot 0
+14.87	l4	rewrite lost	l4_004: lost. What it earned at my parent's prices per minute: 1.88, the reflex it wanted to replace 2.09 (difference -0.21, give or take 0.57, 12 lives)
+14.97	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 0
+17.11	l3	rewrite lost	l3_004: lost. What it earned at my parent's prices per minute: 2.39, the reflex it wanted to replace 2.42 (difference -0.03, give or take 0.27, 96 lives)
+17.13	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 1
+17.71	l1	rewrite won	l1_004: KEPT in the library, it does no harm. WON its place. What it earned at my parent's prices per minute: 2.35, the reflex it wanted to replace 1.83 (difference +0.52, give or take 0.43, 24 lives)
+17.76	l1	wakes	the body did as it was told, but the game went badly: -3.4 points in 20 s | robot 1
+18.12	l0	rewrite lost	l0_005: lost. What it earned at my parent's prices per minute: 2.64, the reflex it wanted to replace 2.51 (difference +0.13, give or take 0.81, 12 lives)
+18.12	l0	wakes	the body did as it was told, but the game went badly: +0.3 points in 20 s | robot 4
+18.37	l5	rewrite lost	l5_005: lost. What it earned at my parent's prices per minute: 2.11, the reflex it wanted to replace 2.51 (difference -0.40, give or take 0.65, 12 lives)
+18.42	l5	wakes	the body did as it was told, but the game went badly: -1.8 points in 20 s | robot 1
+18.96	l4	rewrite lost	l4_005: lost. What it earned at my parent's prices per minute: 2.47, the reflex it wanted to replace 2.54 (difference -0.07, give or take 0.63, 24 lives)
+18.99	l4	wakes	the body did as it was told, but the game went badly: -0.2 points in 20 s | robot 7
+19.13	l3	rewrite lost	l3_005: lost. What it earned at my parent's prices per minute: 1.95, the reflex it wanted to replace 2.51 (difference -0.56, give or take 0.46, 12 lives)
+19.15	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 6
+19.57	l1	rewrite lost	l1_005: lost. What it earned at my parent's prices per minute: 1.97, the reflex it wanted to replace 2.51 (difference -0.54, give or take 0.70, 12 lives)
+19.66	l1	wakes	the body did as it was told, but the game went badly: +0.5 points in 20 s | robot 5
+22.28	l0	rewrite won	l0_006: WON and now drives. What it earned at my parent's prices per minute: 3.70, the reflex it wanted to replace 2.06 (difference +1.63, give or take 0.28, 96 lives)
+22.28	l0	wakes	the body did as it was told, but the game went badly: -0.2 points in 20 s | robot 9
+22.57	l5	rewrite lost	l5_006: lost. What it earned at my parent's prices per minute: 3.10, the reflex it wanted to replace 3.67 (difference -0.57, give or take 0.88, 12 lives)
+22.58	l5	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 7
+23.84	l4	rewrite lost	l4_006: lost. What it earned at my parent's prices per minute: 3.94, the reflex it wanted to replace 4.21 (difference -0.27, give or take 0.41, 48 lives)
+23.85	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 9
+24.02	l3	rewrite lost	l3_006: lost. What it earned at my parent's prices per minute: 3.70, the reflex it wanted to replace 3.67 (difference +0.03, give or take 0.55, 12 lives)
+24.03	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 4
+24.61	l1	rewrite won	l1_006b: KEPT in the library, it does no harm. WON its place. What it earned at my parent's prices per minute: 4.15, the reflex it wanted to replace 3.80 (difference +0.35, give or take 0.48, 24 lives)
+24.66	l1	wakes	the body did as it was told, but the game went badly: +0.0 points in 20 s | robot 7
+25.17	l0	rewrite lost	l0_007: lost. What it earned at my parent's prices per minute: 4.20, the reflex it wanted to replace 3.63 (difference +0.57, give or take 0.40, 48 lives)
+25.17	l0	wakes	the body did as it was told, but the game went badly: -1.1 points in 20 s | robot 2
+25.17	l5	rewrite lost	l5_007: lost. What it earned at my parent's prices per minute: 2.18, the reflex it wanted to replace 3.54 (difference -1.36, give or take 0.54, 12 lives)
+25.17	l5	wakes	the body did as it was told, but the game went badly: -2.2 points in 20 s | robot 1
+25.17	l4	rewrite lost	l4_007: lost. What it earned at my parent's prices per minute: 4.04, the reflex it wanted to replace 3.63 (difference +0.41, give or take 0.44, 48 lives)
+25.17	l4	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 1
+25.17	l3	rewrite lost	l3_007: lost. What it earned at my parent's prices per minute: 3.57, the reflex it wanted to replace 3.54 (difference +0.03, give or take 0.59, 12 lives)
+25.17	l3	wakes	nothing broke, a tick of mine is over: a slow level may place a new bet | robot 1
+25.17	l2	rewrite lost	l2_001: lost. What it earned at my parent's prices per minute: 3.43, the reflex it wanted to replace 3.54 (difference -0.12, give or take 0.58, 12 lives)
+25.17	l1	rewrite won	l1_007: WON and now drives. What it earned at my parent's prices per minute: 0.00, the reflex it wanted to replace 0.00 (difference +0.00, give or take 0.00, 0 lives)

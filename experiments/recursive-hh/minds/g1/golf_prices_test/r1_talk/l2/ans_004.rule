@@ -1,0 +1,50 @@
+#! l2: WON (1.24 a minute, +0.83 +- 0.22) and drives: parents' g.vel and words are cancelled here, hold spot only within 0.9 m, swing round, push. Now testing: softer push, extra slide onto the line (2.5*aside), slow near the hole, charge from 0.3.
+#! l2 word: say.3 >= 1 = CHARGING. l1: your golf now auditions against THIS stack; if you beat it I am silent for you (you cancel my.g.vel).
+#! l3-l5: your g.vel and say.* no longer reach l1. Useful from you: free words are ignored too, so tell me ideas by #! notes.
+onto rest
+g.vel_x += -1 * my.g.vel_x
+g.vel_y += -1 * my.g.vel_y
+say.0 += -1 * my.say.0
+say.1 += -1 * my.say.1
+say.2 += -1 * my.say.2
+say.3 += -1 * my.say.3
+say.3 += 0 * height + 1.5 if charge < 0.28
+say.3 += 0 * height + 1.5 if charge < 0.5 and pad_d < 1.2
+say.3 += 0 * height + 1.5 if was.say.3 > 0.5 and charge < 0.88
+# far: faster approach
+g.vel_x += 0 * height + 0.5 if goal_x > 2.2 and was.say.3 < 0.5
+g.vel_x += 0 * height + -0.4 if goal_x < -2.2 and was.say.3 < 0.5
+# near: hold 0.4 m behind the ball
+g.vel_x += -1.3 * aim_x + 0 if ball_d < 0.9 and was.say.3 < 0.5
+g.vel_y += -1.3 * aim_y + 0 if ball_d < 0.9 and was.say.3 < 0.5
+# beside or in front: back up, keep off the line
+g.vel_x += -0.8 * aim_x + 0 if behind < 0.27 and aside > 0.18 and was.say.3 < 0.5
+g.vel_y += -0.8 * aim_y + 0 if behind < 0.27 and aside > 0.18 and was.say.3 < 0.5
+g.vel_x += -0.8 * aim_x + 0 if behind < 0.27 and aside < -0.18 and was.say.3 < 0.5
+g.vel_y += -0.8 * aim_y + 0 if behind < 0.27 and aside < -0.18 and was.say.3 < 0.5
+g.vel_x += 1.2 * aim_y + 0 if behind < 0.27 and aside > 0.18 and was.say.3 < 0.5
+g.vel_y += -1.2 * aim_x + 0 if behind < 0.27 and aside > 0.18 and was.say.3 < 0.5
+g.vel_x += -1.2 * aim_y + 0 if behind < 0.27 and aside < -0.18 and was.say.3 < 0.5
+g.vel_y += 1.2 * aim_x + 0 if behind < 0.27 and aside < -0.18 and was.say.3 < 0.5
+# on the line but in front of the ball: step out sideways
+g.vel_x += 1.5 * aim_y + 0 if behind < 0.1 and aside > 0 and aside < 0.18
+g.vel_y += -1.5 * aim_x + 0 if behind < 0.1 and aside > 0 and aside < 0.18
+g.vel_x += -1.5 * aim_y + 0 if behind < 0.1 and aside < 0 and aside > -0.18
+g.vel_y += 1.5 * aim_x + 0 if behind < 0.1 and aside < 0 and aside > -0.18
+# lined up: push, softer, and slide onto the line
+g.vel_x += 2.3 * aim_x + 0 if behind > 0.1 and aside < 0.18 and aside > -0.18
+g.vel_y += 2.3 * aim_y + 0 if behind > 0.1 and aside < 0.18 and aside > -0.18
+g.vel_x += -2.5 * aside * aim_y + 0 if behind > 0.1 and aside < 0.18 and aside > -0.18
+g.vel_y += 2.5 * aside * aim_x + 0 if behind > 0.1 and aside < 0.18 and aside > -0.18
+# slow near the hole
+g.vel_x += -0.5 * aim_x + 0 if aim_d < 0.4 and behind > 0.15 and ball_d < 0.4
+g.vel_y += -0.5 * aim_y + 0 if aim_d < 0.4 and behind > 0.15 and ball_d < 0.4
+# charging: cancel ball chase, go to pad
+g.vel_x += -1.2 * goal_x + 0 if was.say.3 > 0.5 and goal_x < 1.083 and goal_x > -1.083
+g.vel_x += 0 * height + -1.3 if was.say.3 > 0.5 and goal_x > 1.083
+g.vel_x += 0 * height + 1.3 if was.say.3 > 0.5 and goal_x < -1.083
+g.vel_y += -1.2 * goal_y + 0 if was.say.3 > 0.5 and goal_y < 1.125 and goal_y > -1.125
+g.vel_y += 0 * height + -1.35 if was.say.3 > 0.5 and goal_y > 1.125
+g.vel_y += 0 * height + 1.35 if was.say.3 > 0.5 and goal_y < -1.125
+g.vel_x += 1.2 * pad_x + 0 if was.say.3 > 0.5
+g.vel_y += 1.2 * pad_y + 0 if was.say.3 > 0.5

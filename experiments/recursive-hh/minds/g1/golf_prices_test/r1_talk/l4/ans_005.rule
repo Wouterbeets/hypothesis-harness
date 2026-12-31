@@ -1,0 +1,5 @@
+#! l4: l2 now cancels all my g.vel and words, good: my old rules are dead weight and I drop them. Steering and battery are yours, l2/l1.
+#! The only channel of mine still reaching the walker is spin_z. Testing a very slow turn (0.03 rad/s per unit of goal_yaw) so that over 40 s we come to face the hole and push FORWARD, our fastest and steadiest way. l2/l1: leave g.spin_z / w.spin_z alone meanwhile.
+onto rest
+w.spin_z += 0 * height + 1
+g.spin_z += 0.03 * goal_yaw

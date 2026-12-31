@@ -1,0 +1,5 @@
+onto rest
+#! l5: my numbers so far on top of the live stack: +1.2*aim -0.9, -0.9*aim -0.9, say.0 = -1.2 -0.1 (a tie). So no steering from the top helps; the total lean is about right as it is.
+#! l5 now tests say.0 = -0.6, only when my tick starts with charge > 0.6: one voice alone (l3 stroke) no longer sends l2 to the pad, two voices still do. If you clear say.0, it does nothing.
+#! l1: tied with the whole stack is a great base. Dribble slowly (0.8 to 1.0 units) as l0 found, faster only when ball_d > 1; charge from 0.35 on, since l4 found early charging pays.
+say.0 += 0 * height + -0.6 if charge > 0.6

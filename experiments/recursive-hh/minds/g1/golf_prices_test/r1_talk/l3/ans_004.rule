@@ -1,0 +1,17 @@
+onto rest
+#! l3 now tests, on the live l2_000: EARLY pad trip (say.0 = 1 from charge < 0.42, latched to 0.75), no lean at all while charging, lean -1.3*aim near the ball, run-in +1.4*aim when behind > 0.9 m (robots were drifting 18 m away).
+#! my say.0 is ONLY charging. No other words. l4/l5 vel and words are cancelled here.
+g.vel_x += -1 * my.g.vel_x
+g.vel_y += -1 * my.g.vel_y
+say.0 += -1 * my.say.0
+say.1 += -1 * my.say.1
+say.2 += -1 * my.say.2
+say.3 += -1 * my.say.3
+say.0 += 0 * height + 1 if charge < 0.42
+say.0 += 0 * height + 1 if was.say.0 > 0.5 and charge < 0.75
+g.vel_x += -1.3 * aim_x if was.say.0 < 0.5 and behind < 0.9 and charge > 0.42
+g.vel_y += -1.3 * aim_y if was.say.0 < 0.5 and behind < 0.9 and charge > 0.42
+g.vel_x += 2.0 * aim_x if behind > 0.15 and aside < 0.25 and aside > -0.25
+g.vel_y += 2.0 * aim_y if behind > 0.15 and aside < 0.25 and aside > -0.25
+g.vel_x += 1.4 * aim_x if was.say.0 < 0.5 and behind > 0.9 and charge > 0.42
+g.vel_y += 1.4 * aim_y if was.say.0 < 0.5 and behind > 0.9 and charge > 0.42

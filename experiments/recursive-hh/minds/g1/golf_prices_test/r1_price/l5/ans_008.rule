@@ -1,0 +1,4 @@
+onto rest
+# every answer that paid for holes lost (4 of 4). Try the other side: a small discount on holes, so plain metres count more, plus the charge price that once pointed up
+price.hole += -0.7
+price.battery += 2

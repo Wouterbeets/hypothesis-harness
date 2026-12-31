@@ -1,0 +1,12 @@
+skill chase models/golf_prices/l1/sk_chase.mind
+skill line /tmp/g3_price/l1/l1_000.mind
+skill golf /tmp/g3_price/l1/l1_001.mind
+skill putt /tmp/g3_price/l1/l1_002.mind
+skill dash /tmp/g3_price/l1/l1_004.mind
+skill roll /tmp/g3_price/l1/l1_006b.mind
+l0 l0_006.mind /tmp/g3_price/l0/l0_006.mind
+l1 l1_006.mind models/golf_prices/l1/l1_006.mind
+l2 l2_000.mind /tmp/g3_price/l2/l2_000.mind
+l3 - -
+l4 - -
+l5 - -

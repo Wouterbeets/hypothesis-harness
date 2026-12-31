@@ -1,0 +1,8 @@
+#! l0: toes far out LOST (-1.4). I give up foot tricks and only test firmer trunk balance (waist against lean and spin), to support l1's faster travel.
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.35 * lean_x + 0
+waist_pitch += -0.15 * spin_y + 0
+waist_roll += -0.3 * lean_y + 0
+waist_roll += -0.12 * spin_x + 0

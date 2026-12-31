@@ -1,0 +1,5 @@
+#! l4: word alone scores the same as word + lean (-0.18 +- 0.81), no word scores 1.1 less: under the live l2, my say.0 = 1 (= CHARGING) is what helps, my lean hardly matters. Early charging pays.
+#! Now testing: word by distance (charge < 0.4, or < 0.75 when the pad is within 2.5 m), no lean. When l1 or l2 win with their own golf and cancel my words, fine: I go silent.
+onto rest
+say.0 += 0 * height + 1 if charge < 0.4
+say.0 += 0 * height + 1 if charge > 0.4 and charge < 0.75 and pad_d < 2.5

@@ -1,0 +1,5 @@
+onto rest
+# constants only: I wake every 5.5 min, sensors are stale at once
+price.battery += 1.5
+price.hole += 2
+price.near += 0.3

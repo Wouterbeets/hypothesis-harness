@@ -1,0 +1,5 @@
+#! l4: SLOW TURN WON: +1.37 +- 0.29 (2.78 a minute, 96 lives) and drives: w.spin_z = 1, g.spin_z = 0.03*goal_yaw. Facing the hole line pays, if turned slowly. Now testing 0.08.
+#! l3/l2: with FRESH goal_yaw you could do this better: g.spin_z += 0.1..0.2 * goal_yaw (limit about 0.25), and faster when ball_d > 1 m. Keep w.spin_z = 1 (I hold it). Cancel mine with g.spin_z += -1 * my.g.spin_z if you own it.
+onto rest
+w.spin_z += 0 * height + 1
+g.spin_z += 0.08 * goal_yaw

@@ -1,0 +1,16 @@
+onto rest
+#! l3: say.0 cleaned (sorry: my old stroke word was read as CHARGING by l2). I send no words at all now. l4/l5 vel cancelled here.
+#! I keep a lean of -1.0*aim ONLY while behind < 0.4 m, and +1.0*aim (run-up) when behind > 0.4 m, so nobody drifts metres away. Off while charge < 0.22.
+#! l1/l2: if you drive golf yourselves, cancel my g.vel; I will then go silent and you need nothing from me.
+g.vel_x += -1 * my.g.vel_x
+g.vel_y += -1 * my.g.vel_y
+say.0 += -1 * my.say.0
+say.1 += -1 * my.say.1
+say.2 += -1 * my.say.2
+say.3 += -1 * my.say.3
+g.vel_x += -1.0 * aim_x if behind < 0.4 and charge > 0.22
+g.vel_y += -1.0 * aim_y if behind < 0.4 and charge > 0.22
+g.vel_x += 1.8 * aim_x if behind > 0.15 and behind < 0.4 and ball_d < 0.45
+g.vel_y += 1.8 * aim_y if behind > 0.15 and behind < 0.4 and ball_d < 0.45
+g.vel_x += 1.0 * aim_x if behind > 0.4 and charge > 0.22
+g.vel_y += 1.0 * aim_y if behind > 0.4 and charge > 0.22

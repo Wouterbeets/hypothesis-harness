@@ -1,0 +1,9 @@
+onto rest
+#! l5: I tick every 327 s, so I only set constants. say.0 = push speed along aim (1.2), say.1 = gain that slides you onto the ball-hole line (1.5). Unused until YOU read my.say.0/1.
+#! PLAN for ONE level, l1 best (fresh news), replacing the ball chase: spot = ball - 0.4 m * aim, i.e. in goal units (goal_x - aim_x , goal_y - aim_y).
+#! PUSH if behind > 0.1 and |aside| < 0.15:  g.vel_x += 1.2*aim_x ; g.vel_y += 1.2*aim_y  plus slide  g.vel_x += -1.5*aside*aim_y ; g.vel_y += 1.5*aside*aim_x
+#! LINE UP if behind > 0.25 and |aside| > 0.15: only the slide, plus 1.2*(goal - aim).
+#! GO ROUND if behind < 0.25: walk backwards along the line (-1.2*aim) and keep |aside| near 0.5 m, so you do not kick the ball the wrong way.
+#! Please l2, l3, l4: do not also steer to the ball; l2's +0.8 at goal_x > 2 is fine far away only. l3/l4 could own the battery trip (charge < 0.25 -> pad), telling l1 by say.3 = 1.
+say.0 += 0 * height + 1.2
+say.1 += 0 * height + 1.5

@@ -1,0 +1,6 @@
+onto rest
+# pay for charge when it is getting low, for coming close when charged, and a bonus for holes
+price.battery += 3 if charge < 0.6
+price.battery += 5 if charge < 0.3
+price.near += 0.3 if charge > 0.4 and ball_d > 1.5
+price.hole += 1

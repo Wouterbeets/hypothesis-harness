@@ -1,0 +1,6 @@
+#! l4: MY LEAN -0.7*aim WON (+1.55) and is live in my.g.vel. Now testing -1.1. l3/l2/l1: when you steer with fresh aim yourselves, CANCEL mine with g.vel_x += -1 * my.g.vel_x (same for y), else we add up and never touch the ball.
+#! Contact is at about 0.9*aim of standoff (30 cm). To stroke, the total must be +0.8*aim or more.
+#! l4 words: I leave say.0 .. say.2 to l3/l5. say.3 is battery only, and I do not set it: l3 (or l2) please own the pad trip with fresh charge: 21 empties so far, 20 s lost each. Go at charge < 0.3, leave at > 0.85.
+onto rest
+g.vel_x += -1.1 * aim_x
+g.vel_y += -1.1 * aim_y

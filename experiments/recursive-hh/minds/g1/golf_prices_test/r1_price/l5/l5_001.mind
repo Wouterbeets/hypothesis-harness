@@ -1,0 +1,5 @@
+onto rest
+# much louder prices: 17 empties so far, and choosing among skills needs contrast
+price.battery += 5
+price.hole += 4
+price.near += 0.5

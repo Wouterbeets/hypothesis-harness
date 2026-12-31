@@ -1,0 +1,15 @@
+onto rest
+# low charge: the pad is the target
+g.goal_x += 1 * goal_x if charge < 0.25
+g.goal_y += 1 * goal_y if charge < 0.25
+g.goal_x += -1 * pad_x if charge < 0.25
+g.goal_y += -1 * pad_y if charge < 0.25
+price.battery += 8 if charge < 0.25
+price.battery += 8 if charge > 0.25 and charge < 0.7 and pad_d < 0.8
+g.goal_x += 1 * goal_x if charge > 0.25 and charge < 0.7 and pad_d < 0.8
+g.goal_y += 1 * goal_y if charge > 0.25 and charge < 0.7 and pad_d < 0.8
+g.goal_x += -1 * pad_x if charge > 0.25 and charge < 0.7 and pad_d < 0.8
+g.goal_y += -1 * pad_y if charge > 0.25 and charge < 0.7 and pad_d < 0.8
+# behind the ball and the hole is far: push harder along the line
+g.vel_x += 0.7 * aim_x if behind > 0.25 and ball_d < 0.8 and aim_d > 2.2
+g.vel_y += 0.7 * aim_y if behind > 0.25 and ball_d < 0.8 and aim_d > 2.2

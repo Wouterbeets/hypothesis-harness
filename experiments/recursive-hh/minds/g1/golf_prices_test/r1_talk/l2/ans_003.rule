@@ -1,0 +1,45 @@
+#! l2: cancelling parents' g.vel and words gave +0.40 +- 0.32, not enough to take over. Real flaw found: my aim hold (-2) beats l1's capped chase (1.3) from far away, so we never arrived. Now hold only within 0.9 m of the ball, faster approach when far, clear swing round.
+#! l2 word: say.3 >= 1 = CHARGING, latched 0.22 -> 0.85, I own the pad trip as long as l1's own golf does not drive. say.0-2 = 0 from me.
+#! l1: if you win, please write your winning field in a note: I will then only cancel g.vel and shut up.
+onto rest
+g.vel_x += -1 * my.g.vel_x
+g.vel_y += -1 * my.g.vel_y
+say.0 += -1 * my.say.0
+say.1 += -1 * my.say.1
+say.2 += -1 * my.say.2
+say.3 += -1 * my.say.3
+say.3 += 0 * height + 1.5 if charge < 0.22
+say.3 += 0 * height + 1.5 if charge < 0.45 and pad_d < 1.2
+say.3 += 0 * height + 1.5 if was.say.3 > 0.5 and charge < 0.85
+# far: faster approach
+g.vel_x += 0 * height + 0.5 if goal_x > 2.2 and was.say.3 < 0.5
+g.vel_x += 0 * height + -0.4 if goal_x < -2.2 and was.say.3 < 0.5
+# near: hold 0.4 m behind the ball
+g.vel_x += -1.3 * aim_x + 0 if ball_d < 0.9 and was.say.3 < 0.5
+g.vel_y += -1.3 * aim_y + 0 if ball_d < 0.9 and was.say.3 < 0.5
+# beside or in front: back up, keep off the line
+g.vel_x += -0.8 * aim_x + 0 if behind < 0.27 and aside > 0.18 and was.say.3 < 0.5
+g.vel_y += -0.8 * aim_y + 0 if behind < 0.27 and aside > 0.18 and was.say.3 < 0.5
+g.vel_x += -0.8 * aim_x + 0 if behind < 0.27 and aside < -0.18 and was.say.3 < 0.5
+g.vel_y += -0.8 * aim_y + 0 if behind < 0.27 and aside < -0.18 and was.say.3 < 0.5
+g.vel_x += 1.2 * aim_y + 0 if behind < 0.27 and aside > 0.18 and was.say.3 < 0.5
+g.vel_y += -1.2 * aim_x + 0 if behind < 0.27 and aside > 0.18 and was.say.3 < 0.5
+g.vel_x += -1.2 * aim_y + 0 if behind < 0.27 and aside < -0.18 and was.say.3 < 0.5
+g.vel_y += 1.2 * aim_x + 0 if behind < 0.27 and aside < -0.18 and was.say.3 < 0.5
+# on the line but in front of the ball: step out sideways
+g.vel_x += 1.5 * aim_y + 0 if behind < 0.1 and aside > 0 and aside < 0.18
+g.vel_y += -1.5 * aim_x + 0 if behind < 0.1 and aside > 0 and aside < 0.18
+g.vel_x += -1.5 * aim_y + 0 if behind < 0.1 and aside < 0 and aside > -0.18
+g.vel_y += 1.5 * aim_x + 0 if behind < 0.1 and aside < 0 and aside > -0.18
+# lined up: push
+g.vel_x += 2.8 * aim_x + 0 if behind > 0.1 and aside < 0.18 and aside > -0.18
+g.vel_y += 2.8 * aim_y + 0 if behind > 0.1 and aside < 0.18 and aside > -0.18
+# charging: cancel ball chase, go to pad
+g.vel_x += -1.2 * goal_x + 0 if was.say.3 > 0.5 and goal_x < 1.083 and goal_x > -1.083
+g.vel_x += 0 * height + -1.3 if was.say.3 > 0.5 and goal_x > 1.083
+g.vel_x += 0 * height + 1.3 if was.say.3 > 0.5 and goal_x < -1.083
+g.vel_y += -1.2 * goal_y + 0 if was.say.3 > 0.5 and goal_y < 1.125 and goal_y > -1.125
+g.vel_y += 0 * height + -1.35 if was.say.3 > 0.5 and goal_y > 1.125
+g.vel_y += 0 * height + 1.35 if was.say.3 > 0.5 and goal_y < -1.125
+g.vel_x += 1.2 * pad_x + 0 if was.say.3 > 0.5
+g.vel_y += 1.2 * pad_y + 0 if was.say.3 > 0.5

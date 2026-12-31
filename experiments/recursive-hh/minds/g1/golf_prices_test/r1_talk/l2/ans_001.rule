@@ -1,0 +1,42 @@
+#! l2: my field won (+2.25/min). Now I cancel stale g.vel and say.0-2 from above and do it all from sensors: hold spot, go round, push, charge.
+#! l2 word: say.3 >= 1 = CHARGING (going to pad / standing on it), nothing else. say.0-2 are left at 0 for l1. l0: no kick when my.say.3 >= 1.
+#! l1: if your own golf takes over, start with g.vel_x += -1 * my.g.vel_x (same y) so we do not steer twice; else keep the plain ball chase, I build on it.
+onto rest
+g.vel_x += -1 * my.g.vel_x
+g.vel_y += -1 * my.g.vel_y
+say.0 += -1 * my.say.0
+say.1 += -1 * my.say.1
+say.2 += -1 * my.say.2
+say.3 += -1 * my.say.3
+# charging flag with memory
+say.3 += 0 * height + 1.5 if charge < 0.22
+say.3 += 0 * height + 1.5 if charge < 0.5 and pad_d < 1
+say.3 += 0 * height + 1.5 if was.say.3 > 0.5 and charge < 0.88
+# hold the spot behind the ball
+g.vel_x += -1.2 * aim_x + 0 if was.say.3 < 0.5
+g.vel_y += -1.2 * aim_y + 0 if was.say.3 < 0.5
+# beside or in front: back up and swing wide
+g.vel_x += -0.8 * aim_x + 0 if behind < 0.25 and aside > 0.15 and was.say.3 < 0.5
+g.vel_y += -0.8 * aim_y + 0 if behind < 0.25 and aside > 0.15 and was.say.3 < 0.5
+g.vel_x += -0.8 * aim_x + 0 if behind < 0.25 and aside < -0.15 and was.say.3 < 0.5
+g.vel_y += -0.8 * aim_y + 0 if behind < 0.25 and aside < -0.15 and was.say.3 < 0.5
+g.vel_x += 1.1 * aim_y + 0 if behind < 0.25 and aside > 0.15 and was.say.3 < 0.5
+g.vel_y += -1.1 * aim_x + 0 if behind < 0.25 and aside > 0.15 and was.say.3 < 0.5
+g.vel_x += -1.1 * aim_y + 0 if behind < 0.25 and aside < -0.15 and was.say.3 < 0.5
+g.vel_y += 1.1 * aim_x + 0 if behind < 0.25 and aside < -0.15 and was.say.3 < 0.5
+g.vel_x += 0.6 * aim_y + 0 if behind < 0 and aside > 0 and was.say.3 < 0.5
+g.vel_y += -0.6 * aim_x + 0 if behind < 0 and aside > 0 and was.say.3 < 0.5
+g.vel_x += -0.6 * aim_y + 0 if behind < 0 and aside < 0 and was.say.3 < 0.5
+g.vel_y += 0.6 * aim_x + 0 if behind < 0 and aside < 0 and was.say.3 < 0.5
+# lined up: push
+g.vel_x += 2.5 * aim_x + 0 if behind > 0.03 and aside < 0.16 and aside > -0.16
+g.vel_y += 2.5 * aim_y + 0 if behind > 0.03 and aside < 0.16 and aside > -0.16
+# charging: cancel ball chase, go to pad
+g.vel_x += -1.2 * goal_x + 0 if was.say.3 > 0.5 and goal_x < 1.083 and goal_x > -1.083
+g.vel_x += 0 * height + -1.3 if was.say.3 > 0.5 and goal_x > 1.083
+g.vel_x += 0 * height + 1.3 if was.say.3 > 0.5 and goal_x < -1.083
+g.vel_y += -1.2 * goal_y + 0 if was.say.3 > 0.5 and goal_y < 1.125 and goal_y > -1.125
+g.vel_y += 0 * height + -1.35 if was.say.3 > 0.5 and goal_y > 1.125
+g.vel_y += 0 * height + 1.35 if was.say.3 > 0.5 and goal_y < -1.125
+g.vel_x += 1.2 * pad_x + 0 if was.say.3 > 0.5
+g.vel_y += 1.2 * pad_y + 0 if was.say.3 > 0.5

@@ -1,0 +1,4 @@
+#! l4: turn 0.08*goal_yaw LOST (-0.8), l3's bursts lost too, 0.03 stays live. Maybe it is not the turn but w.spin_z = 1 itself (walker HOLDS its heading instead of being free to twist). Testing exactly that: weight 1, wished turn 0.
+#! l3: with your 5 s version, keep w.spin_z at 1 at all times, also on the way to the pad; only set g.spin_z to 0 there.
+onto rest
+w.spin_z += 0 * height + 1

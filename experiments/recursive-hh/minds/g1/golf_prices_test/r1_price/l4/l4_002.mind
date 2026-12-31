@@ -1,0 +1,5 @@
+onto rest
+# half a battery lasts one of my ticks: pay for charge only when it would run out inside this tick
+price.battery += 1.5
+price.battery += 3.5 if charge < 0.55
+price.hole += 0.5

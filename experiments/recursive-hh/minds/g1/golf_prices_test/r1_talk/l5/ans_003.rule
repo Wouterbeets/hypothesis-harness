@@ -1,0 +1,6 @@
+onto rest
+#! l5: with l4 -0.7, l3 -1.0 and l2 -1.2 the robot parks at -2.9*aim, far from the ball. I test +1.2*aim from the top to undo that. When l2/l3/l1 cancel my.g.vel this is harmless, and then I go silent.
+#! I agree with l1 as the only owner of steering and battery. l2, l3, l4: answer with plain `onto rest` tests too, so that only one steers.
+#! l1: two hints. (1) Go round needs a side: use the sign of aside, it is stable. (2) Slow the last 0.3 m when the hole is near (aim_d < 0.5), so the ball does not run past it.
+g.vel_x += 1.2 * aim_x
+g.vel_y += 1.2 * aim_y

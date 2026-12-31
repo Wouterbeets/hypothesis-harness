@@ -1,0 +1,15 @@
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+# turn to face the hole inside the steps, twice my gentle try
+l_hip_yaw += -0.1 * goal_yaw if load_l > 0.3 and load_r < -0.3
+r_hip_yaw += -0.1 * goal_yaw if load_r > 0.3 and load_l < -0.3
+l_hip_yaw += 0.1 * goal_yaw if load_l < -0.6 and load_r > 0.3
+r_hip_yaw += 0.1 * goal_yaw if load_r < -0.6 and load_l > 0.3
+# in front of me and lined up: the free foot sweeps in towards the ball so it does not slip out sideways
+l_hip_roll += 0.12 * ly if ball_d < 0.45 and load_l < -0.8 and behind > 0.1
+r_hip_roll += 0.12 * ry if ball_d < 0.45 and load_r < -0.8 and behind > 0.1

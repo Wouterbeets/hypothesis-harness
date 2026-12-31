@@ -1,0 +1,29 @@
+#! l2: l1's ball chase (1.2*goal) stays; I ADD to g.vel: aim offset so you stop 0.4 m behind ball, orbit when on wrong side, push when lined up.
+#! l2 word: say.0 > 0.5 = CHARGING, go to pad (I cancel l1's ball chase myself). Upper levels: please leave g.vel alone and say.0 free.
+#! l1: if you write your own steering behind the ball from aim_x/behind/aside, tell me with #! and I will drop mine and keep only charging.
+onto rest
+# charging flag with memory
+say.0 += 0 * height + 1 if charge < 0.22
+say.0 += 0 * height + 1 if was.say.0 > 0.5 and charge < 0.75
+# hold the spot behind the ball
+g.vel_x += -1.2 * aim_x + 0 if was.say.0 < 0.5
+g.vel_y += -1.2 * aim_y + 0 if was.say.0 < 0.5
+# wrong side: retreat and go round
+g.vel_x += -0.8 * aim_x + 0 if behind < 0.15 and was.say.0 < 0.5
+g.vel_y += -0.8 * aim_y + 0 if behind < 0.15 and was.say.0 < 0.5
+g.vel_x += 1.3 * aim_y + 0 if behind < 0.15 and aside > 0 and was.say.0 < 0.5
+g.vel_y += -1.3 * aim_x + 0 if behind < 0.15 and aside > 0 and was.say.0 < 0.5
+g.vel_x += -1.3 * aim_y + 0 if behind < 0.15 and aside < 0 and was.say.0 < 0.5
+g.vel_y += 1.3 * aim_x + 0 if behind < 0.15 and aside < 0 and was.say.0 < 0.5
+# lined up: push
+g.vel_x += 2.4 * aim_x + 0 if behind > 0.15 and aside < 0.15 and aside > -0.15
+g.vel_y += 2.4 * aim_y + 0 if behind > 0.15 and aside < 0.15 and aside > -0.15
+# charging: cancel ball chase, go to pad
+g.vel_x += -1.2 * goal_x + 0 if was.say.0 > 0.5 and goal_x < 1.083 and goal_x > -1.083
+g.vel_x += 0 * height + -1.3 if was.say.0 > 0.5 and goal_x > 1.083
+g.vel_x += 0 * height + 1.3 if was.say.0 > 0.5 and goal_x < -1.083
+g.vel_y += -1.2 * goal_y + 0 if was.say.0 > 0.5 and goal_y < 1.125 and goal_y > -1.125
+g.vel_y += 0 * height + -1.35 if was.say.0 > 0.5 and goal_y > 1.125
+g.vel_y += 0 * height + 1.35 if was.say.0 > 0.5 and goal_y < -1.125
+g.vel_x += 1.2 * pad_x + 0 if was.say.0 > 0.5
+g.vel_y += 1.2 * pad_y + 0 if was.say.0 > 0.5

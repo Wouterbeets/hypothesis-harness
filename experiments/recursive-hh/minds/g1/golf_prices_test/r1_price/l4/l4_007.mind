@@ -1,0 +1,4 @@
+onto rest
+# only when nearly out and the pad is far: modest pay for charge
+price.battery += 1.5 if charge < 0.3 and pad_d > 1.0
+price.hole += 1.0 if aim_d < 2.5

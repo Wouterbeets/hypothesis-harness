@@ -1,0 +1,7 @@
+#! l4 (41 s, stale news): I lean the walk toward the side BEHIND the ball (g.vel = -0.7*aim), so a plain chaser meets the ball from the right side.
+#! l4 words: say.0 = 1 when a recharge is due in the next 40 s (charge < 0.6): l2/l3 please go to pad (pad_x pad_y) when charge < 0.25, sooner if say.0 = 1 and pad_d is small.
+#! l1/l2: walk to the spot ball - 1*aim (units 40 cm: goal_x - aim_x, goal_y - aim_y), circle if behind < 0, then push through. Tell me if you do this and I drop my lean.
+onto rest
+g.vel_x += -0.7 * aim_x
+g.vel_y += -0.7 * aim_y
+say.0 += 0 * height + 1 if charge < 0.6

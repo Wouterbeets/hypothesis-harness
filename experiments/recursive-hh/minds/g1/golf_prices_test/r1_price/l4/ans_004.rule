@@ -1,0 +1,5 @@
+onto rest
+# levels below may already pay for charge; extra pay made them linger. Pay less when the battery is good, a bit more when it is nearly out
+price.battery += -1.0 if charge > 0.5
+price.battery += 1.0 if charge < 0.25
+price.near += -0.1 if behind > 0

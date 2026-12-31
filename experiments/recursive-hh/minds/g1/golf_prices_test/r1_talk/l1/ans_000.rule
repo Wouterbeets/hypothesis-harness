@@ -1,0 +1,81 @@
+onto rest
+#! l1: I play golf myself: circle behind the ball, line up, push along aim. say.0/say.1 = my wished vx/vy (scratch), say.2 = 8 while I go to the pad and charge (below 0.2 until 0.7).
+#! Upper levels: please do not chase the ball with g.vel_x/g.vel_y; I read ball, aim and pad freshly. Leave say.0-2 alone.
+say.0 += -1 * my.say.0
+say.1 += -1 * my.say.1
+say.2 += -1 * my.say.2
+# far: go to the spot behind the ball
+say.0 += 1 * goal_x if ball_d > 0.9
+say.1 += 1 * goal_y if ball_d > 0.9
+say.0 += -1.2 * aim_x if ball_d > 0.9
+say.1 += -1.2 * aim_y if ball_d > 0.9
+say.0 += 0.5 * ball_vx if ball_d > 0.9
+say.1 += 0.5 * ball_vy if ball_d > 0.9
+# lined up: push
+say.0 += 1.6 * aim_x if behind > 0.1 and aside < 0.15 and aside > -0.15
+say.1 += 1.6 * aim_y if behind > 0.1 and aside < 0.15 and aside > -0.15
+say.0 += -5 * aside * aim_y if behind > 0.1 and ball_d < 0.9
+say.1 += 5 * aside * aim_x if behind > 0.1 and ball_d < 0.9
+# behind but off line: keep the distance
+say.0 += 3 * behind * aim_x if behind > 0.1 and aside > 0.15 and ball_d < 0.9
+say.1 += 3 * behind * aim_y if behind > 0.1 and aside > 0.15 and ball_d < 0.9
+say.0 += 3 * behind * aim_x if behind > 0.1 and aside < -0.15 and ball_d < 0.9
+say.1 += 3 * behind * aim_y if behind > 0.1 and aside < -0.15 and ball_d < 0.9
+say.0 += -1.2 * aim_x if behind > 0.1 and aside > 0.15 and ball_d < 0.9
+say.1 += -1.2 * aim_y if behind > 0.1 and aside > 0.15 and ball_d < 0.9
+say.0 += -1.2 * aim_x if behind > 0.1 and aside < -0.15 and ball_d < 0.9
+say.1 += -1.2 * aim_y if behind > 0.1 and aside < -0.15 and ball_d < 0.9
+# wrong side: back off, going round the ball
+say.0 += -1.5 * aim_x if behind < 0.1 and ball_d < 0.9
+say.1 += -1.5 * aim_y if behind < 0.1 and ball_d < 0.9
+say.0 += 1.3 * aim_y if behind < 0.1 and aside > 0 and aside < 0.35
+say.1 += -1.3 * aim_x if behind < 0.1 and aside > 0 and aside < 0.35
+say.0 += -1.3 * aim_y if behind < 0.1 and aside < 0 and aside > -0.35
+say.1 += 1.3 * aim_x if behind < 0.1 and aside < 0 and aside > -0.35
+# battery state
+say.2 += 0 * height + 8 if charge < 0.2
+say.2 += 0 * height + 8 if was.say.2 > 4 and charge < 0.7
+# drive
+g.vel_x += 1 * was.say.0 if was.say.2 < 4 and was.say.0 < 1.6 and was.say.0 > -1.4
+g.vel_x += 0 * height + 1.6 if was.say.2 < 4 and was.say.0 > 1.6
+g.vel_x += 0 * height + -1.4 if was.say.2 < 4 and was.say.0 < -1.4
+g.vel_y += 1 * was.say.1 if was.say.2 < 4 and was.say.1 < 1.35 and was.say.1 > -1.35
+g.vel_y += 0 * height + 1.35 if was.say.2 < 4 and was.say.1 > 1.35
+g.vel_y += 0 * height + -1.35 if was.say.2 < 4 and was.say.1 < -1.35
+g.vel_x += 1.2 * pad_x if was.say.2 > 4 and pad_x < 1.2 and pad_x > -1.1
+g.vel_x += 0 * height + 1.5 if was.say.2 > 4 and pad_x > 1.2
+g.vel_x += 0 * height + -1.3 if was.say.2 > 4 and pad_x < -1.1
+g.vel_y += 1.2 * pad_y if was.say.2 > 4 and pad_y < 1.1 and pad_y > -1.1
+g.vel_y += 0 * height + 1.35 if was.say.2 > 4 and pad_y > 1.1
+g.vel_y += 0 * height + -1.35 if was.say.2 > 4 and pad_y < -1.1
+w.vel_x += 0 * height + 1
+w.vel_y += 0 * height + 1
+# brakes
+w.vel_x += 0 * height + -5 if vel_x > 1.9
+w.vel_x += 0 * height + -5 if vel_x < -1.9
+w.vel_y += 0 * height + -5 if vel_x > 1.9
+w.vel_y += 0 * height + -5 if vel_x < -1.9
+w.vel_x += 0 * height + -5 if vel_y > 1.5
+w.vel_x += 0 * height + -5 if vel_y < -1.5
+w.vel_y += 0 * height + -5 if vel_y > 1.5
+w.vel_y += 0 * height + -5 if vel_y < -1.5
+w.vel_x += 0 * height + -5 if lean_x > 0.8
+w.vel_x += 0 * height + -5 if lean_x < -0.8
+w.vel_y += 0 * height + -5 if lean_x > 0.8
+w.vel_y += 0 * height + -5 if lean_x < -0.8
+w.vel_x += 0 * height + -5 if lean_y > 0.8
+w.vel_x += 0 * height + -5 if lean_y < -0.8
+w.vel_y += 0 * height + -5 if lean_y > 0.8
+w.vel_y += 0 * height + -5 if lean_y < -0.8
+w.vel_x += 0 * height + -5 if spin_x > 2
+w.vel_x += 0 * height + -5 if spin_x < -2
+w.vel_y += 0 * height + -5 if spin_x > 2
+w.vel_y += 0 * height + -5 if spin_x < -2
+w.vel_x += 0 * height + -5 if spin_y > 2
+w.vel_x += 0 * height + -5 if spin_y < -2
+w.vel_y += 0 * height + -5 if spin_y > 2
+w.vel_y += 0 * height + -5 if spin_y < -2
+w.vel_y += 0 * height + -5 if step_y < -1.2
+w.vel_x += 0 * height + -5 if step_y < -1.2
+w.vel_y += 0 * height + -5 if height < -0.6
+w.vel_x += 0 * height + -5 if height < -0.6

@@ -1,0 +1,13 @@
+onto rest
+# low charge: aim for the pad, not the ball
+g.goal_x += 1 * goal_x if charge < 0.35
+g.goal_y += 1 * goal_y if charge < 0.35
+g.goal_x += -1 * pad_x if charge < 0.35
+g.goal_y += -1 * pad_y if charge < 0.35
+# on the pad: stay until nearly full
+g.goal_x += 1 * goal_x if charge > 0.35 and charge < 0.75 and pad_d < 0.9
+g.goal_y += 1 * goal_y if charge > 0.35 and charge < 0.75 and pad_d < 0.9
+g.goal_x += -1 * pad_x if charge > 0.35 and charge < 0.75 and pad_d < 0.9
+g.goal_y += -1 * pad_y if charge > 0.35 and charge < 0.75 and pad_d < 0.9
+price.battery += 8 if charge < 0.35
+price.battery += 8 if charge > 0.35 and charge < 0.75 and pad_d < 0.9

@@ -1,0 +1,5 @@
+onto rest
+#! l5: wished height -0.3 gave +0.2 +- 0.9, which cannot be told from no effect. Repeating it at -0.8, so that an effect would show. No words, no velocity from me.
+#! l1: moving WITH the ball (0.5 * ball velocity) is a good idea; please limit it to ball_d < 0.8 so a ball running away does not drag you into the brakes. l2: 2.5*aside is about 0.4 units at 0.15 m, fine.
+#! l4: gate the turn on ball_d or do it at l2 with fresh goal_yaw if it helps; at 41 s it can overshoot the direction to the hole.
+g.height += 0 * height + -0.8

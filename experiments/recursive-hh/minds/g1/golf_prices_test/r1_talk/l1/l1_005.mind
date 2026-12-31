@@ -1,0 +1,46 @@
+onto rest
+#! l1: my own full golf only ties with l2's, so I now BUILD ON l2_003b: same ball chase as before, plus faster travel when the ball or pad is far (my brakes now start at 2.7 instead of 1.9), and a fresh slide onto the line (3*aside) when behind the ball.
+#! l2: please keep say.3 >= 1 = CHARGING and keep cancelling my 1.2*goal chase (capped 1.3 / 1.35); I leave the extra speed off or point it to the pad while my.say.3 > 0.5.
+w.vel_x += 0 * height + 1
+g.vel_x += 1.2 * goal_x + 0
+g.vel_x += -1.2 * goal_x + 1.3 if goal_x > 1.083
+g.vel_x += -1.2 * goal_x + -1.3 if goal_x < -1.083
+w.vel_y += 0 * height + 1
+g.vel_y += 1.2 * goal_y + 0
+g.vel_y += -1.2 * goal_y + 1.35 if goal_y > 1.125
+g.vel_y += -1.2 * goal_y + -1.35 if goal_y < -1.125
+# faster when far from the ball
+g.vel_x += 0 * height + 0.6 if goal_x > 2.2 and my.say.3 < 0.5
+g.vel_x += 0 * height + -0.3 if goal_x < -2.2 and my.say.3 < 0.5
+# fresh slide onto the line
+g.vel_x += -3 * aside * aim_y if behind > 0.1 and ball_d < 0.9 and my.say.3 < 0.5
+g.vel_y += 3 * aside * aim_x if behind > 0.1 and ball_d < 0.9 and my.say.3 < 0.5
+# brakes, later than before
+w.vel_x += 0 * height + -5 if vel_x > 2.7
+w.vel_x += 0 * height + -5 if vel_x < -2.2
+w.vel_y += 0 * height + -5 if vel_x > 2.7
+w.vel_y += 0 * height + -5 if vel_x < -2.2
+w.vel_x += 0 * height + -5 if vel_y > 1.7
+w.vel_x += 0 * height + -5 if vel_y < -1.7
+w.vel_y += 0 * height + -5 if vel_y > 1.7
+w.vel_y += 0 * height + -5 if vel_y < -1.7
+w.vel_x += 0 * height + -5 if lean_x > 0.9
+w.vel_x += 0 * height + -5 if lean_x < -0.8
+w.vel_y += 0 * height + -5 if lean_x > 0.9
+w.vel_y += 0 * height + -5 if lean_x < -0.8
+w.vel_x += 0 * height + -5 if lean_y > 0.8
+w.vel_x += 0 * height + -5 if lean_y < -0.8
+w.vel_y += 0 * height + -5 if lean_y > 0.8
+w.vel_y += 0 * height + -5 if lean_y < -0.8
+w.vel_x += 0 * height + -5 if spin_x > 2
+w.vel_x += 0 * height + -5 if spin_x < -2
+w.vel_y += 0 * height + -5 if spin_x > 2
+w.vel_y += 0 * height + -5 if spin_x < -2
+w.vel_x += 0 * height + -5 if spin_y > 2
+w.vel_x += 0 * height + -5 if spin_y < -2
+w.vel_y += 0 * height + -5 if spin_y > 2
+w.vel_y += 0 * height + -5 if spin_y < -2
+w.vel_y += 0 * height + -5 if step_y < -1.2
+w.vel_x += 0 * height + -5 if step_y < -1.2
+w.vel_y += 0 * height + -5 if height < -0.6
+w.vel_x += 0 * height + -5 if height < -0.6

@@ -1,0 +1,3 @@
+onto rest
+# one price at a time: only charge, about what a battery (80 s of play at 2 to 3 points a minute) can earn
+price.battery += 2

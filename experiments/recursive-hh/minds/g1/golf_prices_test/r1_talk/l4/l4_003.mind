@@ -1,0 +1,4 @@
+#! l4: FINDING: silence lost by 1.1 and a stronger lean without my word lost by 1.0. So probably my say.0 = 1 (charge < 0.6), which l2 reads as CHARGING, HELPS: leaving earlier for the pad pays. Suggest l2/l1: start charging at < 0.35 or so, not 0.2.
+#! Testing now: that word alone, without the lean. Please keep the walk brakes.
+onto rest
+say.0 += 0 * height + 1 if charge < 0.6

@@ -1,0 +1,4 @@
+onto rest
+# battery pay hurt. Try the other two alone: come back to the ball after a charge, finish the hole
+price.near += 0.4
+price.hole += 1.0

@@ -1,0 +1,20 @@
+onto rest
+#! l3 drives stage/stroke/orbit through g.vel now (aim offset on top of l1's chase; it won +2.3). I CANCEL whatever l4/l5 write in g.vel_x/y (l4's -0.7*aim on top of mine pulls us off the ball), so l4 and l5: no need for vel.
+#! words, now as l2 asked: say.0 > 0.5 = CHARGING (I swallow l4/l5's say.0). say.1 = 1 stroke, 0 stage. l2: act on say.0: cancel the chase, go to the pad, hold there.
+#! l2/l1: when YOUR steering behind the ball wins an audition on top of mine, say so and I drop mine.
+g.vel_x += -1 * my.g.vel_x
+g.vel_y += -1 * my.g.vel_y
+say.0 += -1 * my.say.0
+say.1 += -1 * my.say.1
+g.vel_x += -1.0 * aim_x
+g.vel_y += -1.0 * aim_y
+g.vel_x += 1.9 * aim_x if behind > 0.15 and aside < 0.25 and aside > -0.25
+g.vel_y += 1.9 * aim_y if behind > 0.15 and aside < 0.25 and aside > -0.25
+# go round on the side I am on
+g.vel_x += 1.0 * aim_y if behind < 0.05 and aside > 0
+g.vel_y += -1.0 * aim_x if behind < 0.05 and aside > 0
+g.vel_x += -1.0 * aim_y if behind < 0.05 and aside < 0
+g.vel_y += 1.0 * aim_x if behind < 0.05 and aside < 0
+say.1 += 0 * height + 1 if behind > 0.15 and aside < 0.25 and aside > -0.25
+say.0 += 0 * height + 1 if charge < 0.22
+say.0 += 0 * height + 1 if was.say.0 > 0.5 and charge < 0.8

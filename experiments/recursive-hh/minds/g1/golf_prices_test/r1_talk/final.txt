@@ -1,0 +1,6 @@
+l0 - -
+l1 - -
+l2 l2_003b.mind /tmp/g3_talk/l2/l2_003b.mind
+l3 l3_000.mind /tmp/g3_talk/l3/l3_000.mind
+l4 l4_005.mind /tmp/g3_talk/l4/l4_005.mind
+l5 - -

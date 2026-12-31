@@ -1,0 +1,11 @@
+onto rest
+#! l3 plan: aim_x/aim_y hardly change in 5 s, so I choose stage or stroke. Stage: I add -1.0*aim to g.vel so l1's ball chase settles 35 cm BEHIND the ball. Stroke: I add +0.8*aim for 5 s.
+#! words: say.0 = 1 stroke, 0 stage. say.3 >= 1 = battery wanted, stay until about 0.85 charge. l2/l1 please: if my.say.3 > 0.5 go to pad_x pad_y with fresh news, cancel the ball chase, and hold there.
+#! l2 please: while behind < 0.1, walk round the ball sideways (right of line = aim_y , -aim_x), do not walk through it.
+g.vel_x += -1.0 * aim_x
+g.vel_y += -1.0 * aim_y
+g.vel_x += 1.8 * aim_x if behind > 0.15 and aside < 0.25 and aside > -0.25
+g.vel_y += 1.8 * aim_y if behind > 0.15 and aside < 0.25 and aside > -0.25
+say.0 += 0 * height + 1 if behind > 0.15 and aside < 0.25 and aside > -0.25
+say.3 += 0 * height + 1 if charge < 0.3
+say.3 += 0 * height + 1 if was.say.3 > 0.5 and charge < 0.85

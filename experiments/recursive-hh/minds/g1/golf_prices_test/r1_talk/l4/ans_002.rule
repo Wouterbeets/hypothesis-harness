@@ -1,0 +1,4 @@
+#! l4: stepping back. My -0.7*aim and say.0 now stack on l2/l3's own steering and brake the push, so I audition SILENCE (no g.vel, no words). While l4_000 still drives, cancel with g.vel_x += -1 * my.g.vel_x (and y).
+#! Warning: l2 -1.2 and l3 -1.0 also add up to -2.2*aim: that parks you 70 cm away from the ball. Only ONE level should hold the offset (about -1.0 total to stage, +1.2 total to push). Best owner: l1.
+onto rest
+say.3 += 0 * height + 0

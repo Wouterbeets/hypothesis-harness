@@ -1,0 +1,12 @@
+#! l0: steering the swing foot sideways to the ball LOST (-0.9). Now a stronger kick, only when I stand right behind the ball (behind > 0.25 and ball_d < 0.42, so I am on the line). Keep driving forward along aim through the ball at that moment, please.
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+l_hip_pitch += 0 * height + -0.7 if load_l < -0.9 and ball_d < 0.42 and behind > 0.25
+l_knee += 0 * height + -0.3 if load_l < -0.9 and ball_d < 0.42 and behind > 0.25
+r_hip_pitch += 0 * height + -0.7 if load_r < -0.9 and ball_d < 0.42 and behind > 0.25
+r_knee += 0 * height + -0.3 if load_r < -0.9 and ball_d < 0.42 and behind > 0.25

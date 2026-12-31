@@ -1,0 +1,5 @@
+onto rest
+# prices only: a full battery is always worth a few metres, nearness counts after the ball ran away
+price.battery += 3
+price.near += 0.5 if ball_d > 1
+price.hole += 2 if aim_d < 1.5

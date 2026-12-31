@@ -1,0 +1,5 @@
+onto rest
+# a full battery is worth ~80 s of play; holes stand for the metres of the next approach; no pay for nearness (chasing is the losing habit)
+price.battery += 5.0
+price.hole += 3.0
+price.near += -0.3

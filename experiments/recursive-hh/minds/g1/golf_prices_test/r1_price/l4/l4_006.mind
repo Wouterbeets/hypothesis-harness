@@ -1,0 +1,4 @@
+onto rest
+# paying for nearness hurt, so charge for it: circle round behind the ball instead of running straight at it; close range only on the wrong side costs more
+price.near += -0.5
+price.hole += 1.5
