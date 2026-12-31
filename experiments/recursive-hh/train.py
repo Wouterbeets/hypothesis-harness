@@ -148,7 +148,7 @@ with torch.no_grad():                        # how far this level's actions can 
 eff = A.effort * float(os.environ.get('SPREAD', 4)) ** (torch.arange(K) - 1.)[:, None]; eff[-1] = A.effort     # from bold to timid: the audition picks the step size
 for i in range(N):
     sched(opt, A.lr, i, N); r = torch.randint(0, n, (K, b)); x = X[r]; v = V[r]
-    B = None if isv else lean(r); a, o = act(x, v, B); e = enca(a, x)
+    B = None if isv else lean(r); a, o = act(torch.cat([phys(x)[..., :np_], torch.rand(*x.shape[:-1], 4) * 3 - 1.5], -1), v, B); e = enca(a, x)     # the harness's own channels are silent in early data: any weight on them must be earned, not left over
     xe = torch.cat([phys(x), e], -1); own = x[..., :np_] + sdx * mdl(xe)
     j = np.random.randint(1, K) if K > 1 else 0             # a colleague checks the promise too
     other = x[..., :np_] + sdx * torch.roll(mdl(torch.roll(xe, j, 0)), -j, 0)
