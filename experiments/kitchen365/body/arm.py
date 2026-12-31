@@ -40,7 +40,7 @@ class Body:
         s.hand = np.array([name(b).startswith("gripper0") or name(b) == "robot0_right_hand" for b in m.geom_bodyid])
         s.basegeom = np.array([name(b).startswith("mobilebase0") for b in m.geom_bodyid])
         m2.geom_contype[:] = np.where(on, np.where(s.robot, 1, 2), 0); m2.geom_conaffinity[:] = np.where(on & s.robot, 2, 0)
-        m2.geom_margin[:] = 0; m2.geom_gap[:] = 0; m2.geom_margin[on & s.robot] = .006
+        m2.geom_margin[:] = 0; m2.geom_gap[:] = 0; m2.geom_margin[on & s.robot] = .035
         m2.geom_matid[:] = -1; m2.geom_rgba[:, 3] = on      # rays see what can be touched
         s.floor = np.array(["floor" in (m.geom(g).name or "") for g in range(m.ngeom)]); m2.geom_contype[s.floor] = 0
         s.root = np.array([m.body_rootid[b] for b in range(m.nbody)])
@@ -169,7 +169,7 @@ class Body:
         """from now on the scratch copy moves this body with the hand; what lies in or on it comes along. grasp: pretend it is held in this pose of the hand"""
         j = s.m.body_jntadr[body]; p, R = grasp or s.eef(); P, Q = s.d.xpos[body], s.d.xmat[body].reshape(3, 3)
         s.held = dict(body=body, adr=s.m.jnt_qposadr[j], p=R.T @ (P - p), R=R.T @ Q, load=s.load(body))
-        g = s.geoms(body); s.m2.geom_contype[g] = 1; s.m2.geom_conaffinity[g] = 2; s.m2.geom_margin[g] = .004
+        g = s.geoms(body); s.m2.geom_contype[g] = 1; s.m2.geom_conaffinity[g] = 2; s.m2.geom_margin[g] = .035
         for x in s.held["load"]: g = s.geoms(x); s.m2.geom_contype[g] = s.m2.geom_conaffinity[g] = 0
         # hand against its own load would always touch: both are "robot" now, so they never collide
     def load(s, body):
@@ -252,13 +252,16 @@ class Body:
         s.put_base(b)
         if s.held: s._carry()
         return s.free(None, ignore, pen)
-    def drive_path(s, goal, res=.08, nyaw=16, budget=6.0):
-        cur = s.base(); t0 = time.time(); s.sync(); Y = 2 * np.pi / nyaw
-        if not s.nav_free(goal): return None
-        s.put_base(cur); s._carry() if s.held else None; touch = {(a, b) for a, b, _ in s.hits()}; near = lambda b: (lambda a, g: (a, g) in touch) if touch and np.linalg.norm(b[:2] - cur[:2]) < .25 else None   # what it already touches must not stop it from leaving
+    def drive_path(s, goal, budget=6.0, q=None):
+        """keep 3 cm from everything if possible, squeeze through only if there is no other way"""
+        return s._drive_path(goal, budget=budget / 2, q=q, clear=-.024) or s._drive_path(goal, budget=budget, q=q)
+    def _drive_path(s, goal, res=.08, nyaw=16, budget=6.0, q=None, clear=.004):
+        cur = s.base(); t0 = time.time(); s.sync(); s.d2.qpos[s.aq] = s.q() if q is None else q; Y = 2 * np.pi / nyaw
+        if not s.nav_free(goal, clear): return None
+        s.put_base(cur); s._carry() if s.held else None; touch = {(a, b) for a, b, _ in s.hits(pen=clear)}; near = lambda b: (lambda a, g: (a, g) in touch) if touch and np.linalg.norm(b[:2] - cur[:2]) < .25 else None   # what it already touches must not stop it from leaving
         def straight(a, b):
             n = int(np.ceil(max(np.linalg.norm(b[:2] - a[:2]) / .04, abs(wrap(b[2] - a[2])) / .08, 1)))
-            P = [np.array([*(a[:2] + (b[:2] - a[:2]) * i / n), a[2] + wrap(b[2] - a[2]) * i / n]) for i in range(1, n + 1)]; return all(s.nav_free(x, .004, near(x)) for x in P)
+            P = [np.array([*(a[:2] + (b[:2] - a[:2]) * i / n), a[2] + wrap(b[2] - a[2]) * i / n]) for i in range(1, n + 1)]; return all(s.nav_free(x, clear, near(x)) for x in P)
         if straight(cur, goal): return [goal]
         pose = lambda k: np.array([goal[0] + k[0] * res, goal[1] + k[1] * res, goal[2] + k[2] * Y])
         start = (*np.round((cur[:2] - goal[:2]) / res).astype(int), int(round(wrap(cur[2] - goal[2]) / Y)) % nyaw)
@@ -279,9 +282,17 @@ class Body:
             for dx, dy, dk in mv:
                 n = (k[0] + dx, k[1] + dy, (k[2] + dk) % nyaw); c = seen[k] + np.hypot(dx, dy) * res * 2 + abs(dk) * Y
                 if c < seen.get(n, 1e9) - 1e-9:
-                    if n not in ok: ok[n] = s.nav_free(pose(n), ignore=near(pose(n)))
+                    if n not in ok: ok[n] = s.nav_free(pose(n), clear, near(pose(n)))
                     if ok[n]: seen[n] = c; par[n] = k; heapq.heappush(Q, (c + 1.3 * H(n), n))
         return None
+    def drivable(s, b, budget=2.5):
+        """can the base get there with the hand in its carrying pose? remembers the answer while the body stands still"""
+        c = s.base(); k = (s.t, *np.round(b[:3], 2), s.held is None); M = s.__dict__.setdefault("_way", {})
+        if np.linalg.norm(b[:2] - c[:2]) < .02 and abs(wrap(b[2] - c[2])) < .03: return True
+        if k not in M:
+            keep = s.d2.qpos.copy(); M[k] = s.drive_path(np.asarray(b[:3], float), budget=budget, q=s.q0) is not None; s.d2.qpos[:] = keep; mujoco.mj_kinematics(s.m2, s.d2)
+            if not M[k]: s.__dict__.setdefault("nogo", []).append((np.asarray(b[:3], float), s.t))
+        return M[k]
     def goto(s, b):
         """carry pose, drive, lift; nothing to do if already there"""
         c = s.base4()

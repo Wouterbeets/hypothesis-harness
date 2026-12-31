@@ -71,7 +71,8 @@ def fill(b, name, box, avoid=(), n=3, **k):
         move(b, name, lambda: on(b, box, avoid) or b.inside(box), drop=True, **k); b.wait(4)
     if not in_(b, name, box): raise Miss(f"{name} is not in {box}")
 def fridge(b, to, part="fridge"):
-    f = b.env.fridge; b.door(f, to, names=f._fridge_door_joint_names if part == "fridge" else f._freezer_door_joint_names)
+    f = b.env.fridge
+    for n in f._fridge_door_joint_names if part == "fridge" else f._freezer_door_joint_names: b.door(f, to, names=[n], done=(lambda n=n: f.get_joint_state(b.env, [n])[n] > .88) if to > .5 else None)
 
 @task("BreadSelection")
 def _(b, e): fill(b, "croissant", "cutting_board"); fill(b, "jam", "cutting_board", ["croissant"])

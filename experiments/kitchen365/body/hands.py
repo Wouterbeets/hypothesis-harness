@@ -143,7 +143,7 @@ class Hands(Body):
     def _pick(s, name, body, bad, prefer, maxw, here, lift, filt, budget, then=None):
         t0 = time.time(); p0 = s.d.xpos[body].copy(); cur = s.base4(); best = None
         st = ([cur] if here else []) + s.stands(p0); tested = 0; s.no = {}; mine = lambda a, b: s.root[s.m.geom_bodyid[b]] == s.root[body]; plan_b = there = None; nthen = 0
-        if then: budget *= 2
+        if then: budget *= 2; s._there = [np.asarray(x, float) for x in then[0]]
         for b in st + [np.array([*x[:3], h]) for h in (.18, .32) for x in st[:7]]:            # if nothing works at the usual height, try from higher up
             f = np.array([np.cos(b[2]), np.sin(b[2])]); n = m = 0
             G = sorted(((sc + 1.0 * sum(np.linalg.norm(p - x) < .025 and R[:, 2] @ Z > .8 for x, Z in bad), p, R, w) for sc, p, R, w in s.grasps(body, prefer=prefer, toward=f, maxw=maxw)), key=lambda x: x[0]); G = s.mixed(G)
@@ -153,9 +153,12 @@ class Hands(Body):
                 o = s.d2.site_xpos[s.org]
                 if not .2 < np.linalg.norm(p - o) < .86: continue
                 m += 1
-                if m > 500: break
+                if m > (500 if not then else 1500): break
                 if not s.hand_free(p, R, mine, tag=s.no) or not s.hand_free(p - R[:, 2] * .09, R, tag=s.no) or not s.hand_free(p - R[:, 2] * .045, R, mine, tag=s.no): continue
+                if then and not s.hand_there(body, p, R, **then[1]): continue
                 n += 1; ok = s.grasp_ok(body, p, R)
+                if ok and not s.drivable(b): s.no['no way there'] = s.no.get('no way there', 0) + 1; break
+                if ok: s.sync(); s.put_base(b)
                 if ok:
                     best = (b, p, R, ok, w, sc)
                     if not then: break
@@ -202,12 +205,12 @@ class Hands(Body):
             for sp in spots:
                 for a in np.arange(yaws) * 2 * np.pi / yaws:
                     Rt = rz(a) @ R0; low = (P @ Rt.T)[:, 2].min(); mid = (P @ Rt.T); mid = (mid.max(0) + mid.min(0)) / 2; rim = sp[3] - sp[2] if len(sp) > 3 else 0
-                    for gp in (gap,) if not drop else ((gap, .03, .06, .10) if drop is True else (gap, .04, .08, .12, .16)) + ((rim + .015,) if rim > .10 else ()):
+                    for gp in (gap, .005) if not drop else (rim + .015, rim * .6) if rim > .07 else (gap, .03, .06, .10) if drop is True else (gap, .04, .08, .12, .16):
                         X = np.array([sp[0] - mid[0], sp[1] - mid[1], sp[2] - low + gp]) if drop is not True else np.array([sp[0], sp[1], sp[2] - low + gp])
                         E = Rt @ h["R"].T; e = X - E @ h["p"]; r = np.linalg.norm(e - o)
                         if r < .86: C.append((np.linalg.norm(log(E.T @ (rz(wrap(b[2] - cur[2])) @ Q @ h["R"].T))) * .3 + abs(r - .55) + 6 * gp, e, E))
             k = 0
-            for sc, e, E in sorted(C, key=lambda x: x[0])[:n * 12]:
+            for sc, e, E in sorted(C, key=lambda x: x[0])[:n * 25]:
                 if k >= n: break
                 if not s.hand_free(e, E, ignore, .06, .004, why): continue
                 k += 1; ntest += 1; q = s.ik(e, E)
@@ -216,13 +219,24 @@ class Hands(Body):
                 if H:
                     w = s.m.body(s.m.geom_bodyid[H[0][0]]).name + "|" + s.m.body(s.m.geom_bodyid[H[0][1]]).name; why[w] = why.get(w, 0) + 1; continue
                 up = None
-                for dv in ([0, 0, over], [0, 0, over / 2], [-.10 * np.cos(b[2]), -.10 * np.sin(b[2]), .03]):
+                for dv in ([0, 0, over], [0, 0, over / 2], [-.10 * np.cos(b[2]), -.10 * np.sin(b[2]), .03], [-.13 * np.cos(b[2]), -.13 * np.sin(b[2]), .004]):
                     qu = s.ik(e + dv, E, q)
                     if qu is not None and np.abs(qu - q).max() < 1 and not s.hits(qu, ignore, pen=.004): up = (e + dv, qu); break
                 if up is None: why["above"] = why.get("above", 0) + 1; continue
+                if not s.drivable(b): why['no way there'] = why.get('no way there', 0) + 1; break
                 best = (b, e, E, q, up); break
             if best or time.time() - t0 > budget: break
         return best, why, ntest
+    def hand_there(s, body, p, R, R0=None, yaws=16, gap=.012, ignore=None, drop=False, facing=None, tries=30, **_):
+        """cheap look ahead: holding it like this, would the hand alone fit at one of the places it should go to?"""
+        P, _ = s.cloud(body); R0 = s.upright(body) if R0 is None else R0; X, Q = s.pose(body); hp, hR = R.T @ (X - p), R.T @ Q
+        for _ in range(tries):
+            sp = s._there[s.rng.integers(len(s._there))]; Rt = rz(s.rng.integers(yaws) * 2 * np.pi / yaws) @ R0; V = P @ Rt.T; mid = (V.max(0) + V.min(0)) / 2; E = Rt @ hR.T
+            if facing is not None and E[:, 2] @ [np.cos(facing), np.sin(facing), 0] < -.2: continue
+            up = gap if not drop else sp[3] - sp[2] + .015 if len(sp) > 3 and s.rng.random() < .5 else .06
+            Y = np.array([sp[0], sp[1], sp[2] - V[:, 2].min() + up]) - (np.array([mid[0], mid[1], 0]) if drop is not True else 0)
+            if s.hand_free(Y - E @ hp, E, ignore, .06, .004): return True
+        return False
     def _place(s, spots, R0, yaws, gap, away, budget, here, facing, over, ignore, drop, dist, let):
         t0 = time.time(); h = s.held
         if not h: raise Miss("hand is empty")
