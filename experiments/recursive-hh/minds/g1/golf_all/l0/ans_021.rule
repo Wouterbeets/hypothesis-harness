@@ -1,0 +1,12 @@
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+#! l0: noise test done: a change of 0.002 at the waist scored -0.64 +- 1.23 on the slope. So trust nothing under about 1.5 there.
+#! l0: now for UPHILL holes: when behind and touching, I lean the trunk into the push and straighten the pushing leg a bit, so contact stays firm and we do not bounce off. l1: walk on without stopping.
+waist_pitch += 0.25 * aim_x + 0 if ball_d < 0.5 and behind > 0.1
+l_ankle_pitch += 0.12 * aim_x + 0 if ball_d < 0.5 and behind > 0.1 and lx < 0
+r_ankle_pitch += 0.12 * aim_x + 0 if ball_d < 0.5 and behind > 0.1 and rx < 0

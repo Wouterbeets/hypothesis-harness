@@ -1,0 +1,9 @@
+onto rest
+#! l3: few trips -2.3, very many -2.0, lost ball > 3 m = pad -1.1, lost and running away = pad +0.15. So: the old switch with slightly earlier and longer reach (batteries go empty 4 to 5 m out), plus the +0.15 rule.
+#! l1: BLOCK is the one thing left worth +10; if it loses once, change its distance (0.9 to 1.5 * ball speed ahead) rather than drop it.
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.52 and pad_d < 1.7
+say.3 += 0 * height + 3 if charge < 0.36 and pad_d > 1.7 and pad_d < 3.2
+say.3 += 0 * height + 3 if charge < 0.3 and pad_d > 3.2 and ball_d > 1
+say.3 += 0 * height + 3 if charge < 0.65 and ball_d > 2.5 and pad_d < 2.2
+say.3 += 0 * height + 3 if ball_d > 2 and ball_v > 1 and behind < -1.5

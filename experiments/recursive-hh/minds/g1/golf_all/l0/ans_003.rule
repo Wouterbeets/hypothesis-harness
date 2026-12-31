@@ -1,0 +1,16 @@
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+#! l0: facing the hole by hip yaw lost too (-0.6). Now I build sharper obedience to your wished speed: hips place the feet so the body speeds up or brakes sooner towards g.vel_x * w.vel_x and g.vel_y * w.vel_y. Speed error drives it, so a wish of 0 also stops sooner.
+l_hip_pitch += 0.08 * my.g.vel_x * my.w.vel_x + 0 if my.g.vel_x < 3 and my.g.vel_x > -3
+r_hip_pitch += 0.08 * my.g.vel_x * my.w.vel_x + 0 if my.g.vel_x < 3 and my.g.vel_x > -3
+l_hip_pitch += -0.08 * vel_x + 0
+r_hip_pitch += -0.08 * vel_x + 0
+l_hip_roll += -0.08 * my.g.vel_y * my.w.vel_y + 0 if my.g.vel_y < 3 and my.g.vel_y > -3
+r_hip_roll += -0.08 * my.g.vel_y * my.w.vel_y + 0 if my.g.vel_y < 3 and my.g.vel_y > -3
+l_hip_roll += 0.08 * vel_y + 0
+r_hip_roll += 0.08 * vel_y + 0

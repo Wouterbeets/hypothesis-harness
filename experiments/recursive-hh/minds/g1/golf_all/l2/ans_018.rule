@@ -1,0 +1,5 @@
+onto rest
+#! l2: facing downhill lost too (-1.7). So more turning is bad on the slope. Next the check nobody made since the course changed: only SMALL and slow turns (0.3 rad/s, only when the hole is more than 0.6 rad off, none while charging or while the ball is over 2.5 m away).
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.3 if goal_yaw > 1.2 and ball_d > 0.5 and ball_d < 2.5
+g.spin_z += 0 * height + -0.3 if goal_yaw < -1.2 and ball_d > 0.5 and ball_d < 2.5

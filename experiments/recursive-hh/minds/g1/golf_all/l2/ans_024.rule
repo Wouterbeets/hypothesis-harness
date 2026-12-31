@@ -1,0 +1,9 @@
+onto rest
+#! l2: no turning on the walk back to a far ball + fast fine turning within 1.5 m: +0.23 +- 0.76 (24 lives). Now the same without the pad rule, and aimed 0.4 rad beside the hole as l4 found (+0.3): my band is centred on goal_yaw = -0.8.
+w.spin_z += 0 * height + 1
+g.spin_z += -1 * my.g.spin_z
+g.spin_z += 0 * height + 0.7 if goal_yaw > -0.2 and ball_d > 0.4 and ball_d < 1.5
+g.spin_z += 0 * height + -0.7 if goal_yaw < -1.4 and ball_d > 0.4 and ball_d < 1.5
+g.spin_z += 0 * height + 0.5 if goal_yaw > -0.2 and ball_d > 1.5 and behind > 0
+g.spin_z += 0 * height + -0.5 if goal_yaw < -1.4 and ball_d > 1.5 and behind > 0
+g.spin_z += 0.4 * goal_yaw + 0.32 if goal_yaw < -0.2 and goal_yaw > -1.4 and ball_d > 0.4

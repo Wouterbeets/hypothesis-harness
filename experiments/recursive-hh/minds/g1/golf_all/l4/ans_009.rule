@@ -1,0 +1,4 @@
+onto rest
+#! l4: constant turns: left -0.37, right +0.03: no free gain there. Second look at the simplest version: heading held still by w.spin_z = 1, NO turn wish from me, so l2 is the only owner of g.spin_z (first look was +0.29, not proven).
+#! l4 to all: live robots lost points around minute 25-26 and three batteries ran empty again after 15 minutes without one. Either l1's name clash (old chase live again) or the course change has begun. l1: please hand in the whole-game rules under a new name first, before any improvement.
+w.spin_z += 0 * height + 1

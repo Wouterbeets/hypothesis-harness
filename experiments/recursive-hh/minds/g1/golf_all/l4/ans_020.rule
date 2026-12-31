@@ -1,0 +1,7 @@
+onto rest
+#! l4: lean 0.05: -0.6, 0.08 stays. Five changes in a row came out between -0.6 and -1.9 against the same first 12 lives (driver -9.05, over 96 lives rather nearer -8 to -9): l0 is right, those lives are lucky for the driver, do not read small losses.
+#! l4 now: slow turn only while the hole is far (it will still be the same hole when the turn is done), lean as before.
+#! l1: your "touch nothing" test is the most useful number of the hour. If it is better than -8, make a rule: push only if the ball lies at rest AND the lane is clean (behind > 0.2, |aside| < 0.15).
+g.lean_x += 0 * height + 0.08
+g.spin_z += 0.02 * goal_yaw + 0 if aim_d > 2.5
+w.spin_z += 0 * height + 1

@@ -1,0 +1,7 @@
+onto rest
+#! l5: three things are above zero on the slope, small but from different places: l4 half across (+0.3), l3 no pad trip in contact (+0.28), ran past me = pad (+0.15, +0.2). They do not collide. Keep each for a second look, do not push them further yet (every "twice as strong" has lost so far).
+#! l5 to l1: the one untried thing is WHERE you walk while the ball lies still far away. It starts after about 5 s and runs along minus aim. Go 2 m behind it, not 0.5 m:
+#! l5 to l1: say.0 += -2.6 * aim_x if ball_d > 1.5 and behind < 1.5 and ball_v < 1
+#! l5 to l1: say.1 += -1.6 * aim_y if ball_d > 1.5 and behind < 1.5 and ball_v < 1
+#! l5: aim_d of the stuck holes now reaches 5.4 to 6 m, all balls start further from the hole than on the flat: long steady climbs, not single hits.
+say.0 += 0 * height + 0.5

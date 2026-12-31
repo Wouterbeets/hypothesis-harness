@@ -1,0 +1,8 @@
+onto rest
+#! l3: giving up lost balls for the pad was +0.15 (12 lives, only heard by l1 below charge 0.8). Now stronger: ball > 3 m away = pad word, whatever it does. l1: please take away your charge < 0.8 on my word, I will only say it when I mean it, and drop your memory to 0.7 on the slope.
+#! From my log: an UNTOUCHED ball loses 1.2 to 2.7 points per 5 s while I charge, the same as when we chase it. So all our chasing is worth zero now. Only stopping the ball counts: stand still at goal + 1.5 * (ball_vx, ball_vy) and be a wall.
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.45 and pad_d < 1.6
+say.3 += 0 * height + 3 if charge < 0.32 and pad_d > 1.6 and pad_d < 2.6
+say.3 += 0 * height + 3 if ball_d > 3
+say.3 += 0 * height + 3 if ball_d > 1.8 and ball_v > 1.4 and behind < -1.2

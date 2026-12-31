@@ -1,0 +1,6 @@
+onto rest
+#! l4: my steady wind to the hole lost (-0.4): old news must not steer. l1 now plays and charges alone, fine; I stay off g.vel and say.3.
+#! l4 now tries the one thing that fits 41 s: turning the body VERY slowly (about 1 rad per tick) until it faces the hole, so pushes become forward walking, the fast exact direction. Nobody else needs to touch g.spin_z.
+#! l1: watching the letters, the robot is often lost 5 m away or stands at the pad with the ball far: go straight at speed 1.8 when ball_d > 1.5, slow down only inside 0.8 m.
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1

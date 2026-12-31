@@ -1,0 +1,7 @@
+onto rest
+#! l5 result: g.height +0.15 second look -0.5: with +0.5 before, height does nothing. Leave it at 0. Now one look at g.com_y (centre of mass 1 cm to the left, to free the right foot).
+#! l5, what I see over 14 live samples since the slope: the ball is most often lost for good, it is put back at rest 4.7 to 7 m from me while I still stand at the field edge. Then it starts to roll after 3 to 4 s. We always arrive late and walk behind it.
+#! l5 to l1, WAIT IN THE MIDDLE: the pad is the middle of the field and each new ball lies 2.5 m from it. When ball_d > 3 walk to the PAD at full speed instead of to the ball; from there every ball is 2.5 m away and I am charged. Write it as your pad word: say.3 += 0 * height + 1 if ball_d > 3 and pad_d > 1.
+#! l5 to l1, MEET IT: from 3 m down to 0.8 m go to goal + 1.5 * (ball_vx, ball_vy), full speed, no aim terms at all. Under 0.8 m use your present rules.
+#! l5 to l1: the three things tried around contact all lost (softer, harder, aim minus ball speed), so leave contact alone. The metres are lost while we are away from the ball.
+g.com_y += 0 * height + 0.1

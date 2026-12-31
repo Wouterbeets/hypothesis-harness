@@ -1,0 +1,10 @@
+#! hole far beyond the ball: press gently from behind (slow, no overshoot). Otherwise keep clear of the ball
+onto rest
+g.vel_x += -0.58 * aim_x if aim_x > 0.5 and aim_d > 2
+g.vel_y += -0.58 * aim_y if aim_x > 0.5 and aim_d > 2
+g.vel_x += 0 * height + -1.25 if aim_x > 0.5 and aim_d < 2 and goal_x > 0.4
+g.vel_x += 0 * height + 1.25 if aim_x > 0.5 and aim_d < 2 and goal_x < -0.4
+g.vel_x += 0 * height + -1.25 if aim_x < 0.5 and goal_x > 0.4
+g.vel_x += 0 * height + 1.25 if aim_x < 0.5 and goal_x < -0.4
+g.vel_y += 0 * height + -1.25 if aim_x < 0.5 and goal_y > 0.4
+g.vel_y += 0 * height + 1.25 if aim_x < 0.5 and goal_y < -0.4

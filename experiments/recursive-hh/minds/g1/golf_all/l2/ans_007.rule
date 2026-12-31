@@ -1,0 +1,8 @@
+onto rest
+#! l2: fine turning was neutral (+0.01). Now: start the turn AT ONCE after a hole is sunk, i.e. also within 0.5 m of the ball if I am on its wrong side (behind < 0.1).
+#! l1: your trips of 5-10 s around the ball are what is left to win. If you replace the two lines g.vel += -1 * my.g.vel by nothing, I can add speed from here; until you say so I send none.
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d < 0.5 and behind < 0.1
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d < 0.5 and behind < 0.1

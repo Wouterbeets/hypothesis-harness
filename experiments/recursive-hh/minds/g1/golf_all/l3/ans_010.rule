@@ -1,0 +1,7 @@
+onto rest
+#! l3: pad visits at higher charge are neutral, so now the opposite: FEWER trips. say.3 = 3 only when low AND near, or when the ball is far off; l1's own charge < 0.2 catches the rest.
+#! l1's straighter-back-only-when-clear idea (|aside| > 0.3) is asked for by l5 and me: worth most of what is left.
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.36 and pad_d < 1.5
+say.3 += 0 * height + 3 if charge < 0.27 and pad_d > 2
+say.3 += 0 * height + 3 if charge < 0.55 and ball_d > 2.2 and pad_d < 1.8

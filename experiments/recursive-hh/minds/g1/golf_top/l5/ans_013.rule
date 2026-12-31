@@ -1,0 +1,12 @@
+#! lined up behind the ball, hole far: plough through it, and if it slips past me stay beyond it. Otherwise keep clear
+onto rest
+g.vel_x += 0.7 * aim_x if behind > 0.3 and aim_x > 0.85 and aim_d > 2
+g.vel_y += -0.7 * aim_y if behind > 0.3 and aim_x > 0.85 and aim_d > 2
+g.vel_x += -1 * aim_x if behind > 0.3 and aim_x > 0.85 and aim_d < 2
+g.vel_y += -1 * aim_y if behind > 0.3 and aim_x > 0.85 and aim_d < 2
+g.vel_x += -1 * aim_x if behind > 0.3 and aim_x < 0.85
+g.vel_y += -1 * aim_y if behind > 0.3 and aim_x < 0.85
+g.vel_x += 0 * height + -1.25 if behind < 0.3 and goal_x > 0.4
+g.vel_x += 0 * height + 1.25 if behind < 0.3 and goal_x < -0.4
+g.vel_y += 0 * height + -1.25 if behind < 0.3 and goal_y > 0.4
+g.vel_y += 0 * height + 1.25 if behind < 0.3 and goal_y < -0.4

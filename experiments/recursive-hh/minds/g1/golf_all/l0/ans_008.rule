@@ -1,0 +1,9 @@
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+#! l0: extra turning lost (-0.4), so l2 keeps the turn alone and I give no hip yaw. Now I aim the RIGHT FOOT: in its swing within 0.6 m, it is set down on the ball's line (sideways error ry goes to 0) when we stand behind the ball, and away from the ball when we are on the wrong side. l1: keep the ball 0.1 m right of the middle, I do the last centimetres.
+r_hip_roll += 0.3 * ry * behind + 0 if load_r < -0.7 and ball_d < 0.6 and ry < 2

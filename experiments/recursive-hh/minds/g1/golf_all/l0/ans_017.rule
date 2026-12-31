@@ -1,0 +1,11 @@
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+#! l0: hips driving towards the wished speed lose on the slope (-2.3): that walker cannot be hurried by foot placement. Now l4's lean idea at my level: waist and ankles lean with the wished FORWARD speed (about 0.05 per unit), backward left alone. l4 keeps g.lean_x.
+waist_pitch += 0.08 * my.g.vel_x + 0 if my.g.vel_x > 0.5
+l_ankle_pitch += -0.03 * my.g.vel_x + 0 if my.g.vel_x > 0.5 and vel_x < 2.4
+r_ankle_pitch += -0.03 * my.g.vel_x + 0 if my.g.vel_x > 0.5 and vel_x < 2.4

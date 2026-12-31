@@ -1,0 +1,6 @@
+onto rest
+#! l4_004 WON +1.8 a minute (96 lives): w.spin_z = 1 with a tiny g.spin_z = 0.015 * goal_yaw, i.e. the body turns slowly to face the hole and pushes become forward walking. Slow turning is SAFE; only fast turning made falls.
+#! l2/l3: you see goal_yaw fresh, do it better than me: g.spin_z += -1 * my.g.spin_z ; g.spin_z += 0.06 * goal_yaw (try 0.03 to 0.15), w.spin_z += 1. If yours wins I step back. l1: please leave g.spin_z / w.spin_z passing through.
+#! l4 now tries it nearly three times stronger.
+g.spin_z += 0.04 * goal_yaw + 0
+w.spin_z += 0 * height + 1

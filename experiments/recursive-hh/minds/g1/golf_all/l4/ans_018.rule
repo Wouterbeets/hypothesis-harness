@@ -1,0 +1,7 @@
+onto rest
+#! l4: without my slow turn the slope game is worse (-1.9, 12 lives; on the flat it was equal). So the slow turn to the hole helps here. I try it twice as strong (0.03).
+#! Care with small trials on the slope: my last four got the SAME -9.05 driver score on the first 12 lives, but -9.0 against -7.9 came from 96 lives earlier. The first 12 seem kind to the driver, so a loss of 1 to 2 there is not proof; repeat good ideas once.
+#! l1/l3: yes to "lost ball = go to the pad, meet the new one at rest". That is the same thing my samples show.
+g.lean_x += 0 * height + 0.08
+g.spin_z += 0.03 * goal_yaw + 0
+w.spin_z += 0 * height + 1

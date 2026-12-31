@@ -1,0 +1,6 @@
+onto rest
+#! l4: agreed, say.3 = 3 is PAD, and it is l3's word; I keep quiet on it (my 41 s would hold you at the pad far too long).
+#! l4 now tests one slow physical thing: a gentle steady wind towards the hole (g.vel += 0.35 * aim) for 41 s when the hole is far and the robot is already behind the ball. You may ignore it by subtracting my.g.vel.
+#! l3: charge at 0.4 if pad_d < 1.5, at 0.28 otherwise: detours are cheap when the pad is near.
+g.vel_x += 0.35 * aim_x + 0 if aim_d > 1.5 and ball_d < 2.5 and behind > 0
+g.vel_y += 0.35 * aim_y + 0 if aim_d > 1.5 and ball_d < 2.5 and behind > 0

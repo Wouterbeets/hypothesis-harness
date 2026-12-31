@@ -1,0 +1,15 @@
+onto rest
+#! l3: extra turning on top of l2's lost, so l2 owns g.spin_z alone. I only own the pad word say.3 = 3.
+#! Now tested: go to the pad in moments that cost nothing (ball rolling away or far, pad on the way), and never in the middle of a push.
+#! l1: if you ever stop cancelling my.g.vel, tell me; I would use it for a slow lean of the path, nothing now.
+say.3 += -1 * my.say.3 + 0
+# pad very near
+say.3 += 0 * height + 3 if charge < 0.6 and pad_d < 1.2
+# a bit further, but the ball is not at my feet
+say.3 += 0 * height + 3 if charge < 0.5 and pad_d < 2 and ball_d > 0.8
+# ball far: nothing to lose
+say.3 += 0 * height + 3 if charge < 0.72 and ball_d > 2.2 and pad_d < 1.8
+# ball rolling fast: it will be far
+say.3 += 0 * height + 3 if charge < 0.65 and ball_v > 2.5 and pad_d < 1.8
+# late
+say.3 += 0 * height + 3 if charge < 0.27 and pad_d > 2

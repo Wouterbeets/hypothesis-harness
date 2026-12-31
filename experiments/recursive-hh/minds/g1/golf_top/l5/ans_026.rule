@@ -1,0 +1,4 @@
+#! the ball now moves by itself: test whether chasing it from anywhere is better than keeping clear
+onto rest
+g.vel_x += -0.55 * aim_x
+g.vel_y += -0.55 * aim_y

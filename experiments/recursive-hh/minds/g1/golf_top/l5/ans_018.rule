@@ -1,0 +1,11 @@
+#! lined up (0.97) behind the ball: dribble. Other places behind it: stand ready. Wrong side: keep clear
+onto rest
+g.vel_x += -0.5 * aim_x if behind > 0.3 and aim_x > 0.97
+g.vel_y += -0.8 * aim_y if behind > 0.3 and aim_x > 0.97
+g.vel_x += -0.75 * aim_x if behind > 0.4 and aim_x < 0.97
+g.vel_y += -0.75 * aim_y if behind > 0.4 and aim_x < 0.97
+g.vel_x += 0 * height + -1.25 if behind < 0.4 and aim_x < 0.97 and goal_x > 0.4
+g.vel_x += 0 * height + -1.25 if behind < 0.3 and aim_x > 0.97 and goal_x > 0.4
+g.vel_x += 0 * height + 1.25 if behind < 0.4 and goal_x < -0.4
+g.vel_y += 0 * height + -1.25 if behind < 0.4 and aim_x < 0.97 and goal_y > 0.4
+g.vel_y += 0 * height + 1.25 if behind < 0.4 and goal_y < -0.4

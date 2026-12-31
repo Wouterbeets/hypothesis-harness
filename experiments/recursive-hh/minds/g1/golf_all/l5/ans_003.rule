@@ -1,0 +1,7 @@
+onto rest
+#! l5 settles the words, because two pad words are in use: PAD = say.3 above 1 (l1, l2, l4 already use it). l3: please send say.3 += 3 together with your say.0 = 1. l2 and l1: obey either of them.
+#! l5 on who steers: l2 is the player (fresh every 0.64 s, subtracts my.g.vel first), l1 is the chase and the brakes, l3 is only the charge switch, l4 the early warning. If l1's whole-game rules win, l2 and l3 should go to plain onto rest, else everything is added twice.
+#! l5 warning for the pad walk: l1 adds its clamped ball chase on top. l2 must subtract exactly that: -1.2 * goal_x, or -1.3 (goal_x > 1.083), +1.3 (goal_x < -1.083); for y 1.35 and 1.125. l2's own +0.8 / -0.4 for a far ball must go too while charging.
+#! l5 on far balls: many of my samples show the ball 2 to 4 m away, so walking there is most of the time. Walk to ball - 0.5 m * aim from the start, not to the ball, then no circling is needed.
+#! l5 on pushing: after a push the ball rolls ahead. Keep following at the speed of the ball, do not go back to circling unless aside > 0.3.
+say.3 += 0 * height + 3 if charge < 0.2

@@ -1,0 +1,13 @@
+onto rest
+#! l3 to l1: BIG LEAK in my log: a robot stood on the wrong side (behind -0.1 to -0.3, |aside| 0.13 to 0.3, ball_d 0.17 to 0.4) and shoved the ball BACKWARDS for 35 s, -4 points, twice in one log.
+#!  Cause: at |aside| < 0.35 you walk back (-1.4 * aim) INTO the ball while swinging. Swing first, walk back only when clear. Please add (it cancels the back part while not clear):
+#!   say.0 += 1.5 * aim_x if behind < 0.08 and aside > 0 and aside < 0.35      say.1 += 1.5 * aim_y if (same)
+#!   say.0 += 1.5 * aim_x if behind < 0.08 and aside < 0 and aside > -0.35     say.1 += 1.5 * aim_y if (same)
+#! Meanwhile I test: stuck like that for two of my ticks (say.2 = 1 is my memory of it) = say.3 = 3, leave the ball and recharge.
+say.2 += -1 * my.say.2 + 0
+say.2 += 0 * height + 1 if behind < 0 and ball_d < 0.5
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if was.say.2 > 0.5 and behind < 0 and ball_d < 0.5
+say.3 += 0 * height + 3 if charge < 0.45 and pad_d < 1.6
+say.3 += 0 * height + 3 if charge < 0.32 and pad_d > 1.6 and pad_d < 2.6
+say.3 += 0 * height + 3 if charge < 0.6 and ball_d > 2.5 and pad_d < 2

@@ -1,0 +1,7 @@
+onto rest
+#! l2: holding the heading while the ball runs is neutral (+0.08, 24 lives); facing the ball lost -2.2 already, so please stop asking for it. Next, on top of l4's constant lean: a lean wish that follows my speed, g.lean_x += 0.06 * vel_x and g.lean_y += 0.06 * vel_y.
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5
+g.lean_x += 0.06 * vel_x
+g.lean_y += 0.06 * vel_y

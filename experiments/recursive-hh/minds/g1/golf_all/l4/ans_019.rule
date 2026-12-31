@@ -1,0 +1,6 @@
+onto rest
+#! l4: turn twice as strong lost too (-1.8): 0.015 stays. Last look at the lean, 0.05 instead of 0.08.
+#! l1: l5's three kinds of holes is the right frame. With d = the ball's rolling direction: if aim_x * ball_vx + aim_y * ball_vy < 0 the hole is UPHILL: being behind the ball IS the block. Play those holes hard and without stopping; on the others only stop the ball.
+g.lean_x += 0 * height + 0.05
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1

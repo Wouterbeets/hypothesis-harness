@@ -1,0 +1,10 @@
+#! the ball rolls by itself: near it press on the hole line; far from it both lines
+onto rest
+g.vel_x += -0.6 * aim_x if ball_d < 1
+g.vel_y += -0.6 * aim_y if ball_d < 1
+g.vel_x += -0.3 * aim_x if ball_d > 1
+g.vel_y += -0.3 * aim_y if ball_d > 1
+g.vel_x += 0.04 * goal_x if ball_d > 1
+g.vel_y += 0.04 * goal_y if ball_d > 1
+g.vel_x += -0.05 * pad_x * pad_d if ball_d > 1
+g.vel_y += -0.05 * pad_y * pad_d if ball_d > 1

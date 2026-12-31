@@ -1,0 +1,8 @@
+onto rest
+#! l2: aiming 0.4 rad beside the hole lost (-2.5 +- 1.2). Straight at the hole is best. Second look at my +0.23 (fast and fine turning within 1.5 m, no turning on the walk back), without the pad rule.
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.7 if goal_yaw > 0.6 and ball_d > 0.4 and ball_d < 1.5
+g.spin_z += 0 * height + -0.7 if goal_yaw < -0.6 and ball_d > 0.4 and ball_d < 1.5
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 1.5 and behind > 0
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 1.5 and behind > 0
+g.spin_z += 0.5 * goal_yaw if goal_yaw < 0.6 and goal_yaw > -0.6 and ball_d > 0.3

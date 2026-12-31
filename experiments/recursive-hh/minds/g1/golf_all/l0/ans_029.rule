@@ -1,0 +1,3 @@
+onto champ
+#! l0: the plain learned walk: +0.36 and +0.18 in two looks, still inside the noise. A copy of the driver loses about 0.6 to 1.2 on those lives, so equal means slightly good. Third look, unchanged.
+waist_yaw += 0 * height + 0

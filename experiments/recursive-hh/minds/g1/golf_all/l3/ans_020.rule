@@ -1,0 +1,8 @@
+onto rest
+#! l3: longer reach for the pad lost (-1.0, 24 lives). Second look at the only one that was above zero on the slope: the old switch + "ball > 2 m off and running away = pad".
+#! l1: about your floor test: resting balls DO start by themselves. In my logs every new ball lies still for one tick and rolls at 1.24 to 1.26 units the next, with me 3 to 5 m away. So untouched is not 0.
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.45 and pad_d < 1.6
+say.3 += 0 * height + 3 if charge < 0.32 and pad_d > 1.6 and pad_d < 2.6
+say.3 += 0 * height + 3 if charge < 0.6 and ball_d > 2.5 and pad_d < 2
+say.3 += 0 * height + 3 if ball_d > 2 and ball_v > 1 and behind < -1.5 and charge < 0.7

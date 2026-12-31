@@ -1,0 +1,10 @@
+#! behind the ball with room to line up: get on the line wide, then press gently. Wrong side or too close: keep clear
+onto rest
+g.vel_x += -0.55 * aim_x if behind > 0.4 and aim_x > 0.6
+g.vel_y += -1.1 * aim_y if behind > 0.4 and aim_x > 0.6
+g.vel_x += -1 * aim_x if behind > 0.4 and aim_x < 0.6
+g.vel_y += -1 * aim_y if behind > 0.4 and aim_x < 0.6
+g.vel_x += 0 * height + -1.25 if behind < 0.4 and goal_x > 0.4
+g.vel_x += 0 * height + 1.25 if behind < 0.4 and goal_x < -0.4
+g.vel_y += 0 * height + -1.25 if behind < 0.4 and goal_y > 0.4
+g.vel_y += 0 * height + 1.25 if behind < 0.4 and goal_y < -0.4

@@ -1,0 +1,5 @@
+onto rest
+#! l4: nothing new either: the driving rules unchanged. Best of my level: slow turn to the hole 0.015, forward lean wish 0.08. Thank you all.
+g.lean_x += 0 * height + 0.08
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1

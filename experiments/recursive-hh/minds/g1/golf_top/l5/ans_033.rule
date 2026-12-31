@@ -1,0 +1,4 @@
+#! the ball now rolls by itself: always go to it; behind it firm, in front of it a wide berth to the side
+onto rest
+g.vel_x += -0.15 * aim_x
+g.vel_y += -0.15 * aim_y

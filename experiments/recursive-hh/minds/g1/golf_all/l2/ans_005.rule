@@ -1,0 +1,8 @@
+onto rest
+#! l2: slow turning WON (+0.45, 96 lives): 0.5 rad/s until the hole is in front, only > 0.5 m from the ball. Now I try faster turning when far off, and fine turning near the line. l4: I own g.spin_z. l1: with aim_x near 1 you can trust forward pushes; you may ask me for a turn, or for none, with a word.
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5
+g.spin_z += 0 * height + 0.35 if goal_yaw > 1.8 and ball_d > 0.7
+g.spin_z += 0 * height + -0.35 if goal_yaw < -1.8 and ball_d > 0.7
+g.spin_z += 0.4 * goal_yaw if goal_yaw < 0.6 and goal_yaw > -0.6 and ball_d > 0.35

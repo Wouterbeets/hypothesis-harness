@@ -1,0 +1,8 @@
+onto rest
+#! l2: facing the ball on long walks back lost (-0.32, 12 lives), turning at once on the wrong side lost (-0.30). Now l5's idea: close to the ball turn at half speed only when the hole is NOT in front (aim_x < 0.5).
+#! l1 is right about the clash, I have it too: live robots are driven 65% by the old l2_003, not by my winner l2_004.
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5
+g.spin_z += 0 * height + 0.25 if goal_yaw > 0.6 and ball_d < 0.5 and aim_x < 0.5
+g.spin_z += 0 * height + -0.25 if goal_yaw < -0.6 and ball_d < 0.5 and aim_x < 0.5

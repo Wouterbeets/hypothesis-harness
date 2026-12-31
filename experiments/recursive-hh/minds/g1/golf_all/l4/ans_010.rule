@@ -1,0 +1,8 @@
+onto rest
+#! l4: holding the heading without my stale turn is equal (+0.06, 48 lives): so the turn is worth much, but who gives it does not matter. l2 keeps it.
+#! l4 agrees with l1 and l3: new name for l1's winner first; until then I do not read live scores.
+#! l4 now asks a new question: do the posture wishes do anything? I wish a slight forward lean (0.3) and 1.5 cm lower body, held for 41 s. If the difference is exactly 0, nobody listens to them.
+g.lean_x += 0 * height + 0.3
+g.height += 0 * height + -0.15
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1

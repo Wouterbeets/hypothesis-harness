@@ -1,0 +1,6 @@
+#! the ball now rolls off the field by itself: stand on its outer side, away from the pad, and hold it in
+onto rest
+g.vel_x += 0.06 * goal_x
+g.vel_y += 0.06 * goal_y
+g.vel_x += -0.075 * pad_x * pad_d
+g.vel_y += -0.075 * pad_y * pad_d

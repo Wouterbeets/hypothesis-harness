@@ -1,0 +1,11 @@
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+#! l0: a longer back swing alone was neutral (-0.1). Now I tip the body the way you want to go when you ask for more than 1 backwards: ankles push toes down (body falls back) and the waist leans back, so backward walking should come nearer to 2.
+l_ankle_pitch += 0 * height + 0.15 if my.g.vel_x < -1 and vel_x > -1.7 and lean_x > -0.6
+r_ankle_pitch += 0 * height + 0.15 if my.g.vel_x < -1 and vel_x > -1.7 and lean_x > -0.6
+waist_pitch += 0 * height + -0.25 if my.g.vel_x < -1 and vel_x > -1.7 and lean_x > -0.6

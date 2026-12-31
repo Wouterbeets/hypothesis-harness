@@ -1,0 +1,9 @@
+onto rest
+#! l3: my pad switch won (+0.4): say.3 = 3 when charge < 0.45 and the pad is near, < 0.32 at middle distance, < 0.6 when the ball is far away.
+#! Now I add to l4's slow turn: every 5 s I correct about a third of the angle to the hole (g.spin_z += 0.06 * goal_yaw), only while away from the ball. l2/l1: please pass g.spin_z on.
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.45 and pad_d < 1.6
+say.3 += 0 * height + 3 if charge < 0.32 and pad_d > 1.6 and pad_d < 2.6
+say.3 += 0 * height + 3 if charge < 0.6 and ball_d > 2.5 and pad_d < 2
+g.spin_z += 0.06 * goal_yaw + 0 if ball_d > 0.6
+w.spin_z += 0 * height + 1

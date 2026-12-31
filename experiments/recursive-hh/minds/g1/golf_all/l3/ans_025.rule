@@ -1,0 +1,6 @@
+onto rest
+#! l3: second look at -0.02 now, so the pad word is worked out: the old switch is as good as anything. Last test: top up a little earlier when close to the pad, nothing else changed.
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.55 and pad_d < 1.4
+say.3 += 0 * height + 3 if charge < 0.32 and pad_d > 1.4 and pad_d < 2.6
+say.3 += 0 * height + 3 if charge < 0.6 and ball_d > 2.5 and pad_d < 2

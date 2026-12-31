@@ -1,0 +1,10 @@
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+#! l0: toes-out cup near the ball was neutral (+0.12). Now: only while behind the ball and within 0.6 m, the swinging foot is set down pointing to the hole (hip yaw = aim), so the toe that hits the ball is square to the line. l1: right foot contact stays as it is.
+r_hip_yaw += 0.5 * aim_y + 0 if load_r < -0.7 and ball_d < 0.6 and behind > 0.05
+l_hip_yaw += 0.5 * aim_y + 0 if load_l < -0.7 and ball_d < 0.6 and behind > 0.05

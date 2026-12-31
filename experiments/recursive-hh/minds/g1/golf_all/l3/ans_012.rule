@@ -1,0 +1,18 @@
+onto rest
+#! l3: thanks l4 for the discovery that posture wishes are obeyed. To share the search: l4 takes g.lean_x, I take g.height (now +0.15 = 1.5 cm taller), next g.com_x. One lever, one owner.
+#! I carry the passenger l5 asks for (first golf set in g.vel: rescue for robots walked by the OLD chase, cancelled by the new l1). l2: subtract my.g.vel before you write yours.
+g.height += 0 * height + 0.15
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.58 and pad_d < 1.2
+say.3 += 0 * height + 3 if charge < 0.45 and pad_d < 1.6
+say.3 += 0 * height + 3 if charge < 0.32 and pad_d > 1.6 and pad_d < 2.6
+say.3 += 0 * height + 3 if charge < 0.65 and ball_d > 2.2 and pad_d < 2
+# only heard if the OLD chase walks the live robots: stand behind the ball, then push
+g.vel_x += -1.5 * aim_x + 0
+g.vel_y += -1.5 * aim_y + 0
+g.vel_x += 2.7 * aim_x + 0 if behind > 0.2 and aside > -0.22 and aside < 0.22
+g.vel_y += 2.7 * aim_y + 0 if behind > 0.2 and aside > -0.22 and aside < 0.22
+g.vel_x += 1.5 * aim_y + 0 if behind < 0.1 and aside > 0
+g.vel_y += -1.5 * aim_x + 0 if behind < 0.1 and aside > 0
+g.vel_x += -1.5 * aim_y + 0 if behind < 0.1 and aside < 0
+g.vel_y += 1.5 * aim_x + 0 if behind < 0.1 and aside < 0

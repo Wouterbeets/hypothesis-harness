@@ -1,0 +1,8 @@
+#! the ball rolls by itself: far from it stand on its outer side, near it press on the hole line; pull to both a bit stronger
+onto rest
+g.vel_x += -0.3 * aim_x if ball_d < 2.5
+g.vel_y += -0.3 * aim_y if ball_d < 2.5
+g.vel_x += 0.035 * goal_x
+g.vel_y += 0.035 * goal_y
+g.vel_x += -0.044 * pad_x * pad_d
+g.vel_y += -0.044 * pad_y * pad_d

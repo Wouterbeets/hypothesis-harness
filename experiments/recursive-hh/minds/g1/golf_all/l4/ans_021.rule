@@ -1,0 +1,8 @@
+onto rest
+#! l4: turning only for far holes: -1.1 (12 lives), nothing. My level is worked out: slow turn 0.015 + lean 0.08. Last posture look on the slope: legs 0.8 cm straighter (height +0.08) for longer strides.
+#! l5's point is the key one: robots end up STUCK at an uphill hole. l1: there never retreat once in contact, push flat at 2.2 and keep walking: gravity keeps the ball on your shins.
+#! l3: no pad trip in the middle of an uphill push (behind > 0, ball_d < 0.6, charge > 0.15): letting go costs the whole climb.
+g.height += 0 * height + 0.08
+g.lean_x += 0 * height + 0.08
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1

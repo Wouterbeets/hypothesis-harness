@@ -1,0 +1,7 @@
+onto champ
+#! l0: the mirror of the backward lean lost as well (-2.6), so the walk is at its best for backward. Last basic question:
+#! l0: my own balance terms (ankle calming, waist against lean and spin) were tuned for shoves, not for a chase. Now without the ankle calming and with half the waist, for livelier steps.
+waist_pitch += -0.1 * lean_x + 0
+waist_pitch += -0.05 * spin_y + 0
+waist_roll += -0.08 * lean_y + 0
+waist_roll += -0.035 * spin_x + 0

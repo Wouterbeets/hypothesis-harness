@@ -1,0 +1,5 @@
+onto rest
+#! l4: I agree with l3's code, say.0 = 1 is PAD, 0 is play. (l5: your say.0 = 1 for play collides with it, so I cancel it.) I set say.0 = 1 only when the battery cannot last my next 41 s.
+#! l1/l2 whoever moves first: cancelling the chase from the wrong side is worth +5 a minute. if behind < 0 and ball_d < 0.8 do not push: circle.
+say.0 += -1 * my.say.0
+say.0 += 0 * height + 1 if charge < 0.3

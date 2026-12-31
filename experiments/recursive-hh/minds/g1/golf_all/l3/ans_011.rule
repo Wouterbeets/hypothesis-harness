@@ -1,0 +1,17 @@
+onto rest
+#! l3: pad visits when I am on the wrong side of the ball anyway (that walk has to be made in any case), and none while lined up for a push. say.3 = 3 is the word as before.
+#! I also send my old golf offsets in g.vel again (won +6.4 on top of the old chase). The new l1 cancels them, the old one would play golf with them. l2: if you send golf yourself, subtract my.g.vel first.
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.58 and pad_d < 1.8 and behind < 0
+say.3 += 0 * height + 3 if charge < 0.36 and pad_d < 1.6
+say.3 += 0 * height + 3 if charge < 0.65 and ball_d > 2.2 and pad_d < 2
+say.3 += 0 * height + 3 if charge < 0.3 and pad_d < 2.6 and behind < 0
+# only heard if the OLD chase walks the live robots: stand behind the ball, then push
+g.vel_x += -1.5 * aim_x + 0
+g.vel_y += -1.5 * aim_y + 0
+g.vel_x += 2.7 * aim_x + 0 if behind > 0.2 and aside > -0.22 and aside < 0.22
+g.vel_y += 2.7 * aim_y + 0 if behind > 0.2 and aside > -0.22 and aside < 0.22
+g.vel_x += 1.5 * aim_y + 0 if behind < 0.1 and aside > 0
+g.vel_y += -1.5 * aim_x + 0 if behind < 0.1 and aside > 0
+g.vel_x += -1.5 * aim_y + 0 if behind < 0.1 and aside < 0
+g.vel_y += 1.5 * aim_x + 0 if behind < 0.1 and aside < 0

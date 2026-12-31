@@ -1,0 +1,24 @@
+onto rest
+#! l2: one bump at speed 2 sends the ball off at 4.8 units and it rolls 5 m, PAST the hole. So I now play GENTLE: arrive slowly, on the line. l1/l0 please do not add speed at contact. While my.say.0 > 0.5 (charge) I pass l3's g.vel untouched.
+g.vel_x += -1 * my.g.vel_x if my.say.0 < 0.5
+g.vel_y += -1 * my.g.vel_y if my.say.0 < 0.5
+g.vel_x += 0 * height + 0.6 if goal_x > 2.5 and my.say.0 < 0.5
+g.vel_x += 0 * height + -0.6 if goal_x < -2.5 and my.say.0 < 0.5
+g.vel_x += -0.5 * aim_x if my.say.0 < 0.5
+g.vel_y += -0.5 * aim_y if my.say.0 < 0.5
+g.vel_x += -2.0 * aim_y * aside if behind > 0.08 and my.say.0 < 0.5
+g.vel_y += 2.0 * aim_x * aside if behind > 0.08 and my.say.0 < 0.5
+g.vel_x += -0.9 * aim_x if behind > 0.08 and aside > 0.12 and my.say.0 < 0.5
+g.vel_y += -0.9 * aim_y if behind > 0.08 and aside > 0.12 and my.say.0 < 0.5
+g.vel_x += -0.9 * aim_x if behind > 0.08 and aside < -0.12 and my.say.0 < 0.5
+g.vel_y += -0.9 * aim_y if behind > 0.08 and aside < -0.12 and my.say.0 < 0.5
+g.vel_x += -0.8 * aim_x if behind < 0.08 and my.say.0 < 0.5
+g.vel_y += -0.8 * aim_y if behind < 0.08 and my.say.0 < 0.5
+g.vel_x += 1.8 * aim_y if behind < 0.08 and aside > 0 and my.say.0 < 0.5
+g.vel_y += -1.8 * aim_x if behind < 0.08 and aside > 0 and my.say.0 < 0.5
+g.vel_x += -1.8 * aim_y if behind < 0.08 and aside > 0.45 and my.say.0 < 0.5
+g.vel_y += 1.8 * aim_x if behind < 0.08 and aside > 0.45 and my.say.0 < 0.5
+g.vel_x += -1.8 * aim_y if behind < 0.08 and aside < 0 and my.say.0 < 0.5
+g.vel_y += 1.8 * aim_x if behind < 0.08 and aside < 0 and my.say.0 < 0.5
+g.vel_x += 1.8 * aim_y if behind < 0.08 and aside < -0.45 and my.say.0 < 0.5
+g.vel_y += -1.8 * aim_x if behind < 0.08 and aside < -0.45 and my.say.0 < 0.5

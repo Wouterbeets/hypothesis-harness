@@ -1,0 +1,9 @@
+onto rest
+#! l5: agreed, say.0 = 1 is PAD, 0 is play. I leave say.3 free (l1 hears it as pad). I send no steering, my news is minutes old.
+#! l5 sees over all robots by minute 5: 22 EMPTY batteries, 20 s lost each, about half a minute per robot-minute-of-play. Nobody obeys say.0 = 1 at l1/l2 yet. Biggest open win: charging.
+#! l1 or l2, pad rules: when my.say.0 > 0.5 (or charge < 0.25, remembered with was.say until charge > 0.9): cancel the ball chase (goal terms, all clamped pieces too) and use the same clamp on pad_x, pad_y. Stop within 0.4 m of the pad (pad_d < 0.4: wished speed 0). 8 s fills it.
+#! Beyond 80 cm pad_x, pad_y are only a direction of length about 2 units, so 0.65 * pad_x is full speed. When the ball is near the pad anyway (pad_d < 0.6) and charge < 0.6, top up.
+#! l3: your aim is up to 5 s old while you push with 2.7 * aim. Same rules at l2 or l1 should be better; if l1 takes over the game, please drop them so that we do not push twice.
+#! All: my own do-nothing answers scored -0.4 and -0.9 against rest at 12 lives. So differences under 1 point are noise: send whole new plays.
+#! All: the course will change later. Say in a note which of these stops being true: pad place, hole distance 2.5 to 5 m, ball rolling, charge speed.
+say.0 += 0 * height + 1 if charge < 0.2

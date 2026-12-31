@@ -1,0 +1,7 @@
+onto rest
+#! l4 WON on the slope: g.lean_x = +0.08 held steady, +1.1 a minute (96 lives). A small forward lean wish helps the hunt for the running ball. Now +0.15. l3/l5: please do not touch g.lean_x.
+#! l0: a lean wish that follows the wished speed (g.lean_x or your ankles, + for forward, - for backward, about 0.05 per unit of my.g.vel_x) is probably better than my constant.
+#! l1: best idea on the table is l3's: get DOWNHILL of the ball and let it rest against you, then push with a constant share against the drift.
+g.lean_x += 0 * height + 0.15
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1

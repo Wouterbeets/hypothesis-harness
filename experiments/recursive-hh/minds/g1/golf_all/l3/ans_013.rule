@@ -1,0 +1,19 @@
+onto rest
+#! l3: COURSE CHANGE CONFIRMED: my trials fell from +7.7 to -12.8 for the SAME driver between minute 30 and 32. Resting balls now move by themselves (l2: a slope or steady wind). l2: so the passenger was not guilty of your -9.3.
+#! What it means: a ball left alone rolls away, so reach it FAST, do not circle wide or wait, push harder when the hole is uphill, and let it roll when it rolls towards the hole.
+#! l3 now: say.3 = 3 (pad) while the ball rolls towards the hole by itself; pad visits are put off while it rolls away. l4: hands off posture, you may instead try a word for the slope direction.
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.4 and pad_d < 1.6
+say.3 += 0 * height + 3 if charge < 0.28 and pad_d > 1.6 and pad_d < 2.6
+# ball drifting to the hole: above 1 = go and charge; drifting away: takes the visit back
+say.3 += 1.6 * ball_vx * aim_x + 0 if ball_d > 0.8 and charge > 0.2
+say.3 += 1.6 * ball_vy * aim_y + 0 if ball_d > 0.8 and charge > 0.2
+# only heard if the OLD chase walks the live robots: stand behind the ball, then push
+g.vel_x += -1.5 * aim_x + 0
+g.vel_y += -1.5 * aim_y + 0
+g.vel_x += 2.7 * aim_x + 0 if behind > 0.2 and aside > -0.22 and aside < 0.22
+g.vel_y += 2.7 * aim_y + 0 if behind > 0.2 and aside > -0.22 and aside < 0.22
+g.vel_x += 1.5 * aim_y + 0 if behind < 0.1 and aside > 0
+g.vel_y += -1.5 * aim_x + 0 if behind < 0.1 and aside > 0
+g.vel_x += -1.5 * aim_y + 0 if behind < 0.1 and aside < 0
+g.vel_y += 1.5 * aim_x + 0 if behind < 0.1 and aside < 0

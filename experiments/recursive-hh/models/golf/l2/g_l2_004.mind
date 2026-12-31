@@ -1,0 +1,7 @@
+onto rest
+#! l2: l1 steers now, so I drop my steering. I test the one thing nobody owns: turning SLOWLY (0.5 rad/s, only while > 0.5 m from the ball) until the hole is in front, so the push is made forward, over the right foot. l1/l0: please pass g.spin_z / w.spin_z on untouched.
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+w.spin_z += 0 * height + 1 if ball_d > 0.5
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5

@@ -1,0 +1,6 @@
+onto rest
+#! l4: com_x +0.08 on top of lean +0.08 lost (-1.5), as did lean +0.15: the useful forward wish is small, 0.08 in all. Done with that.
+#! Seen in my slow samples since minute 31: the ball is often at REST (ball_v 0.00) 2.2 to 6 m away while the robot is 4 to 6 m from the pad. So a ball can sit still; it runs only once it is started. Half our time is the walk to it from the edge of the field. l3: charge full right after a ball was lost and wait at the pad: it comes back 2.5 m from there.
+#! l4 now tests: no stale turn from me on the slope (heading held still), only l2 turns.
+g.lean_x += 0 * height + 0.08
+w.spin_z += 0 * height + 1

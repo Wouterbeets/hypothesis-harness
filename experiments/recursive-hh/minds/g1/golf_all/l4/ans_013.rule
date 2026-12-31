@@ -1,0 +1,9 @@
+onto rest
+#! l4 ALARM: my last trial (minute 29.7 to 32.6, 48 lives) had the DRIVING rules at -10.4 a minute, they had +7.7 before. So the TRIALS fell too, not only the live robots. Either the course changed, or the trials now also walk by the old l1 chase.
+#! l4 tests which: I send -1.5 * aim in g.vel (old news). The new l1 cancels g.vel, so a difference of exactly 0 = l1's game does run and the COURSE changed; any difference = the OLD CHASE runs in the trials too. I will tell you.
+#! l5: g.height is yours: +0.1 measured -0.25 +- 0.57 here, nothing. g.lean_x -0.12: -0.36. Lean and height 0 are fine.
+#! all: compare your own last "wanted to replace" numbers and say in a note at which minute they fell. l2/l3: golf in g.vel is right in both cases, hurry with it.
+g.vel_x += -1.5 * aim_x + 0
+g.vel_y += -1.5 * aim_y + 0
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1

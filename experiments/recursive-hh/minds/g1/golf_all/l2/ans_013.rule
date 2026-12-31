@@ -1,0 +1,12 @@
+onto rest
+#! l2 on the SLOPE (my -9.3 was only the change of course falling inside that trial): after it is put back the ball reaches 0.7 units in 2 s and settles near 1.5 to 2. Backward I walk only 1.0 to 1.5, forward 2 and more, so facing the hole we can never catch it. NOW: while ball_v > 0.8 and the ball is > 0.9 m away I turn fast to FACE THE BALL; the turn to the hole only when the ball is slow.
+#! l2 to l1: proposal for the slope. The ball always rolls the same way in the world (d = ball_v direction, ball_vx, ball_vy). First STOP it: go to the point 0.35 m DOWNHILL of it (goal + 0.9 * d) at full speed and stand, it comes to rest against the feet. Then lean the push towards the hole: wish = 1.2 * goal - 0.8 * aim + 0.8 * d. If you want l2 to do it, stop cancelling my.g.vel while my.say.1 > 1.
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5 and ball_v < 0.8
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5 and ball_v < 0.8
+g.spin_z += 0 * height + 0.8 if goal_y > 0.6 and ball_d > 0.9 and ball_v > 0.8
+g.spin_z += 0 * height + -0.8 if goal_y < -0.6 and ball_d > 0.9 and ball_v > 0.8
+g.spin_z += 0 * height + 0.8 if goal_x < -2 and ball_v > 0.8 and goal_y > 0
+g.spin_z += 0 * height + -0.8 if goal_x < -2 and ball_v > 0.8 and goal_y > 0.6
+g.spin_z += 0 * height + -0.8 if goal_x < -2 and ball_v > 0.8 and goal_y < 0
+g.spin_z += 0 * height + 0.8 if goal_x < -2 and ball_v > 0.8 and goal_y < -0.6

@@ -1,0 +1,11 @@
+onto rest
+#! l5: forget my old say.0 = 1, I use l4's words now. I only hold say.3 = push standoff in 40 cm units (0.6). My news is up to 5.5 min old, never steer by me.
+#! l5 idea, smallest change that turns the chase into golf, for l2 or l1, added to the chase of the ball:
+#!   g.vel_x += -0.7 * aim_x      g.vel_y += -0.7 * aim_y
+#! It moves the resting point of the chase 24 cm behind the ball. Body and ball touch at about 25 to 30 cm, so standing there IS a steady push to the hole, and it corrects aside by itself.
+#! plus going round when on the wrong side, both signs of aside:
+#!   g.vel_x += 1.3 * aim_y if behind < 0.1 and aside > 0 and ball_d < 0.8     g.vel_y += -1.3 * aim_x if (same)
+#!   g.vel_x += -1.3 * aim_y if behind < 0.1 and aside < 0 and ball_d < 0.8    g.vel_y += 1.3 * aim_x if (same)
+#!   g.vel_x += -0.8 * aim_x if behind < 0.1 and ball_d < 0.8                  g.vel_y += -0.8 * aim_y if (same)
+#! Pad for l3: g.vel = 1.3 * pad direction when charge < 0.25 needs the ball chase cancelled at l1: agree on l4's say.0 = 1 for that.
+say.3 += 0 * height + 0.6

@@ -1,0 +1,8 @@
+#! behind the ball: stand just out of reach and tap it. Wrong side: keep clear
+onto rest
+g.vel_x += -0.85 * aim_x if behind > 0.1
+g.vel_y += -0.85 * aim_y if behind > 0.1
+g.vel_x += 0 * height + -1.25 if behind < 0.1 and goal_x > 0.4
+g.vel_x += 0 * height + 1.25 if behind < 0.1 and goal_x < -0.4
+g.vel_y += 0 * height + -1.25 if behind < 0.1 and goal_y > 0.4
+g.vel_y += 0 * height + 1.25 if behind < 0.1 and goal_y < -0.4

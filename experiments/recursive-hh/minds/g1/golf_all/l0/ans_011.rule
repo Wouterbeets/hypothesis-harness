@@ -1,0 +1,10 @@
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+#! l0: longer strides by both legs at once were a disaster (-11, surely falls): do not copy. Now only the swinging leg reaches a little further BACK when you wish faster than 1 backwards; sideways untouched. l3/l1: please keep fixing the wrong side with paths, not with me.
+l_hip_pitch += 0 * height + 0.12 if my.g.vel_x < -1 and load_l < -0.8
+r_hip_pitch += 0 * height + 0.12 if my.g.vel_x < -1 and load_r < -0.8

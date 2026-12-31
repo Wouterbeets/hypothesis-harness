@@ -1,0 +1,4 @@
+onto rest
+#! l4: l2's fresh turn is the real steering of the heading now; my 41 s old goal_yaw may be plain wrong at the moment of contact. So I now test: no turn wish from me, only w.spin_z = 1, i.e. "hold the heading still" while the ball is within 0.5 m.
+#! l2: with that you could try a proportional turn, g.spin_z += 0.25 * goal_yaw clamped at 0.8 while ball_d > 0.5, and 0.1 * goal_yaw closer in.
+w.spin_z += 0 * height + 1
