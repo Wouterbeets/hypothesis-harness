@@ -256,7 +256,7 @@ class Body:
         start = {(a, b) for a, b, _ in s.hits(qa)}; ig = lambda a, b: (a, b) in start or (ignore is not None and ignore(a, b))
         path = best = None
         # the controller follows the hand, not the joints: take a way whose shadow stays free and ends with this elbow, by the carrying pose if need be
-        for via in (None, s.q0, *[s.q0 + s.rng.normal(0, .35, 7) for _ in range(3)]):
+        for via in (None, s.q0, *[s.q0 + s.rng.normal(0, .35, 7) for _ in range(6)]):
             if via is None: path = s.rrt(qa, qb, ig, budget)
             else:
                 via = np.clip(via, s.lo, s.hi); s.sync()
@@ -270,7 +270,7 @@ class Body:
         path = best[1]
         if best[0]: s.note(shadow=best[3], elbow=round(best[2], 2))
         if best[3] > 5 and best[2] > 1 and again: raise Miss("no path the elbow can follow")
-        e = s.follow(path, v=v, tol=tol)
+        e = s.follow(path, v=v if not best[0] else .022, tol=tol)          # near a pose the elbow dislikes, go slowly
         if e > .05 and again:            # the elbow went another way than planned: plan again from here
             p0, R0 = s.eef(); s.go(p0 - R0[:, 2] * .05 + [0, 0, .03], v=.03, settle=3); return s.reach(p, R, ignore, v, budget, qb, tol, again=False)
         if e > .05: raise Miss(f"arm stopped {e:.2f} m short, touching {s.touching()}, elbow off {np.abs(s.q() - qb).max():.2f}")
@@ -345,7 +345,7 @@ class Body:
                 s.step(None, (*v, w), torso=0 if lift is None else np.clip((lift - s.lift_h()) * 20, -1, 1))
                 nb = s.base(); still = still + 1 if np.linalg.norm(nb[:2] - b[:2]) < .002 and abs(wrap(nb[2] - b[2])) < .003 else 0
                 if still > 12 and last and n < .10 and abs(ey) < .15: s.note(near_enough=round(float(n), 3), touch=s.touching()); break      # who asked looks again from here
-                if still > 12: s.note(stuck="base", at=nb.round(3).tolist(), goal=g.round(3).tolist(), touch=s.touching()); raise Miss("base stuck")
+                if still > 12: s.__dict__.setdefault("nogo", []).append((goal, s.t)); s.note(stuck="base", at=nb.round(3).tolist(), goal=g.round(3).tolist(), touch=s.touching()); raise Miss("base stuck")
         for _ in range(2): s.step(None)
     def torso(s, h):
         for _ in range(140):

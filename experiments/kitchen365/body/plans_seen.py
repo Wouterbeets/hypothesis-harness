@@ -36,10 +36,24 @@ def on_part(b, joint, n=7):
             if g in G: o.append((np.hypot(x - m[0], y - m[1]), (x, y, z)))
     return [x for _, x in sorted(o, key=lambda t: t[0])]
 
+def shelf(b, fx, margin=.1, most=12):
+    """free spots on the lowest shelf"""
+    S = b.room(fx, margin=margin); lo = min([x[2] for x in S], default=0); return [x for x in S if x[2] < lo + .06][:most]
 def basin(b, sink):
     """spots on the bottom of a sink, with the height of its rim"""
     S = [x for x in b.room(sink, margin=.12, level=.08)]; rim = max([v[3][2] for v in sink.get_int_sites(relative=False).values()]); return [(*x, rim) for x in S[:12]]
 def near(b, x, y): return np.linalg.norm(b.d.xpos[b.obj(x)][:2] - b.d.xpos[b.obj(y)][:2])
+def fill2(b, x, y, box, part=.33, n=4):
+    """two things into one deep vessel, one each side of its middle"""
+    c = b.obj(box); r = b.env.objects[box].horizontal_radius * part
+    def side(me, other):
+        p = b.d.xpos[c][:2]; u = p - b.d.xpos[b.obj(other)][:2] if in_(b, other, box) else b.d.xpos[b.obj(me)][:2] - p; u = u / max(np.linalg.norm(u), 1e-6) * r
+        return b.inside(box, [(u[0] * k, u[1] * k) for k in (1, .5, 0)])
+    for i in range(n):
+        for me, other in ((x, y), (y, x)):
+            if not in_(b, me, box): move(b, me, lambda: side(me, other), drop=True); b.wait(4)
+        if in_(b, x, box) and in_(b, y, box): return
+    raise Miss(f"{x} and {y} are not both in {box}")
 # ---- plans
 @task("RinseSinkBasin")
 def _(b, e):
@@ -74,7 +88,7 @@ def _(b, e):
     b.note(down=round(down, 3), fingers=b.d.qpos[b.fq].round(3).tolist())
     b.note(marks=e.board_contact_timer, at=[x.round(3).tolist() for x in e.board_contact_positions][:8]); b.release()
 @task("StackBowlsCabinet")
-def _(b, e): move(b, "bowl2", lambda: b.room(e.cabinet, margin=.1)[:12], facing=b.facing(e.cabinet)); fill(b, "bowl1", "bowl2", facing=b.facing(e.cabinet))
+def _(b, e): move(b, "bowl2", lambda: shelf(b, e.cabinet), facing=b.facing(e.cabinet)); fill(b, "bowl1", "bowl2", facing=b.facing(e.cabinet))
 @task("SetUpCuttingStation")
 def _(b, e): j, c, o = b.joints(e.drawer)[0]; b.work(j, o, done=lambda: abs(b.jval(b.jid(j)) - c) > .85 * abs(o - c)); fill(b, "knife", "receptacle"); fill(b, "meat", "receptacle", avoid=("knife",))
 @task("GetToastedBread")
@@ -109,20 +123,26 @@ def _(b, e):
         for n, s in (("vegetable", 1), ("meat", -1)): fill(b, f"{n}{i}", f"tupperware{i}", avoid=(f"vegetable{i}",) if s < 0 else ())
 @task("SteamInMicrowave")
 def _(b, e):
-    m = e.microwave; fill(b, "vegetable", "bowl"); move(b, "bowl", lambda: b.room(m)[:12], facing=b.facing(m))
+    m = e.microwave; fill(b, "vegetable", "bowl")
+    import robocasa.utils.object_utils as OU; until(b, lambda: OU.obj_inside_of(e, "bowl", m), *[lambda: move(b, "bowl", lambda: shelf(b, m, .08), facing=b.facing(m))] * 2)
     b.door(m, 0.0); b.press(f"{m.name}_start_button", lambda: m.get_state()["turned_on"])
-    import robocasa.utils.object_utils as OU; b.note(closed=bool(m.is_closed(env=e)), veg=bool(in_(b, "vegetable", "bowl")), bowl=bool(OU.obj_inside_of(e, "bowl", m)), on=m.get_state()["turned_on"]); b.tuck()
+    b.note(closed=bool(m.is_closed(env=e)), veg=bool(in_(b, "vegetable", "bowl")), bowl=bool(OU.obj_inside_of(e, "bowl", m)), on=m.get_state()["turned_on"]); b.tuck()
 @task("StoreLeftoversInBowl")
 def _(b, e):
-    fill(b, "chicken_drumstick", "bowl"); fill(b, "vegetable", "bowl", avoid=("chicken_drumstick",))
+    fill2(b, "chicken_drumstick", "vegetable", "bowl")
     names = list(e.fridge.get_reset_regions(e)); move(b, "bowl", lambda: [x for n in names for x in b.room(e.fridge, margin=.1, region=n)[:6]], facing=b.facing(e.fridge))
 @task("StirVegetables")
 def _(b, e):
-    fill(b, "veg1", "pot"); fill(b, "veg2", "pot", avoid=("veg1",))
+    fill2(b, "veg1", "veg2", "pot")
     b.pick("spatula"); c = b.d.xpos[b.obj("pot")].copy()
     for k, R in enumerate(lengthwise(b, b.obj("spatula"))):
         try: b.place(b.inside("pot"), R0=R, drop=True, tries=2, let=False); break
         except Miss:
             if k or not b.held: raise
-    p, R = b.eef()
-    for a in np.arange(0, 40 * np.pi, .25): b.go(p + [.04 * np.cos(a) - .04, .04 * np.sin(a), -.01], R, v=.02, settle=0)
+    p, R = b.target_now(); S = set(b.geoms(b.obj("spatula"))); down = 0
+    feel = lambda: any((x in S) != (y in S) and not (b.robot[x] or b.robot[y]) for x, y in b.d.contact.geom[:b.d.ncon])
+    rub = lambda: any(b.hand[x] != b.hand[y] and not (x in S or y in S) for x, y in b.d.contact.geom[:b.d.ncon])
+    while down < .25 and not feel() and not rub(): down += .005; b.step((p - [0, 0, down], R))          # lower it until it touches something
+    for a in np.arange(0, 60 * np.pi, .22):
+        if a % (2 * np.pi) < .22 and not rub(): down += .008                                            # a little deeper each round
+        r = .025 + .012 * (int(a / 2 / np.pi) % 4); b.step((p + [r * np.cos(a), r * np.sin(a), -down], R))
