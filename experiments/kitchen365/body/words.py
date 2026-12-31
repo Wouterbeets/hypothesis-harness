@@ -1,7 +1,7 @@
 """The body's skills as words, for a mind that has never seen the task's source: a description of the scene, and one function per word.
 Nothing here knows which task is running, and nothing here says whether the task counts as solved."""
 import numpy as np
-from arm import Miss, Over, wrap
+from arm import Miss, Over, wrap, exp
 from robocasa.models.fixtures import *
 from plans_seen import basin, light, on_part, over, spot, burners, near
 from plans_unseen import move, fill, beside, surface, fridge, on, in_, mine, geoms, pour, close as shut
@@ -60,7 +60,7 @@ class Scene:
             if isinstance(f, Sink): h = f.get_handle_state(b.env); extra = f" water running: {h['water_on']}, spout: {h['spout_ori']}"
             L.append(f"  {n} {t}{' (dining counter, stools here)' if seat else ''} at ({f.pos[0]:.2f} {f.pos[1]:.2f} {f.pos[2]:.2f}), {d:.1f} m" + (f" compartments: {' '.join(reg)}" if reg else "") + (f" joints: {' '.join(J)}" if J else "") + (f" buttons: {' '.join(s.buttons(f))}" if s.buttons(f) else "") + extra)
         return "\n".join(L)
-WORDS = """{"do":"open","what":FIXTURE}  or "close": doors and drawers. For a fridge add "part":"fridge" or "freezer". Closing a blender puts its lid on.
+WORDS = """{"do":"open","what":FIXTURE}  or "close": doors and drawers. For a fridge add "part":"fridge" or "freezer". Closing a blender puts its lid on, opening it takes the lid off and lays it on the counter.
 {"do":"put","obj":OBJECT,"in":OBJECT}: into or onto a bowl, plate, tray, pan, board, or any other object. Optional "avoid":[OBJECTS already there].
 {"do":"put","obj":OBJECT,"in":FIXTURE}: into a cabinet, fridge, microwave, drawer, sink, toaster oven rack, dishwasher rack, coffee machine (under its spout). Optional "part": a compartment name as listed (for a sink "under_water" puts it below the tap).
 {"do":"put","obj":OBJECT,"on":COUNTER}: on a counter or table. Optional "near": OBJECT or FIXTURE to stay close to.
@@ -70,8 +70,27 @@ WORDS = """{"do":"open","what":FIXTURE}  or "close": doors and drawers. For a fr
 {"do":"press","what":FIXTURE,"button":NAME}
 {"do":"turn","what":FIXTURE,"joint":NAME,"to":VALUE}: moves any listed joint to a value in its range (knob, lever, tap handle, spout, lid, mixer head, timer, rack). Knobs and handles are gripped and turned, the rest is pushed or pulled.
 {"do":"pour","obj":OBJECT,"onto":OBJECT}: tips a pan over a plate.
+{"do":"tilt","obj":OBJECT,"deg":N up to 60,"secs":N up to 20}: picks it up if needed, leans it over by that angle, keeps it so, and levels it again; it stays in the hand, so put it back afterwards.
 {"do":"go","to":FIXTURE}: drive to stand in front of it.   {"do":"back_up"}: roll 25 cm back.   {"do":"wait","secs":N up to 20}   {"do":"let_go"}: put down whatever is held."""
 MANUAL = """Notes on the machines: a stove knob is off at 0; |value| from 0.35 to 1.39 is low, above 1.4 high. The tap runs when handle_joint is between 0.4 and 3.1 (0.8 is good). The spout points right (as seen facing the sink) above 0.55, left below -0.55. A toaster lever goes down to the end of its range furthest from where it is. A drawer, oven rack or dishwasher rack is out at the end of its range away from 0. A microwave runs only with its door closed, after its start button is pressed. A toaster oven or timer knob runs when its time joint is well above 0. The coffee machine starts with one of its start buttons. Nothing may still be in the hand when the job is finished, and the hand should be clear of the things it placed."""
+def tilt(b, w, secs):
+    """lean what is held over by an angle, keep it so, and level it again; the hand stays where it is"""
+    p, R = b.eef(); c = b.d.xpos[b.held["body"]].copy(); best = None
+    for up in (.06, .12, .02):
+        for a in np.arange(8) * np.pi / 4:
+            ax = np.array([np.cos(a), np.sin(a), 0]); b.sync(); q = b.q(); ok = True
+            for k in range(1, 7):
+                Q = exp(ax * w * k / 6); q = b.ik(c + [0, 0, up] + Q @ (p - c), Q @ R, q)
+                if q is None or b.hits(q, pen=.004): ok = False; break
+            if ok: best = up, ax; break
+        if best: break
+    if not best: raise Miss("no room to tilt it here")
+    up, ax = best; f = lambda k: (c + [0, 0, up] + exp(ax * w * k) @ (p - c), exp(ax * w * k) @ R); b.go(*f(0), v=.02, settle=4); n = max(12, int(w / .02))
+    for k in range(1, n + 1): b.step(f(k / n))
+    for _ in range(int(20 * secs) + 6): b.step(f(1))
+    for k in range(1, n + 1): b.step(f(1 - k / n))
+    b.go(*f(0), v=.02, settle=4)
+    if not b.touch(b.held["body"]): b.detach(); raise Miss("lost it while tilting")
 def do(b, S, s):
     """carry out one step, or raise Miss with the reason"""
     e = b.env; w = s.get("do"); b.round = 0; b.skip = None
@@ -81,6 +100,14 @@ def do(b, S, s):
         if isinstance(f, Blender) and w == "close":
             if f.blender_lid is None: raise Miss("this blender has no lid")
             lid = b.m.body(f"{f.blender_lid.name}_main").id; b.start_R[lid] = b.start_R.get(lid, b.pose(lid)[1]); g = np.asarray(f.get_lid_closed_pos(e)); low = b.points(lid)[0][:, 2].min() - b.d.xpos[lid][2]; b.pick("blender lid", body=lid); return b.place([(g[0], g[1], g[2] + low)], drop=True, away=.2)
+        if isinstance(f, Blender) and w == "open":
+            if f.blender_lid is None: raise Miss("this blender has no lid")
+            lid = b.m.body(f"{f.blender_lid.name}_main").id; b.start_R[lid] = b.start_R.get(lid, b.pose(lid)[1])
+            if not (b.held and b.held["body"] == lid): b.pick("blender lid", body=lid, lift=.14)
+            x = np.asarray(f.pos); C = sorted([c for c in e.fixtures.values() if isinstance(c, Counter)], key=lambda c: np.linalg.norm(np.asarray(c.pos[:2]) - x[:2]))
+            T = [z for c in C[:3] for z in surface(b, c, x, reach=.6, margin=.08, most=12)]
+            if not T: raise Miss("no free counter near the blender")
+            return b.place(T, away=.25)
         L = b.joints(f); D = lambda: [(b.jval(b.jid(n)) - c) / (o - c) for n, c, o in L]
         if w == "close" and hasattr(f, "is_closed") and not isinstance(f, Drawer): shut(b, f)
         else: b.door(f, to)
@@ -115,6 +142,9 @@ def do(b, S, s):
     if w == "wait": return b.wait(int(20 * min(float(s.get("secs", 1)), 20)))
     if w == "let_go": return b.release(.15) if b.held else None
     if w == "pour": b.held and b.obj(S.o(s["obj"])) == b.held["body"] or b.pick(S.o(s["obj"])); return pour(b, S.o(s["obj"]), None, S.o(s["onto"]))
+    if w == "tilt":
+        x = S.o(s["obj"]); b.held and b.obj(x) == b.held["body"] or b.pick(x)
+        return tilt(b, float(np.radians(np.clip(s.get("deg", 20), 0, 60))), float(np.clip(s.get("secs", 1), 0, 20)))
     if w != "put": raise Miss(f"unknown word {w}")
     x = S.o(s["obj"]); k = {}; g = s.get("grasp", "any"); part = s.get("part")
     if b.held and b.held["body"] != b.obj(x): b.release(.15)

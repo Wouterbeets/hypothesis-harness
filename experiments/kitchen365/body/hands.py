@@ -160,8 +160,38 @@ class Hands(Body):
         """hand back to its carrying pose"""
         p, R, q = s.tuck_pose()
         if s.err(p, R)[0] < .03: return
+        if s.held and s.squeezed() and s.clear_out(): p, R, q = s.tuck_pose()
         try: s.reach(p, R, q=q, v=.05, budget=2, tol=.03)
-        except Miss: s.go(s.eef()[0] + [0, 0, .06], v=.04, settle=2); s.go(p, R, v=.04, settle=4)
+        except Miss as err:
+            if s.held and str(err) == "lost it on the way": raise
+            if s.held and s.clear_out():
+                p, R, q = s.tuck_pose()
+                try: s.reach(p, R, q=q, v=.04, budget=2, tol=.03); return
+                except Miss as e:
+                    if str(e) == "lost it on the way": raise
+            s.go(s.eef()[0] + [0, 0, .06], v=.04, settle=2, stop=s.slipping); s.go(p, R, v=.04 if not s.held else .02, settle=4, stop=s.slipping)
+    def squeezed(s):
+        """does the arm or what it holds touch furniture right now?"""
+        me = s.root[s.held["body"]]; r = lambda g: s.root[s.m.geom_bodyid[g]]; things = {s.root[b] for b in s.env.obj_body_id.values()}
+        return any((r(g) == me or s.robot[g] and not s.basegeom[g]) and r(h) != me and not s.robot[h] and r(h) not in things for a, b in s.d.contact.geom[:s.d.ncon] for g, h in ((a, b), (b, a)))
+    def clear_out(s):
+        """with something in the hand in a tight place: straight out first (up, back towards the robot, or back along the hand), the first way that stays free; if the arm has none, roll back"""
+        e, E = s.eef(); f = np.array([np.cos(s.base()[2]), np.sin(s.base()[2]), 0]); s.sync(); qa = s.q(); now = {(a, b) for a, b, _ in s.hits(qa)}
+        for d in (.24, .16, .10):
+            for w in (-f, -E[:, 2], -f + [0, 0, .5], np.array([0, 0, 1.]), -f - [0, 0, .25]):
+                x = w / np.linalg.norm(w) * d; q = qa; ok = True; s.sync()
+                for k in range(1, 9):
+                    q = s.ik(e + x * k / 8, E, q, it=12, tol=(.012, .06), pull=.03)
+                    H = q is not None and s.hits(q, pen=.004)
+                    if q is None or any((a, b) not in now or k > 5 for a, b, _ in H) or not s.level(): ok = False; break
+                if ok: s.go(e + x, E, v=.025, settle=4, stop=s.slipping); s.note(clear_out=x.round(2).tolist()); return True
+        s.sync(); b = s.base()
+        for d in (.35, .25, .15):
+            g = np.array([*(b[:2] - f[:2] * d), b[2]])
+            if s.nav_free(g, .004) and s.nav_free(np.array([*(b[:2] - f[:2] * d / 2), b[2]]), .004):
+                try: s._drive(g, tol=(.03, .1), path=[g]); s.note(clear_out=f"rolled back {d}"); return True
+                except Miss: return False
+        return False
     def pinch(s, part, n=20):
         """close the fingers by feel: tips that rub on something else cannot close, so give way a little"""
         P, Q = s.target_now(); s.grip = 1.0; back = 0; w0 = s.width()
@@ -370,7 +400,9 @@ class Hands(Body):
         """spots in the middle of a container, at the height of whatever lies there"""
         c = s.obj(name) if isinstance(name, str) else name; p = s.d.xpos[c]; h = s.held and s.root[s.held["body"]]; o = []
         for dx, dy in off:
-            z, _ = s.ray_down(p[0] + dx, p[1] + dy, s.top(c) + .25, lambda g: s.root[s.m.geom_bodyid[g]] == h)
+            for up in (.25, .10, .02):           # under a shelf the look from above has to start lower
+                z, _ = s.ray_down(p[0] + dx, p[1] + dy, s.top(c) + up, lambda g: s.root[s.m.geom_bodyid[g]] == h)
+                if z is None or z < s.top(c) + .01: break
             if z is not None: o.append((p[0] + dx, p[1] + dy, z, s.top(c)))
         return o
     def top(s, body): return s.points(body)[0][:, 2].max()

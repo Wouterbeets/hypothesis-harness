@@ -242,12 +242,14 @@ class Body:
         for a, b in zip(path[:-1], path[1:]):
             n = max(1, int(np.ceil(np.abs(b - a).max() / .1)))
             for i in range(1, n + 1): s.set_q(a + (b - a) * i / n); pts.append(s.fk())
-        for P, R in pts[:-1]: s.go(P, R, v=v, settle=0)
-        e = s.go(*pts[-1], v=v, tol=tol, settle=settle)
+        for P, R in pts[:-1]:
+            s.go(P, R, v=v, settle=0, stop=s.slipping)
+            if s.slipping(): return 9
+        e = s.go(*pts[-1], v=v, tol=tol, settle=settle, stop=s.slipping)
         was = 9
         for k in range(48):              # let the elbow arrive too: it is pulled softly, a second or two
             x = np.abs(s.q() - path[-1]).max()
-            if x < .15 or k > 12 and k % 6 == 0 and x > was - .03: break
+            if s.slipping() or x < .15 or k > 12 and k % 6 == 0 and x > was - .03: break
             if k % 6 == 0: was = x
             s.step(pts[-1])
         return s.err(*pts[-1])[0]
@@ -300,10 +302,12 @@ class Body:
             pts = s.ways(qa, p, R, ig, budget, qb)
             if pts or s.tight is None and not (s.held and s.held["load"]): break
         if pts:
-            for P, Q in pts[:-1]: s.go(P, Q, v=v, settle=0)
-            e = s.go(*pts[-1], v=v, tol=tol, settle=15)
+            for P, Q in pts[:-1]:
+                s.go(P, Q, v=v, settle=0, stop=s.slipping)
+                if s.slipping(): break
+            else: e = s.go(*pts[-1], v=v, tol=tol, settle=15, stop=s.slipping)
             for _ in range(14):              # let the elbow arrive too
-                if np.abs(s.q() - qb).max() < .15: break
+                if np.abs(s.q() - qb).max() < .15 or s.slipping(): break
                 s.step(pts[-1])
             e = s.err(p, R)[0]
         elif s.held and s.held["load"]: raise Miss("no level path")
@@ -326,10 +330,25 @@ class Body:
             if best[3] > 5 and best[2] > 1 and again: raise Miss("no path the elbow can follow")
             e = s.follow(path, v=v if not best[0] else .022, tol=tol)          # near a pose the elbow dislikes, go slowly
         if s.held and not s.touch(s.held["body"]): raise Miss("lost it on the way")
+        if s.slipping():                 # something pushes on what is in the hand: stop, move off it, take the new hold as it is, plan again
+            if not again: raise Miss("something pushes it out of the hand")
+            s.ease_off(); return s.reach(p, R, ignore, v, budget, None, tol, again=False)
         if e > .05 and again:            # the elbow went another way than planned: plan again from here
             p0, R0 = s.eef(); s.go(p0 - R0[:, 2] * .05 + [0, 0, .03], v=.03, settle=3); return s.reach(p, R, ignore, v, budget, qb, tol, again=False)
         if e > .05: raise Miss(f"arm stopped {e:.2f} m short, touching {s.touching()}, elbow off {np.abs(s.q() - qb).max():.2f}")
         return e
+    def slipping(s):
+        """has the thing shifted in the hand since it was gripped? then something is pushing on it"""
+        if not s.held or s.held.get("maybe"): return False
+        e, E = s.eef(); return np.linalg.norm(E.T @ (s.d.xpos[s.held["body"]] - e) - s.held["p"]) > .012
+    def ease_off(s):
+        me = s.root[s.held["body"]]; n = np.zeros(3); r = lambda g: s.root[s.m.geom_bodyid[g]]; load = {s.root[x] for x in s.held["load"]}
+        for c in s.d.contact[:s.d.ncon]:
+            a, b = c.geom
+            for g, h, k in ((a, b, -1), (b, a, 1)):
+                if (r(g) == me or s.robot[g]) and r(h) != me and r(h) not in load and not s.robot[h]: n += k * np.asarray(c.frame[:3])          # the frame points from the first geom to the second
+        e, E = s.eef(); n = n / np.linalg.norm(n) if np.linalg.norm(n) > .1 else np.array([0, 0, 1.]); s.note(ease_off=n.round(1).tolist(), touch=s.touching()[:3])
+        s.go(e + n * .04, E, v=.015, settle=4); b, l = s.held["body"], s.held; p, R = s.eef(); P, Q = s.d.xpos[b], s.d.xmat[b].reshape(3, 3); l["p"], l["R"] = R.T @ (P - p), R.T @ Q
     # ---- driving
     def nav_free(s, b, pen=.003, ignore=None):
         s.put_base(b)
@@ -381,13 +400,12 @@ class Body:
         c = s.base4()
         if np.linalg.norm(b[:2] - c[:2]) < .02 and abs(wrap(b[2] - c[2])) < .03 and (len(b) < 4 or abs(b[3] - c[3]) < .015): return False
         s.tuck()
-        for k in range(2):                       # still stretched into a cupboard or a fridge: roll straight back until there is room to fold the arm
-            if s.err(*s.tuck_pose()[:2])[0] < .06: break
-            x = s.base(); f = np.array([np.cos(x[2]), np.sin(x[2])]); g = np.array([*(x[:2] - f * .18), x[2]])
-            try: s._drive(g, tol=(.03, .1), path=[g])
-            except Miss: pass
-            s.__dict__["_tuck"] = (None,); s.note(back_out=k, err=round(float(s.err(*s.tuck_pose()[:2])[0]), 2)); s.tuck(); s.nogo = []
-        if np.linalg.norm(b[:2] - c[:2]) > .02 or abs(wrap(b[2] - c[2])) > .03: s.drive(b[:3], lift=b[3] if len(b) > 3 else None)
+        if np.linalg.norm(b[:2] - c[:2]) > .02 or abs(wrap(b[2] - c[2])) > .03:
+            try: s.drive(b[:3], lift=b[3] if len(b) > 3 else None)
+            except Miss as e:                    # boxed in, say between an open door and the arm inside: roll a little straight back, fold the arm, look again
+                x = s.base(); g = np.array([*(x[:2] - .2 * np.array([np.cos(x[2]), np.sin(x[2])])), x[2]]); s.sync()
+                if str(e) != "no way to drive there" or not s.nav_free(g, .004): raise
+                s._drive(g, tol=(.03, .1), path=[g]); s.note(backed_out=1); s.nogo = []; s.tuck(); s.drive(b[:3], lift=b[3] if len(b) > 3 else None)
         if len(b) > 3: s.torso(b[3])
         return True
     def drive(s, goal, tol=(.012, .02), path=None, lift=None):

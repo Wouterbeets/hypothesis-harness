@@ -15,7 +15,7 @@ The kitchen stands still while you think, so be quick (well under a minute) but 
 **LEVEL skill**: one step failed. You get the reason, what the body felt, and the scene. Answer with a few steps to run now instead of the failed one (they must also do its job, the steps still to come follow after). An empty list hands the problem up to the task level.
 
 ## Words
-{"do":"open","what":FIXTURE}  or "close": doors and drawers. For a fridge add "part":"fridge" or "freezer". Closing a blender puts its lid on.
+{"do":"open","what":FIXTURE}  or "close": doors and drawers. For a fridge add "part":"fridge" or "freezer". Closing a blender puts its lid on, opening it takes the lid off and lays it on the counter.
 {"do":"put","obj":OBJECT,"in":OBJECT}: into or onto a bowl, plate, tray, pan, board, or any other object. Optional "avoid":[OBJECTS already there].
 {"do":"put","obj":OBJECT,"in":FIXTURE}: into a cabinet, fridge, microwave, drawer, sink, toaster oven rack, dishwasher rack, coffee machine (under its spout). Optional "part": a compartment name as listed (for a sink "under_water" puts it below the tap).
 {"do":"put","obj":OBJECT,"on":COUNTER}: on a counter or table. Optional "near": OBJECT or FIXTURE to stay close to.
@@ -25,6 +25,7 @@ The kitchen stands still while you think, so be quick (well under a minute) but 
 {"do":"press","what":FIXTURE,"button":NAME}
 {"do":"turn","what":FIXTURE,"joint":NAME,"to":VALUE}: moves any listed joint to a value in its range (knob, lever, tap handle, spout, lid, mixer head, timer, rack). Knobs and handles are gripped and turned, the rest is pushed or pulled.
 {"do":"pour","obj":OBJECT,"onto":OBJECT}: tips a pan over a plate.
+{"do":"tilt","obj":OBJECT,"deg":N up to 60,"secs":N up to 20}: picks it up if needed, leans it over by that angle, keeps it so, and levels it again; it stays in the hand, so put it back afterwards.
 {"do":"go","to":FIXTURE}: drive to stand in front of it.   {"do":"back_up"}: roll 25 cm back.   {"do":"wait","secs":N up to 20}   {"do":"let_go"}: put down whatever is held.
 
 ## The machines

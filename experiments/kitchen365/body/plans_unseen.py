@@ -16,7 +16,9 @@ def on(b, name, avoid=(), frac=.5, most=10):
     for x in np.linspace(-r, r, 7):
         for y in np.linspace(-r, r, 7):
             if np.hypot(x, y) > r: continue
-            z, g = b.ray_down(p[0] + x, p[1] + y, b.top(c) + .25, mine(b))
+            for up in (.25, .10, .02):           # under a shelf the look from above has to start lower
+                z, g = b.ray_down(p[0] + x, p[1] + y, b.top(c) + up, mine(b))
+                if z is None or z < b.top(c) + .01: break
             if z is None or b.root[b.m.geom_bodyid[g]] != b.root[c]: continue
             o.append((np.hypot(x, y) - 2 * min([.15] + [np.linalg.norm(p[:2] + (x, y) - a) for a in A]), (p[0] + x, p[1] + y, z, b.top(c))))
     return [s for _, s in sorted(o, key=lambda t: t[0])][:most]
@@ -73,7 +75,8 @@ def fill(b, name, box, avoid=(), n=3, drop=True, upright=False, **k):
     """a thing into or onto another; looks whether it stayed"""
     for i in range(n):
         if in_(b, name, box) and (not upright or b.d.xmat[b.obj(name)][8] > .97): return
-        move(b, name, lambda: on(b, box, avoid) or b.inside(box), drop=drop, **k); b.wait(4)
+        c = b.obj(box); small = b.env.objects[box].horizontal_radius < .05; T = small and [x for x in on(b, box, frac=.2, most=3) if b.top(c) - x[2] < .012]          # a can has a small flat top: set it down on the middle, do not drop it
+        move(b, name, (lambda: [x[:3] for x in on(b, box, frac=.2, most=3)]) if T else lambda: on(b, box, avoid) or b.inside(box), drop=drop and not T, **k); b.wait(4)
     if not in_(b, name, box): raise Miss(f"{name} is not in {box}")
 def fridge(b, to, part="fridge", f=None):
     f = f or b.env.fridge

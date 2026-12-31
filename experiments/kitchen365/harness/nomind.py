@@ -42,6 +42,7 @@ def plan(lang, t):
             j = next((x for k in key for x in J if k in x[0] and all(w in x[0] for w in re.findall(r"\b(front|rear|left|right|center)\b", c) if "knob_" in x[0])), None)
             if j: v, lo, hi = map(float, j[1:]); far = hi if abs(hi - v) > abs(v - lo) else lo; steps.append({"do": "turn", "what": n, "joint": j[0], "to": 0 if off or "slide" in c and " in" in c and "out" not in c else hi if "right" in c and "spout" in c else lo if "spout" in c else .9 if "lower" in c else far * (.6 if "knob" in j[0] else 1)})
             continue
+        if re.match(r"(\w+ )?tilt\b", c) and things(c): last = things(c)[-1:]; steps.append({"do": "tilt", "obj": last[0]}); continue
         m = re.search(r"\b(next to|beside|alongside|near|into|inside|onto|on top of|on|in|under|to)\b(?!.*\b(next to|beside|alongside|into|inside|onto|on top of|on|in|under|to)\b)", c)
         cut = [z for z in re.finditer(r"\b(next to|beside|alongside|into|inside|onto|on top of|on|in|under|to)\b", c)]; src = re.search(r"\bfrom\b", c)
         A = things(c.split(" from ")[0] if src else c[:cut[0].start()] if cut else c)
