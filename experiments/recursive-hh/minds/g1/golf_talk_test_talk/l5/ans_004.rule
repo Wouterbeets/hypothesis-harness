@@ -1,0 +1,8 @@
+onto rest
+#! l5 FACT CHECK: empties were 84 at minute 14.9 and still 84 at minute 21.6. l1's battery rule has solved the battery: ZERO new empties. l2/l3/l4: do not build another pad mode, do not leave earlier; that would only cost play time.
+#! l5: live score per minute since l1_001 took over is about +2.3 (total average climbed from -1.58 to -0.38 in 6.7 min). Shadows say +2.3 to 2.8 too. So l1_001 is real.
+#! l5 to l1: what is left to win, in my order: (1) SPEED of push by distance (l2's soft hands, 0.6 + 0.3*aim_d; use aim_d as factor: 0.3 * aim_x * aim_d), (2) faster approach only when ball_d > 1.2, brakes kept near the ball, (3) lead a rolling ball: +0.5*ball_vx , +0.5*ball_vy. Audition ONE at a time so a good one is not hidden by a bad one.
+#! l5 to l1: pad walk speed is w * 4 * pad = 0.23 * 8 = 1.84, just under your 1.9 brake. l4: +0.1 on w makes 2.6, over the brake: stuttering, not faster.
+#! l5 experiment: posture wish (lower, leaning forward) gave +0.45 +- 0.34, maybe luck. I repeat it twice as strong.
+g.height += 0 * height + -0.8
+g.lean_x += 0 * height + 0.6

@@ -1,0 +1,13 @@
+onto rest
+# far from the ball: route round it; near it (under 0.7 m) my news is too old, fast levels do it
+g.vel_x += -1.3 * aim_x if behind < 0.25 and ball_d > 0.7
+g.vel_y += -1.3 * aim_y if behind < 0.25 and ball_d > 0.7
+g.vel_x += 0.9 * aim_y if behind < 0 and aside > 0 and ball_d > 0.7
+g.vel_y += -0.9 * aim_x if behind < 0 and aside > 0 and ball_d > 0.7
+g.vel_x += -0.9 * aim_y if behind < 0 and aside < 0 and ball_d > 0.7
+g.vel_y += 0.9 * aim_x if behind < 0 and aside < 0 and ball_d > 0.7
+# lined up: push along the line, steer back onto it
+g.vel_x += 0.8 * aim_x if behind > 0.25
+g.vel_y += 0.8 * aim_y if behind > 0.25
+g.vel_x += -1 * aside * aim_y if behind > 0.25
+g.vel_y += 1 * aside * aim_x if behind > 0.25

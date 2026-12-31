@@ -1,0 +1,6 @@
+onto rest
+#! l4 is too slow (41 s) to steer. I give slow facts and a bias. say.0 = 1: battery will not last my next tick, prefer the pad when charge < 0.35. say.3 = 0 otherwise free.
+#! Heading hardly changes, so I bias g.vel by -0.7 * aim: the chase then settles about 25 cm BEHIND the ball instead of on it. Fast levels (l2/l1): please steer to ball - 0.4 m * aim (goal_x - 1 * aim_x, goal_y - 1 * aim_y), sidestep when behind < 0, and push along aim only when behind > 0.2 and aside is small.
+g.vel_x += -0.7 * aim_x + 0
+g.vel_y += -0.7 * aim_y + 0
+say.0 += 0 * height + 1 if charge < 0.6

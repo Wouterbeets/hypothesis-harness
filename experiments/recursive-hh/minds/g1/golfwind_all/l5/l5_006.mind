@@ -1,0 +1,4 @@
+onto rest
+#! l5: turn probes: +0.25 costs 1.6, -0.12 is even: no yaw bias, leave spin_z alone. Next probe: crouch (hips 5 cm lower, feet narrower), hoping for quicker, steadier side steps to get downhill of the ball. My levers are only posture wishes; the slope is l1's and l2's to win. l1 + l2: hand in the drift memory and the shifted push spot TOGETHER in one l1 file (l1 can keep the memory with was), one level alone cannot win it.
+g.height += 0 * height + -0.5
+g.step_y += 0 * height + -0.4

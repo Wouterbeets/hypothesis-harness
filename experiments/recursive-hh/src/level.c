@@ -6,6 +6,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include "skills.h"
 
 static double now_ns(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1e9 + t.tv_nsec; }
 float rng_n(Rng *r) { float u = rng_f(r) + 1e-7f, v = rng_f(r); return sqrtf(-2 * logf(u)) * cosf(6.2831853f * v); }
@@ -24,7 +25,7 @@ static void see(Level *l) {            /* what I pass up: my world's state, and 
 }
 static void up_step(World *w, const float *V) {
     Level *l = w->self; int nv = l->up.nv;
-    memcpy(l->Vin, V, sizeof(float) * l->up.na);
+    memcpy(l->Vin, V, sizeof(float) * l->up.na); if (l->c.deaf) memset(l->Vin + l->up.na - 4, 0, 16);
     float v0 = V_of(V, l->x, nv);
     l->cut_up = 0;
     for (int k = 0; k < l->c.ratio && !up_dead(w); k++) {
@@ -111,6 +112,7 @@ void level_reset(Level *l) {
     memset(l->act, 0, sizeof l->act); l->e0 = 1; l->driver = l->first; l->held = 1 << 20; l->missrate = 0; l->gain = 0; l->xleft = 0; l->sincewake = 1 << 20; l->ring.n = l->ring.at = 0;
     for (int i = 0; i < l->nr; i++) { l->ein[i] = 0.5f; l->ealt[i] = 1; l->trust[i] = l->r[i]->has_model ? 0.5f : 0; if (!l->c.remember) reflex_forget(l->r[i]); if (l->r[i]->mem) memset(l->r[i]->mem, 0, l->r[i]->memsize); }
     if (l->wire && !l->c.remember) { free(l->wire); l->wire = NULL; }
+    if (l->c.skills) sk_reset(l);
     see(l);
 }
 
@@ -205,6 +207,7 @@ void level_tick(Level *l) {
     double t0 = now_ns();
     World *b = l->below; int nv = b->nv, np = NP(b->nx), na = b->na, R = l->nr;
     float x0[HH_MAXX]; memcpy(x0, l->x, 4 * (b->nx + b->naux)); hh_was = l->act;
+    if (l->c.skills) l->first = sk_pick(l, x0);
 
     /* everyone proposes */
     static __thread float A[HH_MAXR][HH_MAXA] __attribute__((aligned(64)));

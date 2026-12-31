@@ -1,0 +1,4 @@
+onto rest
+#! l5: g.goal_yaw: -0.3 is even (+0.06), +0.3 -0.4, +0.4 -0.8 (l4): the heading wish is centred near -0.1, done.
+#! l5: last posture lever not measured in this direction: shorter strides (g.step_x -0.4), for more touches per metre in the dribble.
+g.step_x += 0 * height + -0.4

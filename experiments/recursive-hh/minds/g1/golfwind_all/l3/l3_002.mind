@@ -1,0 +1,6 @@
+#! l3: my lever is WHEN to charge (say.3 = 3 -> l1 goes to the pad). say.0-2 pass through me untouched. I test charging only between two holes or when the ball is lost far away.
+onto rest
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.27 and pad_d < 2.6
+say.3 += 0 * height + 3 if charge < 0.5 and pad_d < 2 and behind < 0
+say.3 += 0 * height + 3 if charge < 0.6 and ball_d > 2 and pad_d < 2

@@ -1,0 +1,6 @@
+onto rest
+# only lean round the ball when I am on the wrong side; else leave the lower levels free
+g.vel_x += -1.0 * aim_x if behind < 0.3
+g.vel_y += -1.0 * aim_y if behind < 0.3
+w.vel_x += 1 if ball_d > -1
+w.vel_y += 1 if ball_d > -1

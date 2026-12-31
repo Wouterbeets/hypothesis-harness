@@ -1,0 +1,8 @@
+onto rest
+# a hole close by will be sunk within this tick and the aim goes stale: lean less there, full lean for a far hole
+g.vel_x += -0.8 * aim_x if aim_d > 1.2
+g.vel_y += -0.8 * aim_y if aim_d > 1.2
+g.vel_x += -0.3 * aim_x if aim_d < 1.2
+g.vel_y += -0.3 * aim_y if aim_d < 1.2
+w.vel_x += 1 if ball_d > -1
+w.vel_y += 1 if ball_d > -1

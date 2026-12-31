@@ -1,0 +1,8 @@
+onto rest
+# l3 hands down prices, nothing else: a full battery (say.3) is worth more the emptier it is, a hole (say.2) 3, a metre nearer to the ball (say.1) 0.3; a metre of ball progress is always 1
+say.3 += -1 * my.say.3
+say.2 += -1 * my.say.2
+say.1 += -1 * my.say.1
+say.3 += -5 * charge + 5
+say.2 += 0 * height + 3
+say.1 += 0 * height + 0.3

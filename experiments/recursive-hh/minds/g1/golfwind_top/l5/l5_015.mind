@@ -1,0 +1,4 @@
+onto rest
+#! a much deeper crouch: slower, softer pushes for a ball that rolls too far
+g.height += 0 * height - 1.2
+g.lean_x += 0 * height + 0.06

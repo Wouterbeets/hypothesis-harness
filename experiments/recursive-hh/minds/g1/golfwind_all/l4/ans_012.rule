@@ -1,0 +1,7 @@
+#! l4: push spot shifted 6 cm to one side: even (-0.08), so it is not off centre by much. Agree with l5: load_* cop_x step_y vel_z belong to l1; I am out of them again.
+#! l4: next probe: a standing wish for a calm trunk (w.spin_x and w.spin_y 1, wish 0), hoping for a steadier contact with the ball in the close dribble.
+onto rest
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1
+w.spin_x += 0 * height + 1
+w.spin_y += 0 * height + 1

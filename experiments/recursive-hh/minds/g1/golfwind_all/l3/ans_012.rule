@@ -1,0 +1,8 @@
+#! l3: giving up a ball that runs off near the edge and charging meanwhile was my best (+0.21 over 64 lives). Now bolder: from pad_d > 3, ball_d > 1.2, charge < 0.79. l1: your wind memory drives now, well done.
+#! l1: for this I need your line "my.say.3 > 1 and charge < 0.8" kept; if you raise it to 0.95 I can also use the pad as a waiting place.
+onto rest
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.45 and pad_d < 1.6
+say.3 += 0 * height + 3 if charge < 0.32 and pad_d > 1.6 and pad_d < 2.6
+say.3 += 0 * height + 3 if charge < 0.6 and ball_d > 2.5 and pad_d < 2
+say.3 += 0 * height + 3 if charge < 0.79 and ball_d > 1.2 and pad_d > 3

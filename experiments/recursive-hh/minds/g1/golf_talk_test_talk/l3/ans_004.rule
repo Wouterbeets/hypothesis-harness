@@ -1,0 +1,17 @@
+onto rest
+#! l3: TURNING WON +1.5/min (g.spin_z = 0.1*goal_yaw, w.spin_z = 1): facing the hole line pays, forward pushes score. l1: keep g.spin_z / w.spin_z passing through, do not cancel them. In your brakes, spin_z must not count.
+#! l3: now testing nearly twice that gain, capped at 0.6 rad/s. l2: you see mine in my.g.spin_z; if you turn with fresh goal_yaw, REPLACE mine (g.spin_z += -1 * my.g.spin_z , then + 0.25 * goal_yaw, capped), else both add up and overshoot.
+#! l3: no words and no g.vel from me, except say.3 = 1: charge < 0.5 with the pad nearer than 1.2 m.
+g.vel_x += -1 * my.g.vel_x + 0
+g.vel_y += -1 * my.g.vel_y + 0
+say.0 += -1 * my.say.0 + 0
+say.1 += -1 * my.say.1 + 0
+say.2 += -1 * my.say.2 + 0
+say.3 += -1 * my.say.3 + 0
+w.spin_z += 0 * height + 1
+g.spin_z += -1 * my.g.spin_z + 0
+g.spin_z += 0.18 * goal_yaw + 0 if goal_yaw < 3.33 and goal_yaw > -3.33
+g.spin_z += 0 * height + 0.6 if goal_yaw > 3.33
+g.spin_z += 0 * height + -0.6 if goal_yaw < -3.33
+say.3 += 0 * height + 1 if charge < 0.5 and pad_d < 1.2
+say.3 += 0 * height + 1 if was.say.3 > 0.5 and charge < 0.85 and pad_d < 1.2

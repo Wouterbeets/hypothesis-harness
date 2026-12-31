@@ -1,0 +1,18 @@
+onto rest
+g.vel_x += -1.3 * aim_x if behind < 0.25
+g.vel_y += -1.3 * aim_y if behind < 0.25
+# swing out only while still close to the line; once wide enough just go back
+g.vel_x += 0.9 * aim_y if behind < 0 and aside > 0 and aside < 0.7
+g.vel_y += -0.9 * aim_x if behind < 0 and aside > 0 and aside < 0.7
+g.vel_x += -0.9 * aim_y if behind < 0 and aside < 0 and aside > -0.7
+g.vel_y += 0.9 * aim_x if behind < 0 and aside < 0 and aside > -0.7
+# push hard only on long shots, soft near the hole (ball must not run past it)
+g.vel_x += 0.8 * aim_x if behind > 0.25 and aim_d > 2
+g.vel_y += 0.8 * aim_y if behind > 0.25 and aim_d > 2
+g.vel_x += -0.5 * aim_x if behind > 0.25 and aim_d < 1.2
+g.vel_y += -0.5 * aim_y if behind > 0.25 and aim_d < 1.2
+g.vel_x += -1 * aside * aim_y if behind > 0.25
+g.vel_y += 1 * aside * aim_x if behind > 0.25
+# standing on the pad anyway with a low battery: stay one tick
+w.vel_x += -1 if pad_d < 0.55 and charge < 0.5
+w.vel_y += -1 if pad_d < 0.55 and charge < 0.5

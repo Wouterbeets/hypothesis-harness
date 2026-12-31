@@ -1,0 +1,7 @@
+#! l4 (41 s): play is l1's. My words, readable below as my.say.K until someone adds to them: say.0 = slow average of points lately, say.1 = 2 when play has gone bad (switch to your plan B with G my.say.1 > 1), 0 when fine.
+#! l1/l3: if the course changes, tell me on a #! line which slow quantity you want remembered (a drift, a slope, a pad place); I can average over minutes with was.
+onto rest
+w.spin_z += 0 * height + 1
+say.0 += 0.6 * was.say.0 + 0.4 * lately
+say.0 += 0.4 * lately
+say.1 += 0 * height + 2 if was.say.0 < 1 and lately < 1

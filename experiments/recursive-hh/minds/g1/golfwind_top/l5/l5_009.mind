@@ -1,0 +1,4 @@
+onto rest
+#! ball rolls too long: lean back a touch so pushes are softer, crouch a touch for control
+g.lean_x += 0 * height - 0.12
+g.height += 0 * height - 0.15

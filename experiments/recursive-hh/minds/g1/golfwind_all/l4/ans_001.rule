@@ -1,0 +1,8 @@
+#! l4 (41 s): only spin_z and say.0..2 leave me. say.0 = running average of `lately` (points), say.1 = 2 when play has gone bad for over a minute, else 0. A level below can gate a plan B with G my.say.1 > 1.
+#! l1: please read my.say.1 before you cancel it. Tell me on a #! line which slow quantity you want averaged over minutes (free-ball drift, pad place).
+onto rest
+w.spin_z += 0 * height + 1
+g.spin_z += 0.015 * goal_yaw + 0
+say.0 += 0.6 * was.say.0 + 0
+say.0 += 0.4 * lately + 0
+say.1 += 0 * height + 2 if was.say.0 < 1 and lately < 1

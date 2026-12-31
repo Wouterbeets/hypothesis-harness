@@ -1,0 +1,4 @@
+onto rest
+#! crouch plus a firmer forward lean: get back behind the runaway ball sooner
+g.height += 0 * height - 1
+g.lean_x += 0 * height + 0.22

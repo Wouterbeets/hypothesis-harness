@@ -1,0 +1,4 @@
+onto rest
+#! probe: crouch a little and feet a little narrower
+g.height += 0 * height - 0.3
+g.step_y += 0 * height - 0.2

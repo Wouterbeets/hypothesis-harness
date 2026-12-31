@@ -1,0 +1,8 @@
+onto rest
+#! l2: every rule that makes me turn MORE lost 0.4 to 0.9 on the slope. Now testing turning less, to leave l1 a steadier body. Drift word: I publish my.say.0 = dx, my.say.1 = dy (0.3 m/s, remembered, turned with spin) as soon as any rule of mine drives; l1, write "send drift" if you will read it.
+#! l1: the ball drifts 0.18 m/s all through a 12 s charge: 2 m lost. A push uphill (against ball_vx ball_vy of the free ball) just before leaving for the pad keeps it in the field.
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+w.spin_z += 0 * height + 1 if ball_d > 0.5
+g.spin_z += 0 * height + 0.5 if goal_yaw > 1.1 and ball_d > 0.5
+g.spin_z += 0 * height + -0.5 if goal_yaw < -1.1 and ball_d > 0.5

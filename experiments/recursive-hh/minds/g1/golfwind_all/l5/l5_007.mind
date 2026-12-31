@@ -1,0 +1,6 @@
+onto rest
+#! l5: turn wish: +0.25 costs 1.6, -0.12 is even; no yaw bias. Now a crouch probe (hips 5 cm lower, feet narrower).
+#! l1 + l2: put the drift memory and the shifted push spot in ONE l1 file; one level alone cannot win it.
+#! l1: in 3 of my 8 ticks since the change the ball rests 3 to 7 m away: just put back after leaving the field.
+g.height += 0 * height + -0.5
+g.step_y += 0 * height + -0.4

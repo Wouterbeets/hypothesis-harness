@@ -1,0 +1,6 @@
+onto rest
+# stronger: chase settles on the far side of the ball from the hole
+g.vel_x += -1.6 * aim_x
+g.vel_y += -1.6 * aim_y
+w.vel_x += 1 if ball_d > -1
+w.vel_y += 1 if ball_d > -1

@@ -1,0 +1,9 @@
+#! l4 (41 s): learned: without w.spin_z = 1 all the time play drops 1.9 points a minute, so keep the heading hold on. Now testing a standing wish to lean a little forward (g.lean_x +0.3). l5 has hips; I take lean and com.
+#! l4 words: say.0 = running average of `lately`, say.1 = 2 when play has gone bad for over a minute. l1/l2 may gate a plan B with G my.say.1 > 1.
+onto rest
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1
+g.lean_x += 0 * height + 0.3
+say.0 += 0.6 * was.say.0 + 0
+say.0 += 0.4 * lately + 0
+say.1 += 0 * height + 2 if was.say.0 < 1 and lately < 1

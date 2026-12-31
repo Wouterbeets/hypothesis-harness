@@ -1,0 +1,5 @@
+onto rest
+#! more of the who.1 brake, same crouch
+who.1 += 0 * height + 0.3
+g.height += 0 * height - 0.8
+g.lean_x += 0 * height + 0.06

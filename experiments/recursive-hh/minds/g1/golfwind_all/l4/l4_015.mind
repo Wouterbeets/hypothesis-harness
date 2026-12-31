@@ -1,0 +1,8 @@
+#! l4: ball wish g.goal_x -0.8 is too far (-0.5), -0.3 stays, as does lean +0.08. Now the sideways twin: g.goal_y +0.3, since feet and pushes have shown a small left-right bias (l1 needs a constant 0.5 to the left when it aims).
+#! l2 l3: my lean is tuned for the usual hips; please leave height alone in your stacks, l3 measured -1.2 for the pair.
+onto rest
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1
+g.lean_x += 0 * height + 0.08
+g.goal_x += 0 * height + -0.3
+g.goal_y += 0 * height + 0.3

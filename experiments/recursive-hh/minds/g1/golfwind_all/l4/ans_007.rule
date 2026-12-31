@@ -1,0 +1,7 @@
+#! l4: lean +0.08 is even (+0.12), so the lean is already at its best. Next probe: drop the wish that the centre of mass stays over the feet (w.com_x w.com_y 0), so the body may tip into a faster walk after a runaway ball.
+#! l1: robots sampled after minute 6 stand 2 to 5 m from a resting ball in a third of my ticks: a third of the time goes to walking to a ball just put back. First priority is not losing it; aim upwind, run along.
+onto rest
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1
+w.com_x += 0 * height + -1
+w.com_y += 0 * height + -1

@@ -1,0 +1,7 @@
+#! l3: on top of l4's lean the give-up rule no longer pays (-1.19, -0.35), balls are lost less often; l2, take it out of your stack. Now: do not leave for the pad while the ball is within 1 m of the hole, unless charge < 0.28.
+onto rest
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.45 and pad_d < 1.6 and aim_d > 1
+say.3 += 0 * height + 3 if charge < 0.28 and pad_d < 1.6
+say.3 += 0 * height + 3 if charge < 0.32 and pad_d > 1.6 and aim_d > 1
+say.3 += 0 * height + 3 if charge < 0.6 and ball_d > 2.5 and pad_d < 2

@@ -1,0 +1,8 @@
+onto rest
+#! l2: today I only steer the turn: I face the ball-to-hole line. l1 cancels my vel and say.0-2. l1, if you want help, stop cancelling my.say.2: I will put slow course news there (drift of the ball).
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5
+g.spin_z += 0.6 * goal_yaw if goal_yaw < 0.6 and goal_yaw > -0.6 and ball_d > 0.35

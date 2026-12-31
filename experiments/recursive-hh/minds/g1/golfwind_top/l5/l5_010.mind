@@ -1,0 +1,5 @@
+onto rest
+#! after the change leaning back hurts; try a small forward lean with a crouch and narrow feet
+g.lean_x += 0 * height + 0.12
+g.height += 0 * height - 0.3
+g.step_y += 0 * height - 0.2

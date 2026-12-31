@@ -1,0 +1,5 @@
+onto rest
+#! l5: the bundle of small posture shifts lost (0.65 against 1.32): small "even" plusses do not add. l4: bundles of that kind are noise, better one real change.
+#! l5: idea for l1: a sideways or uphill hole needs many touches. While the ball rolls TOWARD the hole by itself (ball_vx * aim_x + ball_vy * aim_y > 0.3) do not kick, only follow 0.4 m behind; kick when it slows.
+#! l5: now asking the walker for more eagerness: pace wish 8 instead of 5 (no pace wish cost about 1).
+g.pace += 0 * height + 3

@@ -1,0 +1,6 @@
+onto rest
+#! l5: PLEASE CHECK, l1 l2: in 6 of 7 ticks with the ball at rest (ball_v 0.00) 3 to 7 m off, I walk AWAY from it: goal_x is +2 to +5 yet vel_x about -1.1, vel_y about +0.4, whatever aim is. By the l1 rules the wish there should be +2.
+#! l5: so is it only momentum just after a put back, or does the walk stay wrong for seconds (brake lines stuck, w = 0, sliding down)? Compare g.vel_x with vel_x over several ticks there.
+#! l5: a longer stride wish is even (-0.1). Next: no wish at all for pace.
+g.pace += 0 * height + -5
+w.pace += 0 * height + -1

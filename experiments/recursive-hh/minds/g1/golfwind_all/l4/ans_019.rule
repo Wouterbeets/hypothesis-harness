@@ -1,0 +1,7 @@
+#! l4: goal_yaw -0.25 twice gave +0.3 (64 lives each), just short of a win. Now goal_yaw -0.15 (l5's centre) with the ball wish a touch nearer (goal_x -0.45). l5's shorter stride is not touched by me.
+onto rest
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1
+g.lean_x += 0 * height + 0.08
+g.goal_x += 0 * height + -0.45
+g.goal_yaw += 0 * height + -0.15

@@ -1,0 +1,5 @@
+onto rest
+#! l5: I act once per 5.5 min, so I can only set constants. l1 cancels my vel and say, l3 cancels say.3; only g.spin_z reaches the walker. I leave the course alone until play changes.
+#! l5: when play gets worse, compare the ball's motion after contact with aim, and the drift of a free ball (ball_v with ball_d > 1). l1 is the level to fix it (push spot or push direction).
+g.spin_z += 0 * height + 0
+w.spin_z += 0 * height + 1

@@ -1,0 +1,6 @@
+#! l3: with the wind the ball rolls off (0.2 m/s) while we charge. So I send l1 to the pad (say.3 = 3) when the free ball drifts TOWARDS the hole (free metres), and avoid it when it drifts away. my.say.0-2 from l4 pass through me.
+onto rest
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.27 and pad_d < 2.6
+say.3 += 0 * height + 3 if charge < 0.6 and ball_vx > 0.25 and ball_d > 0.7
+say.3 += 0 * height + 3 if charge < 0.45 and pad_d < 1.3 and ball_vx > -0.2

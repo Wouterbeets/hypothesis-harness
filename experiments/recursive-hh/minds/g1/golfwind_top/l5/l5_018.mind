@@ -1,0 +1,4 @@
+onto rest
+#! crouch plus weight over the toes
+g.height += 0 * height - 1
+g.com_x += 0 * height + 0.8

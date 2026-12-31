@@ -1,0 +1,8 @@
+onto rest
+#! probe: do posture wishes from the top reach the walker? (a bit taller, leaning forward, wider feet)
+g.height += 0 * height + 0.5
+w.height += 0 * height + 1
+g.lean_x += 0 * height + 0.3
+w.lean_x += 0 * height + 1
+g.step_y += 0 * height + 0.5
+w.step_y += 0 * height + 1

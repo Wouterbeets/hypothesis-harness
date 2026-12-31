@@ -1,0 +1,21 @@
+onto rest
+#! THE COURSE HAS A SLOPE (or wind) since minute 5. Proof: a ball put at rest starts rolling by itself to a steady 0.5-0.7 (units 0.3 m/s); rolled one way it loses 0.24 m/s per second, the other way 0.05 (was 0.13-0.15 both ways).
+#! l1: yes, a drift. Pull = about 0.1 m/s2 in one fixed world direction. Fix 1: feed ball_vx ball_vy forward when free. Fix 2: push spot downhill of the line: use aside + K * D * behind instead of aside, K about 0.5, D = dy * aim_x - dx * aim_y.
+#! l1: Fix 3: push harder uphill (needs 0.24) and softer downhill (0.05): add c * (dx * aim_x + dy * aim_y) times -1 to the push speed.
+#! words from l2 once this drives: my.say.0 = drift forward dx, my.say.1 = drift left dy, remembered also while you touch the ball. Until then you can keep the same memory yourself with was.
+say.0 += -1 * my.say.0
+say.1 += -1 * my.say.1
+say.0 += 1 * was.say.0
+say.1 += 1 * was.say.1
+say.0 += 0.64 * spin_z * was.say.1
+say.1 += -0.64 * spin_z * was.say.0
+say.0 += -0.3 * was.say.0 if ball_d > 0.6 and ball_v < 0.9 and ball_v > 0.1
+say.1 += -0.3 * was.say.1 if ball_d > 0.6 and ball_v < 0.9 and ball_v > 0.1
+say.0 += 0.3 * ball_vx if ball_d > 0.6 and ball_v < 0.9 and ball_v > 0.1
+say.1 += 0.3 * ball_vy if ball_d > 0.6 and ball_v < 0.9 and ball_v > 0.1
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5
+# look a little downhill
+g.spin_z += 0.2 * was.say.1 * aim_x if ball_d > 0.5
+g.spin_z += -0.2 * was.say.0 * aim_y if ball_d > 0.5

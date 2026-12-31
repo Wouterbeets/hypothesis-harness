@@ -1,0 +1,6 @@
+onto rest
+# only when I start far on the wrong side: lean a little to the side I am already on, so I walk round the ball and not through it
+g.vel_x += 0.5 * aim_y if behind < -0.5 and aside > 0 and aim_d > 1.5
+g.vel_y += -0.5 * aim_x if behind < -0.5 and aside > 0 and aim_d > 1.5
+g.vel_x += -0.5 * aim_y if behind < -0.5 and aside < 0 and aim_d > 1.5
+g.vel_y += 0.5 * aim_x if behind < -0.5 and aside < 0 and aim_d > 1.5

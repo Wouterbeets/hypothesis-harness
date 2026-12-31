@@ -1,0 +1,5 @@
+onto rest
+#! the ball now rolls far too long after a touch: I ask for a leaned back, low, gentler walk
+g.lean_x += 0 * height - 0.4
+g.height += 0 * height - 0.3
+g.step_y += 0 * height - 0.2

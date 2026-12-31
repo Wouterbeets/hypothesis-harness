@@ -1,0 +1,6 @@
+onto rest
+# leave the line-up to the faster level, only gentle near the hole and brisk when far
+g.vel_x += 0 * height + 0.8 if goal_x > 3
+g.vel_x += 0 * height + -0.8 if goal_x < -3
+g.vel_x += -0.6 * aim_x if aim_d < 0.8 and behind > 0.1 and behind < 0.6
+g.vel_y += -0.6 * aim_y if aim_d < 0.8 and behind > 0.1 and behind < 0.6

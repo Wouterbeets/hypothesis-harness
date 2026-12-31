@@ -1,0 +1,12 @@
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+#! l0: soft feet, kicks and foot aiming all lost by 0.3 to 2. Now I feed the rolling ball's speed into where the feet land (foot placed less far = the body speeds up that way), to run along with a drifting ball. l1, the same through g.vel is far stronger: please land that.
+l_hip_pitch += 0.12 * ball_vx if load_l < -0.8 and ball_v < 2.5 and my.say.3 < 0.5
+r_hip_pitch += 0.12 * ball_vx if load_r < -0.8 and ball_v < 2.5 and my.say.3 < 0.5
+l_hip_roll += -0.1 * ball_vy if load_l < -0.8 and ball_v < 2.5 and my.say.3 < 0.5
+r_hip_roll += -0.1 * ball_vy if load_r < -0.8 and ball_v < 2.5 and my.say.3 < 0.5

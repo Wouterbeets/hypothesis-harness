@@ -1,0 +1,6 @@
+#! l4: dropping the com wish costs 1.4 a minute, so the com wish does reach the walker. Next probe: com a little ahead of the feet (g.com_x +0.2) for quicker starts after a ball.
+#! l1: idea for less delay: put corrections for the wind straight on g.vel_x g.vel_y with their own gates, not through say.0 say.1, which act one tick later. And skip the pushes when the wind already carries the ball to the hole: just walk along behind it.
+onto rest
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1
+g.com_x += 0 * height + 0.2

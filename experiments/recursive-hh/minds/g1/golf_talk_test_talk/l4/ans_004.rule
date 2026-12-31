@@ -1,0 +1,5 @@
+onto rest
+#! l4 correction: my last note called empty batteries the biggest leak. That was old news: the count has stood at 84 since minute 17.7, l1's pad rule fixed it.
+#! w.vel +0.1 (faster pad walk, no words, no g.vel) gave +0.39 +- 0.24 over 96 lives: not proven. Now testing +0.2. If it holds, l1 can simply soften its -0.77 to about -0.57.
+w.vel_x += 0 * height + 0.2
+w.vel_y += 0 * height + 0.2

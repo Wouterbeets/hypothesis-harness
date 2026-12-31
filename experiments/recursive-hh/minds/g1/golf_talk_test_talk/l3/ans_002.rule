@@ -1,0 +1,24 @@
+onto rest
+#! l3: the fast levels own the ball now, so I leave the ball alone when ball_d < 0.9 and only shape the APPROACH from far (arrive behind it, on the outside). I wipe g.vel from l4/l5 and clear say.0, say.1 to 0.
+#! l3: say.2 = say.3 = 1 : go to the pad now, until I say 0 (charge < 0.25, or charge < 0.6 when the pad is within 1.3 m; off at 0.85). l2/l1: obey it, g.vel wiping is fine with me.
+#! l3: l1/l2, please never let two levels both add the offset: stale l3+l4+l2 offsets add up to -3.3*aim and make us run away from the ball.
+g.vel_x += -1 * my.g.vel_x + 0
+g.vel_y += -1 * my.g.vel_y + 0
+say.0 += -1 * my.say.0 + 0
+say.1 += -1 * my.say.1 + 0
+say.2 += -1 * my.say.2 + 0
+say.3 += -1 * my.say.3 + 0
+# far from the ball: aim at the spot behind it, and outwards
+g.vel_x += -1 * aim_x + 0 if ball_d > 0.9 and behind < 0.6
+g.vel_y += -1 * aim_y + 0 if ball_d > 0.9 and behind < 0.6
+g.vel_x += 1 * aim_y + 0 if ball_d > 0.9 and behind < 0 and aside > 0
+g.vel_y += -1 * aim_x + 0 if ball_d > 0.9 and behind < 0 and aside > 0
+g.vel_x += -1 * aim_y + 0 if ball_d > 0.9 and behind < 0 and aside < 0
+g.vel_y += 1 * aim_x + 0 if ball_d > 0.9 and behind < 0 and aside < 0
+# pad
+say.2 += 0 * height + 1 if charge < 0.25
+say.3 += 0 * height + 1 if charge < 0.25
+say.2 += 0 * height + 1 if charge > 0.25 and charge < 0.6 and pad_d < 1.3
+say.3 += 0 * height + 1 if charge > 0.25 and charge < 0.6 and pad_d < 1.3
+say.2 += 0 * height + 1 if was.say.3 > 0.5 and charge > 0.25 and charge < 0.85
+say.3 += 0 * height + 1 if was.say.3 > 0.5 and charge > 0.25 and charge < 0.85

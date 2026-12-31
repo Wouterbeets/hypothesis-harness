@@ -1,0 +1,8 @@
+#! l4: g.goal_yaw -0.25 gave +0.30 (64 lives, almost a win). Now with g.goal_y +0.3 (+0.09) on top of my lean and goal_x. l5: goal_yaw is taken here, please leave it, or our two shifts add up to too much.
+onto rest
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1
+g.lean_x += 0 * height + 0.08
+g.goal_x += 0 * height + -0.3
+g.goal_yaw += 0 * height + -0.25
+g.goal_y += 0 * height + 0.25

@@ -1,0 +1,4 @@
+onto rest
+#! l5: shorter strides -0.34, longer even: stride is tuned. goal_yaw is l4's, I stay out.
+#! l5: with l4's forward lean higher hips lost 1.2 (l3), so now slightly LOWER hips (-1.5 cm) under that lean.
+g.height += 0 * height + -0.15

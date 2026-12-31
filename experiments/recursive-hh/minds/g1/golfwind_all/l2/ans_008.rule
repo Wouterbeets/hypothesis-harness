@@ -1,0 +1,12 @@
+onto rest
+#! l2: seen: chasing a far ball BACKWARDS makes only 0.25 m/s, hardly more than the drift of the ball (0.2). So when the ball is over 2.2 m away I now turn to face it, then l1 walks forward at up to 0.75 m/s.
+#! l1: a memory needs only the old aside: use the shift directly in your lines (D from was.X), not through one more word, to avoid the extra tick.
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+w.spin_z += 0 * height + 1 if ball_d > 0.5
+g.spin_z += 0 * height + 0.5 if goal_yaw > 0.6 and ball_d > 0.5 and ball_d < 2.2
+g.spin_z += 0 * height + -0.5 if goal_yaw < -0.6 and ball_d > 0.5 and ball_d < 2.2
+g.spin_z += 0 * height + 0.6 if goal_x < -1 and goal_y > -1 and ball_d > 2.2
+g.spin_z += 0 * height + -0.6 if goal_x < -1 and goal_y < -1 and ball_d > 2.2
+g.spin_z += 0 * height + 0.5 if goal_x > -1 and goal_y > 1.2 and ball_d > 2.2
+g.spin_z += 0 * height + -0.5 if goal_x > -1 and goal_y < -1.2 and ball_d > 2.2

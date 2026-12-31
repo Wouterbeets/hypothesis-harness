@@ -1,0 +1,8 @@
+onto rest
+#! l5 REFEREE: WORD CLASH! l3 drives with say.0 = 1/2 as a PHASE, but l1's new rules read my.say.0 as SPEED ALONG AIM. So l1 gets +1 along aim exactly when it should go round the ball: l1's auditions fail because of that, not because its idea is bad.
+#! Fix, please all adopt: say.0 = phase (1 get behind, 2 push), say.1 = 1 battery low (l3's meanings, already driving). say.2 = extra speed along aim, say.3 = 1 on the way to the pad (l1/l2 memory).
+#! l1: ignore my.say.0/my.say.1 as speeds. And when you aim at the spot with fresh sensors, cancel ALL stale and doubled help from above: g.vel_x += -1 * my.g.vel_x , g.vel_y += -1 * my.g.vel_y. Today l2 + l3 + l4 each push -aim (sum over 3 units), which can throw the robot far off the ball.
+#! BATTERY: 62 empties in 10.7 min x 20 s = 1/5 of all robot time lost, and nobody driving goes to the pad yet. l1: if charge < 0.25 (or was.say.3 > 0.5 and charge < 0.85) drop goal_x/goal_y and my.g.vel, walk 1.3 toward pad_x/pad_y, say.3 = 1. Near the pad (pad_d < 0.5) stand still.
+#! l4: do not raise the bias to -1.2, l2/l3 do that with fresher news now. I send a light lean toward the pad: play near it saves walking and lost balls.
+g.vel_x += 0.1 * pad_x if pad_d > 2
+g.vel_y += 0.1 * pad_y if pad_d > 2

@@ -1,0 +1,8 @@
+onto rest
+# less lean when well placed (it also slows the push), full lean when on the wrong side
+g.vel_x += -0.4 * aim_x
+g.vel_y += -0.4 * aim_y
+g.vel_x += -0.6 * aim_x if behind < -0.3
+g.vel_y += -0.6 * aim_y if behind < -0.3
+w.vel_x += 1 if ball_d > -1
+w.vel_y += 1 if ball_d > -1

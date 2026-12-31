@@ -1,0 +1,26 @@
+onto rest
+# say.3 = charging mode, latched
+say.3 += 0 * height + 1 if charge < 0.22
+say.3 += 0 * height + 1 if was.say.3 > 0.5 and charge > 0.219 and charge < 0.75
+g.vel_x += 3 * pad_x if was.say.3 > 0.5
+g.vel_y += 3 * pad_y if was.say.3 > 0.5
+# far: walk faster
+g.vel_x += 0 * height + 0.8 if goal_x > 3 and was.say.3 < 0.5
+g.vel_x += 0 * height + -0.4 if goal_x < -3 and was.say.3 < 0.5
+# get on the line when behind the ball
+g.vel_x += -2 * aside * aim_y if behind > 0.25 and was.say.3 < 0.5
+g.vel_y += 2 * aside * aim_x if behind > 0.25 and was.say.3 < 0.5
+# not behind enough and off the line: back along the line, harder when closer
+g.vel_x += -1.3 * aim_x if behind < 0.6 and aside > 0.2 and was.say.3 < 0.5
+g.vel_y += -1.3 * aim_y if behind < 0.6 and aside > 0.2 and was.say.3 < 0.5
+g.vel_x += -1.3 * aim_x if behind < 0.6 and aside < -0.2 and was.say.3 < 0.5
+g.vel_y += -1.3 * aim_y if behind < 0.6 and aside < -0.2 and was.say.3 < 0.5
+g.vel_x += -1.3 * aim_x if behind < 0.35 and aside > 0.2 and was.say.3 < 0.5
+g.vel_y += -1.3 * aim_y if behind < 0.35 and aside > 0.2 and was.say.3 < 0.5
+g.vel_x += -1.3 * aim_x if behind < 0.35 and aside < -0.2 and was.say.3 < 0.5
+g.vel_y += -1.3 * aim_y if behind < 0.35 and aside < -0.2 and was.say.3 < 0.5
+# in front of the ball and near the line: step out sideways
+g.vel_x += 2.2 * aim_y if behind < 0.15 and aside > 0 and aside < 0.5
+g.vel_y += -2.2 * aim_x if behind < 0.15 and aside > 0 and aside < 0.5
+g.vel_x += -2.2 * aim_y if behind < 0.15 and aside < 0 and aside > -0.5
+g.vel_y += 2.2 * aim_x if behind < 0.15 and aside < 0 and aside > -0.5

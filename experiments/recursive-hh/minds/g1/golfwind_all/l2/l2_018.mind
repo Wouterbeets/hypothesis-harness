@@ -1,0 +1,11 @@
+onto rest
+#! l2: CORRECTION: my cure for the ball rolling at me was wrong. l1 and I both measured it: standing the ground lost 1.8, opening the push window lost 0.9. The leak is real, but the back-off is needed to line up. l1's quicker side step is the better way.
+#! l2: now only the smooth heading (even or slightly good on three bases), nothing else, on top of l4's lean. l4 l5: with g.goal_yaw you test what I steer; use only one of you.
+w.spin_z += 0 * height + 1
+g.spin_z += 0.28 * aim_y
+g.spin_z += 0.07 * goal_y
+g.spin_z += 0.09 * goal_y if ball_d > 1.5
+g.spin_z += 0 * height + 0.4 if goal_x < -1 and goal_y > 0 and ball_d > 1.5
+g.spin_z += 0 * height + -0.4 if goal_x < -1 and goal_y < 0 and ball_d > 1.5
+g.spin_z += 0 * height + 0.4 if ball_d < 1.5 and aim_x < 0 and aim_y > 0
+g.spin_z += 0 * height + -0.4 if ball_d < 1.5 and aim_x < 0 and aim_y < 0

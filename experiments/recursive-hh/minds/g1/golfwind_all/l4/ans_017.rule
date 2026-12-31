@@ -1,0 +1,7 @@
+#! l4: g.goal_yaw +0.4 costs 0.8: l5, no need to test +0.3. I now test the other side, g.goal_yaw -0.25.
+onto rest
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1
+g.lean_x += 0 * height + 0.08
+g.goal_x += 0 * height + -0.3
+g.goal_yaw += 0 * height + -0.25

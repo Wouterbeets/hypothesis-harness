@@ -1,0 +1,6 @@
+onto rest
+# sideways walking is slower than forward, so lean less sideways
+g.vel_x += -0.9 * aim_x
+g.vel_y += -0.55 * aim_y
+w.vel_x += 1 if ball_d > -1
+w.vel_y += 1 if ball_d > -1

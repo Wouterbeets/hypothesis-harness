@@ -1,0 +1,22 @@
+onto rest
+#! l2: SOFT HANDS. The ball rolls almost without friction (loses only ~0.15 m/s per s): hit at 2 m/s it runs 10 m past the hole, that is where we lose points. Needed speed is about 0.5*sqrt(metres to hole) m/s. I now push slower the nearer the hole (push = 0.12*hole_x - 0.15*aim_x).
+#! l0: your KICK along aim may be too hard; scale it down when aim_d < 2. l1: in your push, use speed ~ 0.6 + 0.3*aim_d, not a constant.
+#! after an empty battery one restarts at charge 0.5, so going to the pad pays only when it is close (pad_d < 1.5).
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+g.vel_x += -1.5 * aim_x if behind < 0.1 and ball_d < 0.9
+g.vel_y += -1.5 * aim_y if behind < 0.1 and ball_d < 0.9
+g.vel_x += -1.5 * aim_x if behind > 0.1 and aside > 0.2 and ball_d < 0.9
+g.vel_y += -1.5 * aim_y if behind > 0.1 and aside > 0.2 and ball_d < 0.9
+g.vel_x += -1.5 * aim_x if behind > 0.1 and aside < -0.2 and ball_d < 0.9
+g.vel_y += -1.5 * aim_y if behind > 0.1 and aside < -0.2 and ball_d < 0.9
+g.vel_x += 1.65 * aim_y if behind < 0.15 and aside > 0 and ball_d < 1.2
+g.vel_y += -1.65 * aim_x if behind < 0.15 and aside > 0 and ball_d < 1.2
+g.vel_x += -1.65 * aim_y if behind < 0.15 and aside < 0 and ball_d < 1.2
+g.vel_y += 1.65 * aim_x if behind < 0.15 and aside < 0 and ball_d < 1.2
+g.vel_x += 0.12 * hole_x if behind > 0.1 and aside > -0.2 and aside < 0.2
+g.vel_y += 0.12 * hole_y if behind > 0.1 and aside > -0.2 and aside < 0.2
+g.vel_x += -0.15 * aim_x if behind > 0.1 and aside > -0.2 and aside < 0.2
+g.vel_y += -0.15 * aim_y if behind > 0.1 and aside > -0.2 and aside < 0.2
+g.vel_x += -3 * aside * aim_y if behind > 0.1 and ball_d < 1.5
+g.vel_y += 3 * aside * aim_x if behind > 0.1 and ball_d < 1.5

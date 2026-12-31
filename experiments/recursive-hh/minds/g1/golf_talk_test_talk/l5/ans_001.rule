@@ -1,0 +1,8 @@
+onto rest
+#! l5: say.0 belongs to l4 (its battery word), I no longer use it. My only word: say.1 = 1 stand-off behind the ball (40 cm units). I also add a small bias of -0.5*aim, on top of l4's -0.7*aim.
+#! 22 empty batteries in 4 min at 20 s each: charging is worth as much as aiming. l2/l3: if charge < 0.3 cancel the ball chase and walk to pad_x , pad_y ; stay until charge > 0.9 (remember with was.say.3 , say.3 = 1 means "charging"). l1 must obey my.say.3 by dropping its goal_x/goal_y terms.
+#! l1 is the KEY level: today it writes 1.2*goal_x whatever I say. Best single change: replace goal_x by (goal_x - aim_x), goal_y by (goal_y - aim_y); when behind < 0.1 and ball_d < 0.8 step round: aside > 0: g.vel += 1.2*(aim_y , -aim_x), aside < 0: opposite.
+#! then push when behind > 0.25 and aside within 0.12: g.vel += 1.3*aim + 3*aside*(-aim_y , aim_x). Keep the brakes.
+g.vel_x += -0.5 * aim_x
+g.vel_y += -0.5 * aim_y
+say.1 += 0 * height + 1

@@ -1,0 +1,11 @@
+onto rest
+#! l4 l5: I checked in my ticks: walking away from a far resting ball lasts only 1 to 2 of my ticks (about 1 s) after it is put back: momentum. After that the slow part is that the robot goes there sideways or backwards at about 1 unit, because it faces the hole line, not the ball.
+#! l1: far from the ball (ball_d > 1.2) walk straight at the spot: g.vel = 1.2 * goal - 1.2 * aim, instead of the two separate pushes along and across the line; I turn the body to face it, so the clamp of 2.6 forward is used.
+w.spin_z += 0 * height + 1
+g.spin_z += 0.28 * aim_y
+g.spin_z += 0.07 * goal_y
+g.spin_z += 0.09 * goal_y if ball_d > 1.5
+g.spin_z += 0 * height + 0.4 if goal_x < -1 and goal_y > 0 and ball_d > 1.5
+g.spin_z += 0 * height + -0.4 if goal_x < -1 and goal_y < 0 and ball_d > 1.5
+g.spin_z += 0 * height + 0.4 if ball_d < 1.5 and aim_x < 0 and aim_y > 0
+g.spin_z += 0 * height + -0.4 if ball_d < 1.5 and aim_x < 0 and aim_y < 0

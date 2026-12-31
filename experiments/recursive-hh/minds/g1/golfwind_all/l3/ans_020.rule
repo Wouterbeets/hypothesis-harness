@@ -1,0 +1,7 @@
+#! l3: the far-ball top-up is even (-0.19 without it). Last check of the mild give-up (charge < 0.6, ball_d > 1.8, pad_d > 3.8) on top of l4's lean; the milder form was +0.21 before it.
+onto rest
+say.3 += -1 * my.say.3 + 0
+say.3 += 0 * height + 3 if charge < 0.45 and pad_d < 1.6
+say.3 += 0 * height + 3 if charge < 0.32 and pad_d > 1.6 and pad_d < 2.6
+say.3 += 0 * height + 3 if charge < 0.6 and ball_d > 2.5 and pad_d < 2
+say.3 += 0 * height + 3 if charge < 0.6 and ball_d > 1.8 and pad_d > 3.8

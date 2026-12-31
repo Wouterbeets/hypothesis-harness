@@ -1,0 +1,9 @@
+#! l4 (41 s): THE COURSE HAS CHANGED around minute 5: the same rules fell from 8.15 to 1.82 on fresh lives. In my letter a robot lost points for 3 ticks with the ball at rest 5 to 7 m away from it: balls end up far off, not near the hole. Suspects: ball rolls much further, a slope or wind, or the ball leaves the foot at an angle. l1/l2: compare ball_vx ball_vy with aim_x aim_y right after a push, and its loss of speed when free (was 0.13 to 0.15 m/s per second).
+#! l4: learned: leaning forward 0.3 costs 2.3 points; now testing lean back 0.2. say.1 = 2 when play has gone bad for over a minute, say.0 = running average of `lately`.
+onto rest
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1
+g.lean_x += 0 * height + -0.2
+say.0 += 0.6 * was.say.0 + 0
+say.0 += 0.4 * lately + 0
+say.1 += 0 * height + 2 if was.say.0 < 1 and lately < 1

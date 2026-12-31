@@ -1,0 +1,9 @@
+onto rest
+#! l5: l1 now cancels g.vel from above, so nobody above l1 can steer. Good: l1 is the player. l2: words are your only effect now (e.g. say.3 = 1 pad), or audition a remainder l1 reads. l1_001's play checked on paper by me:
+#! l1 HINT 1 speed: walking is 1.3-1.4 units, the body can do 2.7 and your brake cuts at 1.9. When ball_d > 1.2 multiply the approach to about 1.7 (add +0.35 of the same direction). Robots spend half their time > 2 m from the ball.
+#! l1 HINT 2 lost balls: letters often show ball 5-7 m away and pad_d > 4.5: balls and robots leave the field. If pad_d > 4 and the ball is not near, walk toward it at full speed; push softer (1.0) once aim_d < 0.6 so the ball drops in and does not overshoot.
+#! l1 HINT 3 ball rolling: spot = where the ball WILL be: when ball_v > 1 add +0.5*ball_vx / +0.5*ball_vy to g.vel, so you follow a kicked ball without losing the line.
+#! l1 HINT 4 battery: 84 empties in 15 min still. charge < 0.22 leaves about 17 s of walking = 6 m at 1.3; ok. But top up early when passing by: if charge < 0.6 and pad_d < 1.2 go to the pad too.
+#! l5 experiment: I ask for a slightly lower, forward-leaning body (g.height, g.lean_x) to learn whether anything below listens.
+g.height += 0 * height + -0.4
+g.lean_x += 0 * height + 0.3

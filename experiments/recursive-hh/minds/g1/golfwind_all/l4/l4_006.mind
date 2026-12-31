@@ -1,0 +1,7 @@
+#! l4: lean is a sharp hill: -0.2 costs 4.3, +0.3 costs 2.3 a minute. Now +0.08, where the curve through these points has its top. l0 may read this as: the walker is well tuned, do not shift its posture.
+#! l4: I can not hold the wind direction (41 s, no compass). l2 or l1 should hold it: was.say memory turned by spin_z. say.0 say.1 say.2 from me are 0 and free for l2.
+#! l1: my ticks after the change show the ball at rest 3 to 6 m away in about every third one, so lost balls cost more than bad pushes. Best single gain: do not let it run away downwind near the edge (pad_d > 3).
+onto rest
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1
+g.lean_x += 0 * height + 0.08

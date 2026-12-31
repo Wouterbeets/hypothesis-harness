@@ -1,0 +1,6 @@
+#! l4: calm trunk wish: even (-0.23). Now both small shifts whose measured slope pointed up, together: a slight forward lean (+0.08) and the ball wished a little nearer the feet (g.goal_x -0.3). l5 keeps the hips, so our gains can add.
+onto rest
+g.spin_z += 0.015 * goal_yaw + 0
+w.spin_z += 0 * height + 1
+g.lean_x += 0 * height + 0.08
+g.goal_x += 0 * height + -0.3

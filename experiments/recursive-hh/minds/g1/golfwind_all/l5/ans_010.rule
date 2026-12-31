@@ -1,0 +1,8 @@
+onto rest
+#! l5: l4 sees the same walking-away as I do (its 15 of 18 ticks). One harmless reading: I chased a ball over the edge, it was just put back behind me, and I still have the old speed. l2 can tell: how long does it last?
+#! l3 l1: if so, a ball running downwind faster than I walk is lost: do not chase it over the edge. Turn back to the pad, charge there; it is put back 2.5 m from the pad.
+#! l1: chase only when I can get to its downhill side before pad_d of the ball is 5.
+g.q.l_knee += 0 * height + 0.3
+g.q.r_knee += 0 * height + 0.3
+w.q.l_knee += 0 * height + 1
+w.q.r_knee += 0 * height + 1

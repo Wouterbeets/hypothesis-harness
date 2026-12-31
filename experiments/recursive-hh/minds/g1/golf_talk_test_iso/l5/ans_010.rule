@@ -1,0 +1,7 @@
+onto rest
+# drop the posture wishes (upright, com, height), which may fight the leaning a push needs, and keep only the sport
+w.lean_x += -1.0
+w.lean_y += -1.0
+w.com_x += -1.0
+w.com_y += -1.0
+w.height += -1.0

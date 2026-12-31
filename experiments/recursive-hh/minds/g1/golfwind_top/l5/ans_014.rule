@@ -1,0 +1,5 @@
+onto rest
+#! crouch, and this time really ask for narrower feet (the step_y weight was 0 in my earlier tries)
+g.height += 0 * height - 0.5
+g.step_y += 0 * height - 0.4
+w.step_y += 0 * height + 1
