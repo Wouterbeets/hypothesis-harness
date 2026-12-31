@@ -20,3 +20,6 @@ The benchmark is [RoboCasa365](https://robocasa.ai): 365 kitchen tasks, of which
 Seeds: practice uses 0 to 1999. In a sweep, task number i gets seed 2000 + 100 i + k. Sweeps k = 0 and k = 50 were looked at afterwards and used for repairs, so they count as practice from then on. The final passes (note final-v1) are k = 1, 2, 3: 113 of 150. The first tries on 30 random training tasks (note more-first, `sample30.json`, `body/plans_more.py`) are 21 of 30.
 
 It needs the official robocasa and robosuite with the kitchen assets (about 3 GB of memory per running kitchen), no GPU.
+
+## LLMs on against off
+`new30.json`: 30 tasks drawn from those nothing here had touched, seeds 20000 + 100 i. `harness/stack.sh new-on 2 Task:seed ...` with the minds reading letters, and the same with `HH_NOMIND=1` (`harness/nomind.py`, word matching). Results in `harness/stack-ledger.jsonl`: 19 of 30 against 9 of 30. `stack_tally.py stack-v1` gives the full stack on the 50 official tasks, the 30 random ones and the 10 one-part ones.
