@@ -54,12 +54,12 @@ if __name__ == "__main__":
     ap.add_argument("--note", default=""); ap.add_argument("--film", default=""); ap.add_argument("--jobs", type=int, default=1); ap.add_argument("--sweep", action="store_true"); ap.add_argument("--limit", type=float, default=1500, help="seconds of computer time per attempt"); ap.add_argument("--one", action="store_true"); ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args(); os.environ["OMP_NUM_THREADS"] = os.environ["OPENBLAS_NUM_THREADS"] = "1"
     if a.one: one(a, a.tasks, int(a.seeds)); sys.stdout.flush(); os._exit(0)
-    tasks = a.tasks.split(",")
+    tasks = json.loads((H / "sample30.json").read_text()) if a.tasks == "sample30" else a.tasks.split(",")
     if a.tasks in ("target50", "atomic_seen", "composite_seen", "composite_unseen", "pretrain300"):
         tasks = json.loads(subprocess.run([sys.executable, "-c", f"from robocasa.utils.dataset_registry import TASK_SET_REGISTRY as T; import json; print('@'+json.dumps(T['{a.tasks}']))"], capture_output=True, text=True).stdout.split("@")[1])
     todo = [(t, s) for s in seeds(a.seeds) for t in tasks]; live = []; again = set()
     if a.sweep:                         # every task gets its own kitchens: seed 2000 + 100 * its place in the 50 + k, never used for practice
-        order = json.loads((H / "target50.json").read_text()); todo = [(t, 2000 + 100 * order.index(t) + s) for t, s in todo]
+        order = json.loads((H / "target50.json").read_text()) + [None] * 50 + json.loads((H / "sample30.json").read_text()); todo = [(t, 2000 + 100 * order.index(t) + s) for t, s in todo]
         have = {(r["task"], r["seed"]) for r in map(json.loads, open(LEDGER)) if r["note"] == a.note and not r["end"].startswith("died")}; todo = [x for x in todo if x not in have]
     while todo or live:
         for p in live:

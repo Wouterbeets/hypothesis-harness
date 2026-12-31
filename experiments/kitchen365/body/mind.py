@@ -118,3 +118,5 @@ def _(b, e):
     b.pick("blender lid", body=lid); b.place([(g[0], g[1], g[2] + low)], drop=True, away=.2)
 @task("PickPlaceCounterToCabinet")
 def _(b, e): move(b, "obj", lambda: b.room(e.cab)[:12], facing=b.facing(e.cab))          # taken from the side if that is the only way it fits under the shelf
+
+import plans_more
