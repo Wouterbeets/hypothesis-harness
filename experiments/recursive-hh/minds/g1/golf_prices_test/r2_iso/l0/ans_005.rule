@@ -1,0 +1,10 @@
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+# toes slightly inwards behind the ball: the two feet make a scoop that keeps the ball in the middle
+l_hip_yaw += -0.2 * aim_x + 0 if behind > 0.1 and ball_d < 0.7 and aim_x > 0.3
+r_hip_yaw += 0.2 * aim_x + 0 if behind > 0.1 and ball_d < 0.7 and aim_x > 0.3

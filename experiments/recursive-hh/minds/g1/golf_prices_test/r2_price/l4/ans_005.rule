@@ -1,0 +1,5 @@
+onto rest
+# paying for charge gave +0.65 at 2.5 and at 4; pay clearly more, more again when low, and for holes
+price.battery += 6
+price.battery += 2 if charge < 0.4
+price.hole += 2

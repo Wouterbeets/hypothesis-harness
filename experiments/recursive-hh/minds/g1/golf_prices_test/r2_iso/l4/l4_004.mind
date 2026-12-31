@@ -1,0 +1,9 @@
+onto rest
+# lean to the far side of the ball: a lasting shift of the resting spot to behind the ball
+g.vel_x += -0.7 * aim_x if behind < 0
+g.vel_y += -0.7 * aim_y if behind < 0
+# off the line: slide back onto it. right of the line = move to the left of aim (-aim_y, aim_x)
+g.vel_x += -0.3 * aside * aim_y
+g.vel_y += 0.3 * aside * aim_x
+w.vel_x += 1
+w.vel_y += 1

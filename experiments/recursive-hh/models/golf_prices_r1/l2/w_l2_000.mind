@@ -1,0 +1,21 @@
+onto rest
+# wrong side and near: undo the chase, walk back past the ball, swing wide on the side I am on
+g.vel_x += -0.8 * goal_x if behind < 0.25 and ball_d < 1.3
+g.vel_y += -0.8 * goal_y if behind < 0.25 and ball_d < 1.3
+g.vel_x += -2.0 * aim_x if behind < 0.25
+g.vel_y += -2.0 * aim_y if behind < 0.25
+g.vel_x += 1.6 * aim_y if behind < 0.25 and aside > 0 and aside < 0.6
+g.vel_y += -1.6 * aim_x if behind < 0.25 and aside > 0 and aside < 0.6
+g.vel_x += -1.6 * aim_y if behind < 0.25 and aside < 0 and aside > -0.6
+g.vel_y += 1.6 * aim_x if behind < 0.25 and aside < 0 and aside > -0.6
+# right side: close the sideways error first
+g.vel_x += -2.5 * aside * aim_y if behind > 0.25
+g.vel_y += 2.5 * aside * aim_x if behind > 0.25
+# not lined up and close: hold back
+g.vel_x += -1.2 * aim_x if behind > 0.25 and behind < 0.8 and aside > 0.2
+g.vel_y += -1.2 * aim_y if behind > 0.25 and behind < 0.8 and aside > 0.2
+g.vel_x += -1.2 * aim_x if behind > 0.25 and behind < 0.8 and aside < -0.2
+g.vel_y += -1.2 * aim_y if behind > 0.25 and behind < 0.8 and aside < -0.2
+# lined up: push through
+g.vel_x += 1.0 * aim_x if behind > 0.1 and aside > -0.2 and aside < 0.2
+g.vel_y += 1.0 * aim_y if behind > 0.1 and aside > -0.2 and aside < 0.2

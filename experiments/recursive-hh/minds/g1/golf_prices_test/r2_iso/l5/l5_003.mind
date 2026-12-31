@@ -1,0 +1,4 @@
+onto rest
+# a low battery at the slow look: drift toward the pad, where the charge is
+g.vel_x += 0.6 * pad_x if charge < 0.5
+g.vel_y += 0.6 * pad_y if charge < 0.5

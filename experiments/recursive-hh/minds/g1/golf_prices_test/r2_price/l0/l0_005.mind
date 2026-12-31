@@ -1,0 +1,18 @@
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0
+waist_yaw += -0.1 * spin_z + 0
+# wrong side of the ball: the swinging foot stays short of it (the version that came closest)
+l_hip_pitch += 0.35 * goal_x + 0 if load_l < -0.7 and behind < 0.05 and ball_d < 0.65
+r_hip_pitch += 0.35 * goal_x + 0 if load_r < -0.7 and behind < 0.05 and ball_d < 0.65
+l_hip_roll += -0.25 * goal_y + 0 if load_l < -0.7 and behind < 0.05 and ball_d < 0.65
+r_hip_roll += -0.25 * goal_y + 0 if load_r < -0.7 and behind < 0.05 and ball_d < 0.65
+# right side: the swinging foot moves over to stand in line with ball and hole
+l_hip_roll += 0.4 * aside * aim_x + 0 if load_l < -0.7 and behind > 0.15 and ball_d < 0.8
+r_hip_roll += 0.4 * aside * aim_x + 0 if load_r < -0.7 and behind > 0.15 and ball_d < 0.8
+l_hip_pitch += 0.4 * aside * aim_y + 0 if load_l < -0.7 and behind > 0.15 and ball_d < 0.8
+r_hip_pitch += 0.4 * aside * aim_y + 0 if load_r < -0.7 and behind > 0.15 and ball_d < 0.8

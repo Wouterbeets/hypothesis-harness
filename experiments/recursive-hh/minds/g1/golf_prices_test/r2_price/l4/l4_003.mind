@@ -1,0 +1,3 @@
+onto rest
+# charge only: being empty costs 20 s of standing, so pay for charge about what it lets me earn
+price.battery += 2.5

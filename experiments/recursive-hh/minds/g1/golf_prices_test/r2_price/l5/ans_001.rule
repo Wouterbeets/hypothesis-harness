@@ -1,0 +1,5 @@
+onto rest
+# charge is the scarce thing, chasing the ball for its own sake costs metres
+price.battery += 6
+price.hole += 1
+price.near += -0.5

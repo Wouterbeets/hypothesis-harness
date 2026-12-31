@@ -1,0 +1,4 @@
+onto rest
+# a steady push toward the hole; the levels below do the lining up
+g.vel_x += 0.7 * aim_x
+g.vel_y += 0.7 * aim_y

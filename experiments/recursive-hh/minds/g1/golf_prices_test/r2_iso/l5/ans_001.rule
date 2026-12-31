@@ -1,0 +1,6 @@
+onto rest
+# lean the walk away from the hole, so that the chase settles behind the ball instead of beyond it
+g.vel_x += -1.2 * aim_x
+g.vel_y += -1.2 * aim_y
+w.vel_x += 1 * charge + 1
+w.vel_y += 1 * charge + 1

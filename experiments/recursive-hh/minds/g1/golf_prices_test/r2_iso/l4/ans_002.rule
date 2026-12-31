@@ -1,0 +1,6 @@
+onto rest
+# battery: tired -> strong pull home to the pad, strong enough to beat the pull of the ball
+g.vel_x += 1.5 * pad_x if charge < 0.35
+g.vel_y += 1.5 * pad_y if charge < 0.35
+w.vel_x += 1
+w.vel_y += 1

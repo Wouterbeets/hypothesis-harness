@@ -1,0 +1,4 @@
+onto rest
+# charge alone nearly won at 2.5; pay more, and a little for a sunk hole (it opens new metres)
+price.battery += 4
+price.hole += 1

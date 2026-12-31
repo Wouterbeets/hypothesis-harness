@@ -1,0 +1,4 @@
+onto rest
+# best charge price lies near 3 to 4; add a real price for finishing a hole
+price.battery += 3.3
+price.hole += 3

@@ -1,0 +1,7 @@
+skill chase /tmp/g4_price/l1/l1_002.mind
+l0 - -
+l1 l1_006.mind models/golf_prices/l1/l1_006.mind
+l2 l2_005.mind /tmp/g4_price/l2/l2_005.mind
+l3 - -
+l4 - -
+l5 - -

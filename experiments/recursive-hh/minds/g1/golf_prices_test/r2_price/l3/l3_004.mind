@@ -1,0 +1,8 @@
+onto rest
+# honest worth of a battery, more when it runs out; stay on the pad until nearly full
+price.battery += 1
+price.battery += 3 if charge < 0.3
+price.battery += 3 if charge < 0.9 and pad_d < 0.8
+# being behind the ball is worth something only when the ball is far: hurry there
+price.near += 0.5 if ball_d > 1.5 and charge > 0.3
+price.hole += 3

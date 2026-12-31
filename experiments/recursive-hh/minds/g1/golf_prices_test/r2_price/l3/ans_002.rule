@@ -1,0 +1,8 @@
+onto rest
+# prices only: how to do it is not my business
+price.battery += 1.5
+price.battery += 6.5 if charge < 0.3
+price.battery += 4 if charge < 0.85 and pad_d < 1
+price.battery += 2 if charge < 0.5 and pad_d < 2
+price.hole += 1.5
+price.near += 0.3 if ball_d > 1

@@ -1,0 +1,5 @@
+onto rest
+# only prices: a full battery buys about 80 s of play, coming near is what makes a push possible
+price.battery += 5
+price.near += 0.5
+price.hole += 2

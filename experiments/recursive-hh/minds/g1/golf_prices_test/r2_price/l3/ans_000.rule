@@ -1,0 +1,14 @@
+onto rest
+# metres of walking to the ball pay a little, more when far
+price.near += 0.3
+price.near += 0.4 if ball_d > 1.2
+# charge is worth little when full, a lot when low
+price.battery += 1
+price.battery += 7 if charge < 0.35
+price.battery += 4 if charge < 0.6 and pad_d < 1.2
+price.hole += 2
+# wrong side of the ball: drift back along the line, sidestep it
+g.vel_x += -1.5 * aim_x if behind < 0 and ball_d < 1.2
+g.vel_y += -1.2 * aim_y if behind < 0 and ball_d < 1.2
+w.vel_x += 1 if behind < 0 and ball_d < 1.2
+w.vel_y += 1 if behind < 0 and ball_d < 1.2

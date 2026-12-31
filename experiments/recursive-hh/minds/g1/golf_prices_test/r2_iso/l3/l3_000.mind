@@ -1,0 +1,9 @@
+onto rest
+# wrong side: back off behind the ball; right side: push along the line
+g.vel_x += -1.5 * aim_x if behind < 0.1 and charge > 0.25
+g.vel_y += -1.5 * aim_y if behind < 0.1 and charge > 0.25
+g.vel_x += 0.5 * aim_x if behind > 0.1 and charge > 0.25
+g.vel_y += 0.5 * aim_y if behind > 0.1 and charge > 0.25
+# slide back onto the line
+g.vel_x += -1.5 * aside * aim_y if behind > 0.1 and charge > 0.25
+g.vel_y += 1.5 * aside * aim_x if behind > 0.1 and charge > 0.25

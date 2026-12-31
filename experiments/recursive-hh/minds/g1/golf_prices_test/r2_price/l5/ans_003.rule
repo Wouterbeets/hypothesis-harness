@@ -1,0 +1,5 @@
+onto rest
+# only approach is paid: from far away no metres are forecast, so nobody would go
+price.near += 0.6
+price.hole += 0.5
+price.battery += 0.7

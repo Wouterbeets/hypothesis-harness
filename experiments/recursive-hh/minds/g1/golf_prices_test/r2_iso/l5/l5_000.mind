@@ -1,0 +1,4 @@
+onto rest
+# want the ball 0.4 m ahead of me in the direction of the hole, so that I stand behind it
+g.goal_x += 1 * aim_x
+g.goal_y += 1 * aim_y

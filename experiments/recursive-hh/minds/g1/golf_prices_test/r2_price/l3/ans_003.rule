@@ -1,0 +1,5 @@
+onto rest
+# charge is priced only when it is short, and until it is full once on the pad
+price.battery += 8 if charge < 0.35
+price.battery += 8 if charge > 0.35 and charge < 0.8 and pad_d < 0.8
+price.hole += 1

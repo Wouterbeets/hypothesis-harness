@@ -1,0 +1,9 @@
+onto rest
+price.battery += 1
+price.battery += 3 if charge < 0.3
+price.battery += 2 if charge < 0.9 and pad_d < 0.8
+price.near += 1 if ball_d > 1.5 and charge > 0.3
+price.hole += 5
+# ball far away: hurry, aiming at the near side of the push spot
+g.vel_x += 0.4 * goal_x if ball_d > 3 and charge > 0.3
+g.vel_y += 0.3 * goal_y if ball_d > 3 and charge > 0.3

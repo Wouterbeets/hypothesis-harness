@@ -1,0 +1,6 @@
+onto rest
+# charge is worth more when low; nearness opens the way to pushing; holes keep the game going
+price.battery += 2
+price.battery += 3 if charge < 0.5
+price.near += 0.3
+price.hole += 1

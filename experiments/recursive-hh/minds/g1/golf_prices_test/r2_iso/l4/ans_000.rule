@@ -1,0 +1,11 @@
+onto rest
+# ask to stand behind the ball on the hole line (goal wanted at +aim) while on the wrong side
+g.goal_x += 1.2 * aim_x if behind < 0.2
+g.goal_y += 1.2 * aim_y if behind < 0.2
+w.goal_x += 1 if behind < 0.2
+w.goal_y += 1 if behind < 0.2
+# when behind, lean gently through the ball toward the hole
+g.vel_x += 0.8 * aim_x if behind > 0.2 and aside < 0.6 and aside > -0.6
+g.vel_y += 0.8 * aim_y if behind > 0.2 and aside < 0.6 and aside > -0.6
+w.vel_x += 1
+w.vel_y += 1

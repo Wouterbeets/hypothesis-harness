@@ -1,0 +1,23 @@
+onto rest
+g.vel_x += 0 * height + 0.8 if goal_x > 2 and ball_d > 1.2
+g.vel_x += 0 * height + -0.4 if goal_x < -2 and ball_d > 1.2
+g.vel_x += -1.5 * aim_x if ball_d > 1.2 and behind < 0.8
+g.vel_y += -1.5 * aim_y if ball_d > 1.2 and behind < 0.8
+g.vel_x += 2.5 * aim_y if ball_d < 1.2 and behind < 0.2 and aside > 0
+g.vel_y += -2.5 * aim_x if ball_d < 1.2 and behind < 0.2 and aside > 0
+g.vel_x += -2.5 * aim_y if ball_d < 1.2 and behind < 0.2 and aside < 0
+g.vel_y += 2.5 * aim_x if ball_d < 1.2 and behind < 0.2 and aside < 0
+g.vel_x += -2 * aim_x if ball_d < 1.2 and behind < 0.3 and aside > 0.3
+g.vel_y += -2 * aim_y if ball_d < 1.2 and behind < 0.3 and aside > 0.3
+g.vel_x += -2 * aim_x if ball_d < 1.2 and behind < 0.3 and aside < -0.3
+g.vel_y += -2 * aim_y if ball_d < 1.2 and behind < 0.3 and aside < -0.3
+g.vel_x += -4 * aside * aim_y if ball_d < 1.5 and behind > 0.2
+g.vel_y += 4 * aside * aim_x if ball_d < 1.5 and behind > 0.2
+# not on the line yet: hold back while lining up (a kick rolls for metres)
+g.vel_x += -1.2 * aim_x if behind > 0.3 and behind < 0.7 and aside > 0.15
+g.vel_y += -1.2 * aim_y if behind > 0.3 and behind < 0.7 and aside > 0.15
+g.vel_x += -1.2 * aim_x if behind > 0.3 and behind < 0.7 and aside < -0.15
+g.vel_y += -1.2 * aim_y if behind > 0.3 and behind < 0.7 and aside < -0.15
+# push softer the nearer the hole
+g.vel_x += 0.12 * hole_x if behind > 0.1 and aside < 0.15 and aside > -0.15
+g.vel_y += 0.12 * hole_y if behind > 0.1 and aside < 0.15 and aside > -0.15

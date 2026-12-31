@@ -1,0 +1,24 @@
+onto rest
+# far from ball: brisk, towards a point behind it
+g.vel_x += 0.4 * goal_x if ball_d > 1.2
+g.vel_y += 0.4 * goal_y if ball_d > 1.2
+g.vel_x += -2.5 * aim_x if ball_d > 1.2 and ball_d < 3 and behind < 0.6
+g.vel_y += -2.5 * aim_y if ball_d > 1.2 and ball_d < 3 and behind < 0.6
+g.vel_x += -1.2 * aim_x if ball_d > 3 and behind < 1
+g.vel_y += -1.2 * aim_y if ball_d > 3 and behind < 1
+# near, wrong side: keep clear of the ball sideways
+g.vel_x += 2.5 * aim_y if ball_d < 1.2 and behind < 0.15 and aside > 0
+g.vel_y += -2.5 * aim_x if ball_d < 1.2 and behind < 0.15 and aside > 0
+g.vel_x += -2.5 * aim_y if ball_d < 1.2 and behind < 0.15 and aside < 0
+g.vel_y += 2.5 * aim_x if ball_d < 1.2 and behind < 0.15 and aside < 0
+# and go back past it once clear
+g.vel_x += -3 * aim_x if ball_d < 1.2 and behind < 0.35 and aside > 0.25
+g.vel_y += -3 * aim_y if ball_d < 1.2 and behind < 0.35 and aside > 0.25
+g.vel_x += -3 * aim_x if ball_d < 1.2 and behind < 0.35 and aside < -0.25
+g.vel_y += -3 * aim_y if ball_d < 1.2 and behind < 0.35 and aside < -0.25
+# behind it: get onto the line
+g.vel_x += -5 * aside * aim_y if ball_d < 1.5 and behind > 0.15
+g.vel_y += 5 * aside * aim_x if ball_d < 1.5 and behind > 0.15
+# on the line: push
+g.vel_x += 2.2 * aim_x if behind > 0.05 and aside < 0.2 and aside > -0.2
+g.vel_y += 2.2 * aim_y if behind > 0.05 and aside < 0.2 and aside > -0.2

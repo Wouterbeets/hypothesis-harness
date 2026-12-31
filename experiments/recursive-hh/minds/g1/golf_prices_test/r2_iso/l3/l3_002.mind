@@ -1,0 +1,22 @@
+onto rest
+# charging mood: starts below 0.3, lasts until 0.75
+say.0 += 1 if charge < 0.3
+say.0 += 1 if was.say.0 > 0.5 and charge < 0.75
+# far from the pad: walk there, cancel the pull of the ball
+g.vel_x += 1.2 * pad_x if charge < 0.3 and pad_d > 1.5
+g.vel_y += 1.2 * pad_y if charge < 0.3 and pad_d > 1.5
+g.vel_x += 0.4 * pad_x if charge < 0.3 and pad_d < 1.5
+g.vel_y += 0.4 * pad_y if charge < 0.3 and pad_d < 1.5
+g.vel_x += -0.5 * goal_x if charge < 0.3
+g.vel_y += -0.5 * goal_y if charge < 0.3
+g.vel_x += 0.4 * pad_x if was.say.0 > 0.5 and charge > 0.3 and charge < 0.75
+g.vel_y += 0.4 * pad_y if was.say.0 > 0.5 and charge > 0.3 and charge < 0.75
+g.vel_x += -0.5 * goal_x if was.say.0 > 0.5 and charge > 0.3 and charge < 0.75
+g.vel_y += -0.5 * goal_y if was.say.0 > 0.5 and charge > 0.3 and charge < 0.75
+# play as before
+g.vel_x += -1.5 * aim_x if behind < 0.1 and charge > 0.3
+g.vel_y += -1.5 * aim_y if behind < 0.1 and charge > 0.3
+g.vel_x += 0.5 * aim_x if behind > 0.1 and charge > 0.3
+g.vel_y += 0.5 * aim_y if behind > 0.1 and charge > 0.3
+g.vel_x += -1.5 * aside * aim_y if behind > 0.1 and charge > 0.3
+g.vel_y += 1.5 * aside * aim_x if behind > 0.1 and charge > 0.3

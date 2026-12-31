@@ -1,0 +1,23 @@
+onto rest
+# wrong side of the ball: back off along the line, away from the hole
+g.vel_x += -2.2 * aim_x if behind < 0.2 and ball_d < 3
+g.vel_y += -2.0 * aim_y if behind < 0.2 and ball_d < 3
+# too close to it on the wrong side: do not touch, keep off
+g.vel_x += -1.5 * goal_x if behind < 0.1 and ball_d < 0.5
+g.vel_y += -1.5 * goal_y if behind < 0.1 and ball_d < 0.5
+# step round it, on the side where I already am
+g.vel_x += 1.5 * aim_y if behind < 0.15 and aside > 0 and aside < 0.5
+g.vel_y += -1.5 * aim_x if behind < 0.15 and aside > 0 and aside < 0.5
+g.vel_x += -1.5 * aim_y if behind < 0.15 and aside < 0 and aside > -0.5
+g.vel_y += 1.5 * aim_x if behind < 0.15 and aside < 0 and aside > -0.5
+# behind it: slide onto the line
+g.vel_x += -4 * aside * aim_y if behind > 0.2 and ball_d < 1.5
+g.vel_y += 4 * aside * aim_x if behind > 0.2 and ball_d < 1.5
+# behind but off the line: do not come nearer yet
+g.vel_x += -1.2 * aim_x if behind > 0.2 and behind < 0.5 and aside > 0.2
+g.vel_y += -1.2 * aim_y if behind > 0.2 and behind < 0.5 and aside > 0.2
+g.vel_x += -1.2 * aim_x if behind > 0.2 and behind < 0.5 and aside < -0.2
+g.vel_y += -1.2 * aim_y if behind > 0.2 and behind < 0.5 and aside < -0.2
+# on the line: push through
+g.vel_x += 2 * aim_x if behind > 0.1 and aside < 0.2 and aside > -0.2
+g.vel_y += 1.5 * aim_y if behind > 0.1 and aside < 0.2 and aside > -0.2

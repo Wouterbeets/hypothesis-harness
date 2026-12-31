@@ -1,0 +1,9 @@
+onto rest
+# press through the ball toward the hole, only with a fairly full battery
+g.vel_x += 1.0 * aim_x if behind > -0.3 and charge > 0.3
+g.vel_y += 0.8 * aim_y if behind > -0.3 and charge > 0.3
+# tired: home to the pad
+g.vel_x += 1.0 * pad_x if charge < 0.3
+g.vel_y += 1.0 * pad_y if charge < 0.3
+w.vel_x += 1
+w.vel_y += 1

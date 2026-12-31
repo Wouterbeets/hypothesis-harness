@@ -1,0 +1,5 @@
+onto rest
+# same direction as 004 (+0.58), further
+price.near += 2
+price.hole += 5
+price.battery += 2

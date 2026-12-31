@@ -1,0 +1,13 @@
+onto rest
+# a rolling ball costs points when chased: hang back and let it run out
+g.vel_x += -2 * aim_x if ball_v > 1
+g.vel_y += -2 * aim_y if ball_v > 1
+# ball at rest, wrong side or off the line: hang back behind it
+g.vel_x += -1.5 * aim_x if ball_v < 1 and behind < 0.1
+g.vel_y += -1.5 * aim_y if ball_v < 1 and behind < 0.1
+# ball at rest near the hole: soft push
+g.vel_x += -0.7 * aim_x if ball_v < 1 and behind > 0.1 and aim_d < 1.5
+g.vel_y += -0.7 * aim_y if ball_v < 1 and behind > 0.1 and aim_d < 1.5
+# ball at rest far from the hole and me behind it: firm push
+g.vel_x += 0.7 * aim_x if ball_v < 1 and behind > 0.2 and aim_d > 2.5
+g.vel_y += 0.7 * aim_y if ball_v < 1 and behind > 0.2 and aim_d > 2.5

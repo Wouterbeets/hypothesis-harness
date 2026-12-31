@@ -1,0 +1,9 @@
+onto rest
+# standing on the wrong side: drift strongly to the far side of the ball (against the aim), so contact comes from behind
+g.vel_x += -2.0 * aim_x if behind < 0.2
+g.vel_y += -1.5 * aim_y if behind < 0.2
+# well behind: press on through the ball
+g.vel_x += 1.0 * aim_x if behind > 0.2
+g.vel_y += 1.0 * aim_y if behind > 0.2
+w.vel_x += 1
+w.vel_y += 1

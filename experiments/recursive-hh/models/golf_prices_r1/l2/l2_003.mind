@@ -1,0 +1,4 @@
+onto rest
+# turning was bad; pure extra speed was good, so more of it, both ahead and behind
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2

@@ -1,0 +1,5 @@
+onto rest
+# 004 with charge worth more: an empty battery costs 20 s
+price.near += 1.2
+price.hole += 4
+price.battery += 3.5

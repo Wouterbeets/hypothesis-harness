@@ -1,0 +1,28 @@
+onto rest
+# far: brisk
+g.vel_x += 0.3 * goal_x if ball_d > 1.5
+g.vel_y += 0.3 * goal_y if ball_d > 1.5
+g.vel_x += -1.5 * aim_x if ball_d > 1.2 and behind < 0.8
+g.vel_y += -1.5 * aim_y if ball_d > 1.2 and behind < 0.8
+g.vel_x += -1 * aim_x if ball_d > 1.2 and ball_d < 2.2 and behind < 0.4
+g.vel_y += -1 * aim_y if ball_d > 1.2 and ball_d < 2.2 and behind < 0.4
+price.near += 0 * height + 0.3 if ball_d > 1.8
+# round the ball
+g.vel_x += 2.5 * aim_y if ball_d < 1.2 and behind < 0.2 and aside > 0
+g.vel_y += -2.5 * aim_x if ball_d < 1.2 and behind < 0.2 and aside > 0
+g.vel_x += -2.5 * aim_y if ball_d < 1.2 and behind < 0.2 and aside < 0
+g.vel_y += 2.5 * aim_x if ball_d < 1.2 and behind < 0.2 and aside < 0
+g.vel_x += -2.5 * aim_x if ball_d < 1.2 and behind < 0.3 and aside > 0.3
+g.vel_y += -2.5 * aim_y if ball_d < 1.2 and behind < 0.3 and aside > 0.3
+g.vel_x += -2.5 * aim_x if ball_d < 1.2 and behind < 0.3 and aside < -0.3
+g.vel_y += -2.5 * aim_y if ball_d < 1.2 and behind < 0.3 and aside < -0.3
+g.vel_x += -4 * aside * aim_y if ball_d < 1.5 and behind > 0.2
+g.vel_y += 4 * aside * aim_x if ball_d < 1.5 and behind > 0.2
+# not on the line yet: hold back while lining up
+g.vel_x += -1.2 * aim_x if behind > 0.2 and behind < 0.6 and aside > 0.15
+g.vel_y += -1.2 * aim_y if behind > 0.2 and behind < 0.6 and aside > 0.15
+g.vel_x += -1.2 * aim_x if behind > 0.2 and behind < 0.6 and aside < -0.15
+g.vel_y += -1.2 * aim_y if behind > 0.2 and behind < 0.6 and aside < -0.15
+# push softer the nearer the hole
+g.vel_x += 0.12 * hole_x if behind > 0.1 and aside < 0.15 and aside > -0.15
+g.vel_y += 0.12 * hole_y if behind > 0.1 and aside < 0.15 and aside > -0.15

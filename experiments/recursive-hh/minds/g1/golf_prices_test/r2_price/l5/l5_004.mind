@@ -1,0 +1,5 @@
+onto rest
+# go to the ball with conviction, and finish holes: a new hole is 2.5 to 5 fresh metres
+price.near += 1.2
+price.hole += 3
+price.battery += 1.5

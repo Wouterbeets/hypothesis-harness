@@ -1,0 +1,23 @@
+onto rest
+# only play golf while the battery is not low, so that a trip to the pad is not disturbed
+g.vel_x += -1.8 * aim_x if behind < 0.2 and ball_d < 2.5 and charge > 0.15
+g.vel_y += -1.5 * aim_y if behind < 0.2 and ball_d < 2.5 and charge > 0.15
+g.vel_x += 1.2 * aim_y if behind < 0.15 and aside > 0 and aside < 0.5
+g.vel_y += -1.2 * aim_x if behind < 0.15 and aside > 0 and aside < 0.5
+g.vel_x += -1.2 * aim_y if behind < 0.15 and aside < 0 and aside > -0.5
+g.vel_y += 1.2 * aim_x if behind < 0.15 and aside < 0 and aside > -0.5
+g.vel_x += -2.5 * aside * aim_y if behind > 0.2 and ball_d < 2
+g.vel_y += 2.5 * aside * aim_x if behind > 0.2 and ball_d < 2
+g.vel_x += 1.2 * aim_x if behind > 0.15 and aside < 0.2 and aside > -0.2
+g.vel_y += 1.0 * aim_y if behind > 0.15 and aside < 0.2 and aside > -0.2
+# gentle when the hole is near, the ball rolls for metres
+g.vel_x += -1.2 * aim_x if behind > 0.15 and ball_d < 0.8 and aim_d < 1.5
+g.vel_y += -1.0 * aim_y if behind > 0.15 and ball_d < 0.8 and aim_d < 1.5
+# far from the ball: hurry, to a spot behind it
+g.vel_x += 0.6 * goal_x if ball_d > 1.1 and charge > 0.3
+g.vel_y += 0.6 * goal_y if ball_d > 1.1 and charge > 0.3
+g.vel_x += -0.8 * aim_x if ball_d > 1.1 and charge > 0.3 and behind < 0.3
+g.vel_y += -0.8 * aim_y if ball_d > 1.1 and charge > 0.3 and behind < 0.3
+# ball rolling away: walk to where it will be
+g.vel_x += 0.5 * ball_vx if ball_v > 1 and ball_d > 0.8
+g.vel_y += 0.5 * ball_vy if ball_v > 1 and ball_d > 0.8

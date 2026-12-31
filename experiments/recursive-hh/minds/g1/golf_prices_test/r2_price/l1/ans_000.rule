@@ -1,0 +1,61 @@
+onto rest
+skill putt
+# say.2 = pushing now, say.3 = close to the ball on the wrong side, say.0 say.1 = wished place
+say.2 += 0 * height + 1 if behind > 0.22 and aside > -0.14 and aside < 0.14
+say.2 += 0 * height + 1 if was.say.2 > 0.5 and aside > -0.28 and aside < 0.28
+say.2 += 0 * height + -4 if behind < 0.03
+say.3 += 0 * height + 1 if ball_d < 0.8 and behind < 0.15
+# place 0.7 m behind the ball
+say.0 += 1 * goal_x + 0
+say.1 += 1 * goal_y + 0
+say.0 += -1.7 * aim_x + 0
+say.1 += -1.7 * aim_y + 0
+# round the ball, on the side I am on
+say.0 += 1.6 * aim_y + 0 if aside > 0 and behind < 0.25
+say.1 += -1.6 * aim_x + 0 if aside > 0 and behind < 0.25
+say.0 += -1.6 * aim_y + 0 if aside < 0 and behind < 0.25
+say.1 += 1.6 * aim_x + 0 if aside < 0 and behind < 0.25
+# too near its line: first step out sideways
+say.0 += 2.5 * aim_x + 0 if was.say.3 > 0.5 and aside > -0.35 and aside < 0.35
+say.1 += 2.5 * aim_y + 0 if was.say.3 > 0.5 and aside > -0.35 and aside < 0.35
+w.vel_x += 0 * height + 1
+w.vel_y += 0 * height + 1
+g.vel_x += 1.2 * was.say.0 + 0 if was.say.2 < 0.5
+g.vel_x += -1.2 * was.say.0 + 1.3 if was.say.0 > 1.083 and was.say.2 < 0.5
+g.vel_x += -1.2 * was.say.0 + -1.3 if was.say.0 < -1.083 and was.say.2 < 0.5
+g.vel_y += 1.2 * was.say.1 + 0 if was.say.2 < 0.5
+g.vel_y += -1.2 * was.say.1 + 1.35 if was.say.1 > 1.125 and was.say.2 < 0.5
+g.vel_y += -1.2 * was.say.1 + -1.35 if was.say.1 < -1.125 and was.say.2 < 0.5
+# push along the line, steer back onto it
+g.vel_x += 1.3 * aim_x + 0 if was.say.2 > 0.5
+g.vel_y += 1.3 * aim_y + 0 if was.say.2 > 0.5
+g.vel_x += -4 * aside * aim_y + 0 if was.say.2 > 0.5
+g.vel_y += 4 * aside * aim_x + 0 if was.say.2 > 0.5
+w.vel_x += 0 * height + -5 if vel_x > 1.9
+w.vel_x += 0 * height + -5 if vel_x < -1.9
+w.vel_y += 0 * height + -5 if vel_x > 1.9
+w.vel_y += 0 * height + -5 if vel_x < -1.9
+w.vel_x += 0 * height + -5 if vel_y > 1.5
+w.vel_x += 0 * height + -5 if vel_y < -1.5
+w.vel_y += 0 * height + -5 if vel_y > 1.5
+w.vel_y += 0 * height + -5 if vel_y < -1.5
+w.vel_x += 0 * height + -5 if lean_x > 0.8
+w.vel_x += 0 * height + -5 if lean_x < -0.8
+w.vel_y += 0 * height + -5 if lean_x > 0.8
+w.vel_y += 0 * height + -5 if lean_x < -0.8
+w.vel_x += 0 * height + -5 if lean_y > 0.8
+w.vel_x += 0 * height + -5 if lean_y < -0.8
+w.vel_y += 0 * height + -5 if lean_y > 0.8
+w.vel_y += 0 * height + -5 if lean_y < -0.8
+w.vel_x += 0 * height + -5 if spin_x > 2
+w.vel_x += 0 * height + -5 if spin_x < -2
+w.vel_y += 0 * height + -5 if spin_x > 2
+w.vel_y += 0 * height + -5 if spin_x < -2
+w.vel_x += 0 * height + -5 if spin_y > 2
+w.vel_x += 0 * height + -5 if spin_y < -2
+w.vel_y += 0 * height + -5 if spin_y > 2
+w.vel_y += 0 * height + -5 if spin_y < -2
+w.vel_y += 0 * height + -5 if step_y < -1.2
+w.vel_x += 0 * height + -5 if step_y < -1.2
+w.vel_y += 0 * height + -5 if height < -0.6
+w.vel_x += 0 * height + -5 if height < -0.6

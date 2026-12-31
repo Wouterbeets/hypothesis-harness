@@ -1,0 +1,9 @@
+onto rest
+# stronger shift to the far side of the ball when on the wrong side
+g.vel_x += -1.2 * aim_x if behind < 0
+g.vel_y += -1.0 * aim_y if behind < 0
+# off the line: slide back onto it
+g.vel_x += -0.8 * aside * aim_y
+g.vel_y += 0.8 * aside * aim_x
+w.vel_x += 1
+w.vel_y += 1

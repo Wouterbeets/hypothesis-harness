@@ -1,0 +1,8 @@
+onto rest
+# leave steering to the fast levels: my view of the ball is up to 5 s old
+# only the slow facts: near the hole push softly so the ball does not run past
+g.vel_x += -0.7 * aim_x if behind > 0 and aim_d < 1.5
+g.vel_y += -0.7 * aim_y if behind > 0 and aim_d < 1.5
+# far on the wrong side: get back behind it
+g.vel_x += -1 * aim_x if behind < -0.5
+g.vel_y += -1 * aim_y if behind < -0.5

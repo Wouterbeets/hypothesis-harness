@@ -1,0 +1,14 @@
+onto rest
+# ball far: hurry to a spot well behind it (nothing to spoil there, old news is good enough)
+g.vel_x += 0.6 * goal_x if ball_d > 2 and charge > 0.35
+g.vel_y += 0.6 * goal_y if ball_d > 2 and charge > 0.35
+g.vel_x += -1.2 * aim_x if ball_d > 2 and charge > 0.35
+g.vel_y += -1.2 * aim_y if ball_d > 2 and charge > 0.35
+w.vel_x += 1 if ball_d > 2
+w.vel_y += 1 if ball_d > 2
+# near and wrong side: back off
+g.vel_x += -1 * aim_x if behind < 0 and ball_d < 2 and charge > 0.35
+g.vel_y += -1 * aim_y if behind < 0 and ball_d < 2 and charge > 0.35
+# near the hole: soft
+g.vel_x += -0.5 * aim_x if behind > 0 and aim_d < 1.2 and ball_d < 2
+g.vel_y += -0.5 * aim_y if behind > 0 and aim_d < 1.2 and ball_d < 2

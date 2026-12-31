@@ -1,0 +1,5 @@
+onto rest
+# constant prices: my tick is far slower than any charge or ball event
+price.battery += 2
+price.hole += 1
+price.near += 0.3

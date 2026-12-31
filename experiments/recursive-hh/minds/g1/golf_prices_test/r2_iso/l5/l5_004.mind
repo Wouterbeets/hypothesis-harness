@@ -1,0 +1,6 @@
+onto rest
+# stronger pull to the pad at low battery; a push toward the hole at full battery
+g.vel_x += 1 * pad_x if charge < 0.6
+g.vel_y += 1 * pad_y if charge < 0.6
+g.vel_x += 0.4 * aim_x if charge > 0.6
+g.vel_y += 0.4 * aim_y if charge > 0.6

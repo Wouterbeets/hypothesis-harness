@@ -1,0 +1,22 @@
+onto rest
+g.vel_x += -1.8 * aim_x if behind < 0.2 and ball_d < 2.5
+g.vel_y += -1.5 * aim_y if behind < 0.2 and ball_d < 2.5
+g.vel_x += 1.2 * aim_y if behind < 0.15 and aside > 0 and aside < 0.45
+g.vel_y += -1.2 * aim_x if behind < 0.15 and aside > 0 and aside < 0.45
+g.vel_x += -1.2 * aim_y if behind < 0.15 and aside < 0 and aside > -0.45
+g.vel_y += 1.2 * aim_x if behind < 0.15 and aside < 0 and aside > -0.45
+g.vel_x += -4 * aside * aim_y if behind > 0.15 and ball_d < 2
+g.vel_y += 4 * aside * aim_x if behind > 0.15 and ball_d < 2
+g.vel_x += 1.2 * aim_x if behind > 0.15 and aside < 0.2 and aside > -0.2
+g.vel_y += 1.0 * aim_y if behind > 0.15 and aside < 0.2 and aside > -0.2
+# gentle when the hole is near
+g.vel_x += -1.2 * aim_x if behind > 0.15 and ball_d < 0.8 and aim_d < 1.5
+g.vel_y += -1.0 * aim_y if behind > 0.15 and ball_d < 0.8 and aim_d < 1.5
+# far: hurry to a spot behind the ball
+g.vel_x += 1 * goal_x if ball_d > 0.9 and charge > 0.3
+g.vel_y += 1 * goal_y if ball_d > 0.9 and charge > 0.3
+g.vel_x += -1.5 * aim_x if ball_d > 0.9 and charge > 0.3 and behind < 0.3
+g.vel_y += -1.5 * aim_y if ball_d > 0.9 and charge > 0.3 and behind < 0.3
+# ball rolling: walk to where it will be
+g.vel_x += 0.8 * ball_vx if ball_v > 1 and ball_d > 0.6
+g.vel_y += 0.8 * ball_vy if ball_v > 1 and ball_d > 0.6

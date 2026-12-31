@@ -1,0 +1,9 @@
+onto rest
+# lean the chase to the far side of the ball, seen from the hole
+g.vel_x += -1.2 * aim_x
+g.vel_y += -1.2 * aim_y
+g.goal_x += 1 * aim_x
+g.goal_y += 1 * aim_y
+price.battery += 3
+price.near += 0.3
+price.hole += 1

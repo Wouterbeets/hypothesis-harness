@@ -1,0 +1,4 @@
+onto rest
+# always drift toward the pad: near the charge, and the ball stays inside the field
+g.vel_x += 0.6 * pad_x
+g.vel_y += 0.6 * pad_y

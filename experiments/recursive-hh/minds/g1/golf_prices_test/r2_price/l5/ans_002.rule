@@ -1,0 +1,5 @@
+onto rest
+# a battery is worth about the metres one can win with it; approach is a small investment
+price.battery += 2.5
+price.hole += 1
+price.near += 0.4

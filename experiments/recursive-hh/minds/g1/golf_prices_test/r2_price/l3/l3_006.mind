@@ -1,0 +1,9 @@
+onto rest
+price.battery += 1
+price.battery += 3 if charge < 0.3
+price.battery += 2 if charge < 0.9 and pad_d < 0.8
+price.near += 1.5 if ball_d > 1.5 and charge > 0.2
+price.hole += 6
+# ball far away: hurry
+g.vel_x += 0.5 * goal_x if ball_d > 2.5 and charge > 0.2
+g.vel_y += 0.35 * goal_y if ball_d > 2.5 and charge > 0.2

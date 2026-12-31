@@ -1,0 +1,18 @@
+onto rest
+# l1 walks at the ball; a steady offset makes it settle beside it, on the push side
+g.vel_x += -1.5 * aim_x if behind < 0.25
+g.vel_y += -1.5 * aim_y if behind < 0.25
+# on the wrong side: go round, on the side where I already am
+g.vel_x += 1.5 * aim_y if behind < 0.1 and aside > 0
+g.vel_y += -1.5 * aim_x if behind < 0.1 and aside > 0
+g.vel_x += -1.5 * aim_y if behind < 0.1 and aside < 0
+g.vel_y += 1.5 * aim_x if behind < 0.1 and aside < 0
+# behind it: push through
+g.vel_x += 1 * aim_x if behind > 0.25 and ball_d < 1
+g.vel_y += 1 * aim_y if behind > 0.25 and ball_d < 1
+w.vel_x += 1
+w.vel_y += 1
+# prices
+price.battery += 1
+price.battery += 6 if charge < 0.35
+price.hole += 1
