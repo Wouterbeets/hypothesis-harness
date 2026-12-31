@@ -1,0 +1,12 @@
+# Do what the skill proposes. Corrections go into .mind files on top of this one.
+hx += 1 * w.hx + 0
+hy += 1 * w.hy + 0
+hz += 1 * w.hz + 0
+rx += 1 * w.rx + 0
+ry += 1 * w.ry + 0
+rz += 1 * w.rz + 0
+grip += 1 * w.grip + 0
+bx += 1 * w.bx + 0
+by += 1 * w.by + 0
+bw += 1 * w.bw + 0
+lift += 1 * w.lift + 0
