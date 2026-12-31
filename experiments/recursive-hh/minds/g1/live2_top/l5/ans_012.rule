@@ -1,0 +1,4 @@
+# height peaks near -0.2. The left hip runs backwards now: carry the weight more over the right leg
+onto rest
+g.height += 0 * height + -0.2
+g.com_y += 0 * height + -0.4

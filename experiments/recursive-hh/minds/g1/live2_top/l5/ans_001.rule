@@ -1,0 +1,3 @@
+# l2 already asks 2.1 forward when the target is far, over the 1.9 speed at which l1 lets go: trim to stay under it
+onto rest
+g.vel_x += 0 * height + -0.4

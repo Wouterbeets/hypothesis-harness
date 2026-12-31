@@ -1,0 +1,3 @@
+onto rest
+# forward bias lost: forward top speed is already high. Ease it off only on a robot that is struggling
+g.vel_x += 0 * height + -0.6 if pace < 2.1

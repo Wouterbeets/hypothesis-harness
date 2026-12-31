@@ -1,0 +1,4 @@
+# weight to the right lost: the right knee is weak. Weight to the left, over the leg whose knee still holds
+onto rest
+g.height += 0 * height + -0.2
+g.com_y += 0 * height + 0.4

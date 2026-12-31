@@ -1,0 +1,6 @@
+onto rest
+# keep far-target speed-up in x, add the same for sideways, and speed up backward more
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.6 if goal_x < -2
+g.vel_y += 0 * height + 0.5 if goal_y > 1.5
+g.vel_y += 0 * height + -0.5 if goal_y < -1.5

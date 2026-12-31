@@ -1,0 +1,5 @@
+onto rest
+# weight to the right cost about 0.4 against the same rules without it: try the mirror, 3 cm to the left
+g.com_x += 0 * height + 0.3
+g.lean_x += 0 * height + 0.2
+g.com_y += 0 * height + 0.3

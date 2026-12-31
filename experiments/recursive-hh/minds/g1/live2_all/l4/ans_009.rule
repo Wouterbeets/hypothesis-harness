@@ -1,0 +1,4 @@
+onto rest
+# the last one gained +0.54, just short: same direction, left part always on and slightly larger
+g.vel_x += 0 * height + -0.35
+g.vel_y += 0 * height + 0.35

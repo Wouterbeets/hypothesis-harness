@@ -1,0 +1,3 @@
+onto rest
+# only sideways, no forward change; proportional so a stale small goal does little harm
+g.vel_y += 0.14 * goal_y + 0

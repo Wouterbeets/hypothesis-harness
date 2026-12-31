@@ -1,0 +1,4 @@
+onto rest
+# steady forward and left bias while this robot is succeeding, none when it struggles
+g.vel_x += 0 * height + 0.45 if pace > 0.4
+g.vel_y += 0 * height + 0.2 if pace > 0.4

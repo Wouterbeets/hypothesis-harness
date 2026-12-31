@@ -1,0 +1,6 @@
+onto rest
+# back to the +0.55 version (l1 brakes above 1.5 sideways, so 0.6 is the most that fits)
+g.vel_y += 0 * height + 0.6 if goal_y > 3
+g.vel_y += 0 * height + -0.6 if goal_y < -3
+# far diagonal/forward targets: ease forward a bit when just hurried and falling (low pace)
+g.vel_x += 0 * height + 0.4 if goal_x > 4

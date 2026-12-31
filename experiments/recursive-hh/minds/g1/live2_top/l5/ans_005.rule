@@ -1,0 +1,5 @@
+# trims of speed, height and lean all lost, so the targets are right: now change what is cared about. Ask for calm rotation, wanted value 0
+onto rest
+w.spin_x += 0 * height + 1
+w.spin_y += 0 * height + 1
+w.spin_z += 0 * height + 1

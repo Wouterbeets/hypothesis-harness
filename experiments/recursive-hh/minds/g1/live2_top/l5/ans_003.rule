@@ -1,0 +1,3 @@
+# posture goals have a huge effect (lower+forward lean cost 4.1). Try the opposite in height only
+onto rest
+g.height += 0 * height + 0.3

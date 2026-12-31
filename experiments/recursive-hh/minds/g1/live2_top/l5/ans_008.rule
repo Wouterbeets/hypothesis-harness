@@ -1,0 +1,3 @@
+# lean is at its peak (both sides lose 1). Only robots that do badly lately (broken joints) get a gentler forward speed; healthy ones are untouched
+onto rest
+g.vel_x += 0 * height + -0.7 if pace < 1.3

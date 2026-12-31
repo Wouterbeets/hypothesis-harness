@@ -1,0 +1,4 @@
+onto rest
+# left bias alone: +0.44 at 0.4 under low pace, +0.39 with forward added. Stronger under low pace.
+g.vel_y += 0 * height + 0.35
+g.vel_y += 0 * height + 0.35 if pace < 2

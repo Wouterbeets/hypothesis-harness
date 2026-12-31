@@ -1,0 +1,4 @@
+onto rest
+# easing off low-pace robots lost, so do the reverse: push the slow ones forward, leave the quick ones alone
+g.vel_x += 0 * height + 0.6 if pace < 2
+g.vel_y += 0 * height + 0.2 if pace < 2

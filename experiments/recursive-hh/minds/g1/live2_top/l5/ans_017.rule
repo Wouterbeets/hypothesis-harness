@@ -1,0 +1,4 @@
+# lean must be cared about in full, height not. Slower lost on broken bodies too, so with height freed, walk a bit faster
+onto rest
+w.height += 0 * height + -1
+g.vel_x += 0 * height + 0.35

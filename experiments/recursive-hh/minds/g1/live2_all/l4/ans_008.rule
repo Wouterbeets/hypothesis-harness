@@ -1,0 +1,4 @@
+onto rest
+# any turn wish is ruinous: dropped. Combine the two that did not hurt: a little less forward, a little left (cop_y<0 precedes falls)
+g.vel_x += 0 * height + -0.35
+g.vel_y += 0 * height + 0.3 if cop_y < 0.1

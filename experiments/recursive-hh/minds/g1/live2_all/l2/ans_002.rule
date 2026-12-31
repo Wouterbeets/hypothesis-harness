@@ -1,0 +1,6 @@
+onto rest
+# keep x as is; full sideways speed when the target is far to the side (sideways trips are the slow ones)
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+g.vel_y += 0 * height + 0.8 if goal_y > 2.5
+g.vel_y += 0 * height + -0.8 if goal_y < -2.5

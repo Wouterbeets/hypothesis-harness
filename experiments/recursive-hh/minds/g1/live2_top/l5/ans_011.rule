@@ -1,0 +1,3 @@
+# 0.25 lower gave +0.13; taller lost 0.75. The lean explains the harm in 002, so go further down
+onto rest
+g.height += 0 * height + -0.6

@@ -1,0 +1,5 @@
+onto rest
+# same idea that scored +0.55, stronger and wider, and also backwards
+g.vel_y += 0 * height + 0.8 if goal_y > 2
+g.vel_y += 0 * height + -0.8 if goal_y < -2
+g.vel_x += 0 * height + -0.5 if goal_x < -3

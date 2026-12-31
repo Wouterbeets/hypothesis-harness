@@ -1,0 +1,4 @@
+onto rest
+# forward speed is near its best already. Untried: a constant slow left turn, to cancel the one-sided drift of the reversed left hip
+w.spin_z += 0 * height + 1
+g.spin_z += 0 * height + 0.3

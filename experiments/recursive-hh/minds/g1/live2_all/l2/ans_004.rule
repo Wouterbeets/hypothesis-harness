@@ -1,0 +1,6 @@
+onto rest
+# no slowing on arrival worked best so far (+0.6): push it further, closer in and with full sideways speed
+g.vel_x += 0 * height + 0.8 if goal_x > 0.4
+g.vel_x += 0 * height + -0.8 if goal_x < -0.4
+g.vel_y += 0 * height + 0.8 if goal_y > 0.4
+g.vel_y += 0 * height + -0.8 if goal_y < -0.4

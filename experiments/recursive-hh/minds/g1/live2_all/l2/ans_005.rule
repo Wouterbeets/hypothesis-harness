@@ -1,0 +1,6 @@
+onto rest
+# back off from 004: speed-up holds until about one unit out, then l1 brakes; sideways moderate
+g.vel_x += 0 * height + 0.8 if goal_x > 1.1
+g.vel_x += 0 * height + -0.8 if goal_x < -1.1
+g.vel_y += 0 * height + 0.6 if goal_y > 1.1
+g.vel_y += 0 * height + -0.6 if goal_y < -1.1

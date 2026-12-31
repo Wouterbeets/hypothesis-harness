@@ -1,0 +1,10 @@
+# idea: twice as strong upright trunk, soft ankle rolls too
+onto champ
+l_ankle_pitch += -0.25 * last.l_ankle_pitch + 0
+r_ankle_pitch += -0.25 * last.r_ankle_pitch + 0
+l_ankle_roll += -0.25 * last.l_ankle_roll + 0
+r_ankle_roll += -0.25 * last.r_ankle_roll + 0
+waist_pitch += -0.45 * lean_x + 0
+waist_pitch += -0.2 * spin_y + 0
+waist_roll += -0.35 * lean_y + 0
+waist_roll += -0.15 * spin_x + 0

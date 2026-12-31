@@ -1,0 +1,4 @@
+onto rest
+# forward push lost now that l2 already adds +0.8: cruise is 2.1, over the 1.9 brake gate at l1.
+# take a bit off so that cruise sits just under the gate
+g.vel_x += 0 * height + -0.3

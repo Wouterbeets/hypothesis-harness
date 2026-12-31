@@ -1,0 +1,4 @@
+# left walking trim is free (+0.07). Lean is the strongest ear: add a small lean to the left, over the leg with the good knee
+onto rest
+g.vel_y += 0 * height + 0.35
+g.lean_y += 0 * height + 0.15

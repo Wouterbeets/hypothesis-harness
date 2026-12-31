@@ -1,0 +1,4 @@
+onto rest
+# weight sits on the left before falls (load_r low, -3.5 s.e.) and the left hip is the broken one:
+# lean the wished walk to the right, only while pace shows damage
+g.vel_y += 0 * height + -0.4 if pace < 2

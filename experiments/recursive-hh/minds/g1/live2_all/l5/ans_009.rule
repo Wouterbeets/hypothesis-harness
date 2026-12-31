@@ -1,0 +1,5 @@
+onto rest
+# less speed with broken joints gave +0.34, forward weight +0.15: both, a bit more
+g.vel_x += 0 * height + -0.6
+g.com_x += 0 * height + 0.3
+g.lean_x += 0 * height + 0.2

@@ -1,0 +1,4 @@
+onto rest
+# -0.5 was the first change that did not lose (+0.11) on the damaged body: go further, and a bit left
+g.vel_x += 0 * height + -0.9
+g.vel_y += 0 * height + 0.2

@@ -1,0 +1,4 @@
+onto rest
+# 0.7 left was too much; 0.4 was right. Left only under low pace (008), with more forward in the same case
+g.vel_y += 0 * height + 0.4 if pace < 2
+g.vel_x += 0 * height + 0.4 if pace < 2

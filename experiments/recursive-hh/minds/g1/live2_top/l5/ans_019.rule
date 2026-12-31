@@ -1,0 +1,3 @@
+# the motors listen to pace/target cares after all (dropping them cost 3). So use that ear: ask for a pace that can be reached (about 2.5) instead of 5
+onto rest
+g.pace += 0 * height + -2.5

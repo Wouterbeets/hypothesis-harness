@@ -1,0 +1,3 @@
+onto rest
+# the left hip now runs backwards and pushing forward costs falls (-0.87): ease forward speed for the damaged body
+g.vel_x += 0 * height + -0.5

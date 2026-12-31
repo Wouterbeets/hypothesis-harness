@@ -1,0 +1,7 @@
+# faster lost. Height freed was the best so far; also drop the cares the body cannot serve directly (heading, pace, target place), keep lean and mass
+onto rest
+w.height += 0 * height + -1
+w.goal_yaw += 0 * height + -1
+w.goal_x += 0 * height + -1
+w.goal_y += 0 * height + -1
+w.pace += 0 * height + -1

@@ -1,0 +1,41 @@
+onto rest
+w.vel_x += 0 * height + 1
+g.vel_x += 1.2 * goal_x + 0
+g.vel_x += -1.2 * goal_x + 1.3 if goal_x > 1.083
+g.vel_x += -1.2 * goal_x + -1.3 if goal_x < -1.083
+w.vel_y += 0 * height + 1
+g.vel_y += 1.2 * goal_y + 0
+g.vel_y += -1.2 * goal_y + 1.35 if goal_y > 1.125
+g.vel_y += -1.2 * goal_y + -1.35 if goal_y < -1.125
+w.vel_x += 0 * height + -5 if vel_x > 1.9
+w.vel_x += 0 * height + -5 if vel_x < -1.9
+w.vel_y += 0 * height + -5 if vel_x > 1.9
+w.vel_y += 0 * height + -5 if vel_x < -1.9
+w.vel_x += 0 * height + -5 if vel_y > 1.5
+w.vel_x += 0 * height + -5 if vel_y < -1.5
+w.vel_y += 0 * height + -5 if vel_y > 1.5
+w.vel_y += 0 * height + -5 if vel_y < -1.5
+w.vel_x += 0 * height + -5 if lean_x > 0.8
+w.vel_x += 0 * height + -5 if lean_x < -0.8
+w.vel_y += 0 * height + -5 if lean_x > 0.8
+w.vel_y += 0 * height + -5 if lean_x < -0.8
+w.vel_x += 0 * height + -5 if lean_y > 0.8
+w.vel_x += 0 * height + -5 if lean_y < -0.8
+w.vel_y += 0 * height + -5 if lean_y > 0.8
+w.vel_y += 0 * height + -5 if lean_y < -0.8
+w.vel_x += 0 * height + -5 if spin_x > 2
+w.vel_x += 0 * height + -5 if spin_x < -2
+w.vel_y += 0 * height + -5 if spin_x > 2
+w.vel_y += 0 * height + -5 if spin_x < -2
+w.vel_x += 0 * height + -5 if spin_y > 2
+w.vel_x += 0 * height + -5 if spin_y < -2
+w.vel_y += 0 * height + -5 if spin_y > 2
+w.vel_y += 0 * height + -5 if spin_y < -2
+# feet close or crossed, or body sagging: stop walking until recovered (+0.56 last time)
+w.vel_y += 0 * height + -5 if step_y < -1.2
+w.vel_x += 0 * height + -5 if step_y < -1.2
+w.vel_y += 0 * height + -5 if height < -0.6
+w.vel_x += 0 * height + -5 if height < -0.6
+# plus: a robot without recent success walks at 60 percent
+w.vel_x += 0 * height + -0.4 if pace < 1
+w.vel_y += 0 * height + -0.4 if pace < 1

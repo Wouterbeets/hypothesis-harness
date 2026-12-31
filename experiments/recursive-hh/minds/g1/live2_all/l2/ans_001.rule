@@ -1,0 +1,8 @@
+onto rest
+# go much faster at long range, but give the boost up while being thrown sideways
+g.vel_x += 0 * height + 1.4 if goal_x > 2
+g.vel_x += 0 * height + -0.4 if goal_x < -2
+w.vel_x += 0 * height + -5 if vel_y > 1.2
+w.vel_x += 0 * height + -5 if vel_y < -1.2
+w.vel_x += 0 * height + -5 if com_y > 1
+w.vel_x += 0 * height + -5 if com_y < -1

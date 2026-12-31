@@ -1,0 +1,124 @@
+# Recursive HH
+
+One control loop in C, run once per timescale. Every level is the same code with the same file formats; a ladder file only
+says how many levels there are. Written overnight on 2026-12-31. The aim was to see how far the idea goes, not to be a paper.
+
+## The loop (`src/level.c`)
+At every tick a level
+1. gets a V from its parent: for each channel of the state, a wanted value and how much it matters (plus slots saying who should drive),
+2. lets all its reflexes propose an action,
+3. lets judges, the reflexes' own world models, predict where each proposal leads and score that under V,
+4. runs one proposal,
+5. grades the predictions against what happened. That gives trust, surprise, and rows to learn from.
+
+An upper level's action *is* the V of the level below, so levels stack without glue. Ticks are 8 times longer per level.
+A level also borrows the world models above it, so it sees the consequence of an action at its own next tick, at its parent's,
+at its grandparent's, each weighted by how well that model has done. This foresight turned out to be the main thing upper levels give.
+
+A reflex is a file: `.rfx` learned weights (policy + world model), `.rule` or `.mind` a few lines of text (what an LLM writes),
+or a native controller such as Unitree's walker (`src/inject.c`). A new reflex only takes over after winning an audition on the same lives.
+
+## Results
+See `results/`. Numbers are upright lives out of 200, shoved at a random moment and direction.
+
+### Recursion, from nothing (`results/recursion_from_nothing.txt`)
+Simple balance body, no injected reflex, no LLM. One recipe, only the number of levels differs. Mean of 3 ladders, 200 lives each.
+
+| levels | 0 N·s | 3 N·s | 6 N·s | 9 N·s |
+|---|---|---|---|---|
+| 1 | 51% | 45% | 18% | 8% |
+| 2 | 83% | 66% | 36% | 10% |
+| 3 | 97% | 97% | 61% | 20% |
+| 4 | 98% | 98% | 78% | 40% |
+| ideal controller that knows the equations | 99% | 99% | 99% | 51% |
+
+The spread between seeds is large: one 1-level ladder did about as well as an average 2-level one.
+
+### Unitree G1 in MuJoCo, with a stander and Unitree's walker injected (`results/g1_shoves.txt`)
+Target 0.7 m away. At 30 N·s the walker alone stays up in 52% of lives, two levels in 88% and much closer to the target
+(both without live adaptation). At 40 N·s it is 22% against 39%. The 640 ms and 5 s levels run from settings alone. They help
+through their forecasts, but their own actions never won an audition here, so at run time they rest.
+
+### G1 from nothing
+No stander, no walker, no minds (`grow_g1_self.sh`, `models/g1_self`). Three levels, 7 rounds, 100 lives of 15 s, shoved once:
+
+| | 0 N·s | 5 N·s | 10 N·s | 20 N·s |
+|---|---|---|---|---|
+| upright | 93 | 91 | 36 | 0 |
+
+A second seed was worse (26 of 40 standing when stopped). One level alone and two levels alone never learned to stand in 8 rounds (0 of 40), one seed each.
+At run time one, two or three of the grown levels do about equally well, so the upper levels helped by teaching, not by steering.
+
+### A damaged body, live learning (`results/g1_damage.txt`)
+A joint is secretly reversed or weakened mid-life. The bottom level works out how its actions really arrive and sends what is
+needed. Left hip roll reversed: 0 of 40 lives stay up without it, 40 of 40 with it. Both hip pitches: 0 and 40. It does not help
+with a dead joint, and it assumes each joint is wrong by a scale and an offset.
+
+### LLM at each level, earlier rounds on single shoves
+Minds get a letter (what the level sees, how its reflexes do) and answer with a few rules in text. The first round steered well but
+lost every audition. The second round, after reading its results, won at the 80 ms level. The minds were Claude subagents working
+from files, not an API call in the loop, because no API key was available in the container. The motor level never accepted a mind's rule.
+
+### LLM at every level, live
+`hh ladders/g1_stack.cfg tour` keeps 12 robots alive in real time: walk from target to target about 3 m apart, shoved every few seconds with
+up to 40 N·s, stood up again (3 s lost) after a fall. Six levels, 10 ms to 5.5 min. When a bet breaks, the blame rule names one level and only
+its mind gets a letter. The answer auditions on simulated shadow robots while the real ones walk on, and takes over only if it wins.
+The minds were Claude Opus 5.6 subagents reading and writing files, one per level, not an API call from the binary. No mind held up a tick.
+
+**First run, 60 minutes, both ankle pitch joints reversed from minute 30** (same lives, 720 robot minutes each)
+
+| minds | targets/min | falls/min | rewrites tried | won |
+|---|---|---|---|---|
+| at all six levels | 6.79 | 2.45 | 152 | 2 (640 ms and 10 ms) |
+| only at the top | 6.48 | 2.46 | 67 | 1 |
+| none | 6.20 | 2.44 | 0 | 0 |
+
+The paired gain of all levels over none is +0.59 ± 0.07 targets a minute. Falls did not change.
+
+**The two winners on fresh lives, no minds running**
+
+| | starting stack | with the two winners | targets − 2 × falls |
+|---|---|---|---|
+| healthy, 24 robots × 20 min | 6.14 targets, 2.36 falls | 6.55 targets, 2.29 falls | +0.55 ± 0.20 |
+| ankles reversed from the start, 24 × 19 min | 5.49 targets, 3.06 falls | 6.15 targets, 2.86 falls | +1.05 ± 0.23 |
+
+The second row was stopped a minute early by a time limit. The lone top mind's winner has not been checked on fresh lives.
+
+**Second run, 40 minutes, starting from the winners, left hip pitch reversed and right knee at half strength from minute 20**
+87 rewrites, none won: 6.55, 6.51 and 6.57 targets a minute for all, top and none. The "all" arm's last minute was not judged by the program, its numbers come from the per-minute file.
+In this run auditions copied what the real robots had learned about their broken joints, and letters carried each level's own fall statistics.
+
+**What this says**
+- Minds at every level beat one mind at the top in the first run, and both beat none. The gain is speed between targets, not fewer falls.
+- The levels at 5 s, 41 s and 5.5 min never won anything in the full stack, in either run. They see stale state, so they can only set constants, and the constants they
+  start with are near a local best. This task probably does not need them yet.
+- Auditions could only see gains above roughly half a target a minute. Smaller true gains were thrown away.
+- In the first run, auditions after the damage put shadow robots back to an unadapted state (a score of 1.29 against about 2.0 live), so the 10 ms winner was chosen for the
+  minutes right after damage. The fresh-lives table above is the fair check.
+- Blame: falls mostly went to 5 s and 640 ms ("the level below had warned it could not hold the V"), then to 10 ms ("I promised and fell short") and 80 ms ("my V was wrong").
+
+Letters, answers and logs: `minds/g1/live_all`, `live_top`, `live2_all`, `live2_top`. Per-minute scores: `results/full_stack/`.
+
+
+### Speed
+At the bottom level: 20 µs per tick when the driver is settled, about 0.1 ms with everybody proposing, 3.4 ms with 200 reflexes (budget 10 ms).
+
+### What did not work
+- Learning a new policy online by gradient after damage made things worse. Finding out how actions arrive was enough.
+- Trusting far forecasts as much as near ones stalled learning. Weighting by proven skill fixed it.
+- More levels does not mean every level steers. On the G1 the slow levels often rest.
+
+
+## Run it
+    make                                                  # needs MuJoCo's C library; train.py needs torch
+    ./hh ladders/g1.cfg push -j 0,20,30,40 -goal 0.7       # shove it
+    ./hh ladders/g1.cfg push -depth 1 -j 20                # fewer levels
+    ./hh ladders/g1.cfg push -j 0 -secs 15 -hurt l_hip_roll=-1 -hurtat 3 with adapt 0     # damage a joint, learning off
+    ./grow_g1.sh ladders/g1.cfg 2 3                       # grow and keep learning
+    ./grow_lip.sh                                         # balance body from nothing, no injected reflexes
+    ./live.sh LADDER MODELS DEPTH FROM TO                 # rounds of: run, learn from what every level saw, audition
+    ./hh ladders/g1_stack.cfg tour -minds all -robots 12 -minutes 60 -push 40 -box DIR   # robots live in real time, minds get letters in DIR (tools/mind_wait.sh, mind_answer.sh, minds/g1/brief_live.md)
+    ./grow_g1_self.sh                                     # G1 from nothing
+    ./hh LADDER audition | tune | mind | names            # contests, tuning a mind's constants, a mind's letter, channel names
+
+`with KEY VAL` or `with l1.KEY VAL` at the end changes any setting. Plugging in another body: see the `Body` struct in `src/hh.h`.

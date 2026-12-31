@@ -1,0 +1,5 @@
+onto rest
+# -0.6 is too slow, -0.4 was the best (+0.34). Keep it and add the mirror of the sideways push that lost at first
+g.vel_x += 0 * height + -0.35
+g.vel_y += 0 * height + -0.2
+g.com_x += 0 * height + 0.2

@@ -1,0 +1,3 @@
+# stacking did not add up. The broken body is lopsided (left hip reversed, right knee weak): a steady sideways trim to the left cancels a drift to the right
+onto rest
+g.vel_y += 0 * height + 0.35

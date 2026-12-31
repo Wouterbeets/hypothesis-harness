@@ -1,0 +1,6 @@
+onto rest
+# 009 says the forward piece close in hurts: forward as now, keep only 003's sideways and backward pieces
+g.vel_x += 0 * height + 0.8 if goal_x > 2
+g.vel_x += 0 * height + -0.8 if goal_x < -0.7
+g.vel_y += 0 * height + 0.6 if goal_y > 0.7
+g.vel_y += 0 * height + -0.6 if goal_y < -0.7

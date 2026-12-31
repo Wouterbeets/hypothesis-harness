@@ -1,0 +1,6 @@
+onto rest
+# do not slow down on arrival: keep the speed-up until the target is underfoot, in every direction
+g.vel_x += 0 * height + 0.8 if goal_x > 0.7
+g.vel_x += 0 * height + -0.8 if goal_x < -0.7
+g.vel_y += 0 * height + 0.6 if goal_y > 0.7
+g.vel_y += 0 * height + -0.6 if goal_y < -0.7
