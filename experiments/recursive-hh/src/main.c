@@ -304,7 +304,7 @@ static void tune(Stack *all, int nt, int c, char **v) {
     for (int t = 0; t < nt; t++) for (int i = 0; i < all[0].n; i++) all[t].lv[i].c.quick = 1;
     for (int i = 1; i < q->nr; i++) if (q->r[i]->mind && !strcmp(q->r[i]->name, who)) at = i;
     if (at < 0) { fprintf(stderr, "no mind reflex called %s at level %d\n", who, l); return; }
-    int R = q->r[at]->nrule, D = 2 * R; double m[128], sd[128], m0[128], ps[128] = {0}; Rng r = { (uint64_t)optf(c, v, "rng", 1) * 9973 };
+    int R = q->r[at]->nrule, D = 2 * R; double m[2 * HH_RULES], sd[2 * HH_RULES], m0[2 * HH_RULES], ps[2 * HH_RULES] = {0}; Rng r = { (uint64_t)optf(c, v, "rng", 1) * 9973 };
     for (int i = 0; i < R; i++) { m[2 * i] = q->r[at]->rule[i].c; m[2 * i + 1] = q->r[at]->rule[i].c0; } double sig = optf(c, v, "sig", 0.3f);
     for (int i = 0; i < D; i++) { m0[i] = m[i]; sd[i] = fmax(fabs(m[i]), l ? 0.25 : 0.05); }
 #define PUT(z) for (int t = 0; t < nt; t++) for (int i = 0; i < R; i++) { all[t].lv[l].r[at]->rule[i].c = (z)[2 * i]; all[t].lv[l].r[at]->rule[i].c0 = (z)[2 * i + 1]; }
@@ -312,7 +312,7 @@ static void tune(Stack *all, int nt, int c, char **v) {
     double mueff = 1 / W2, cs = (mueff + 2) / (D + mueff + 5), cc = fmin(0.5, (D + 2) / 3.0 * 2 / ((D + 1.3) * (D + 1.3) + mueff) * mueff / 2), damp = 1 + cs, chi = sqrt(D) * (1 - 1.0 / (4 * D)); float up, *E = malloc(4 * N * 8), *F = malloc(4 * N * 8);
     char sdt[32], *a[64]; int ca = 0; for (int i = 0; i < c && i < 60; i++) a[ca++] = v[i]; a[ca++] = "-seed"; a[ca++] = sdt;
     for (int g = 0; g < G; g++) {
-        double Z[64][128], X[128]; float S[64]; int o[64]; snprintf(sdt, sizeof sdt, "%d", 20000 + g);
+        static double Z[64][2 * HH_RULES]; double X[2 * HH_RULES]; float S[64]; int o[64]; snprintf(sdt, sizeof sdt, "%d", 20000 + g);
         for (int p = 0; p < P; p++) { for (int i = 0; i < D; i++) { Z[p][i] = p & 1 ? -Z[p - 1][i] : rng_n(&r); X[i] = m[i] + sig * sd[i] * Z[p][i]; } PUT(X); S[p] = lives(all, l, at, 1e9f, N, ca, a, &up, F, NULL); o[p] = p; }
         for (int i = 0; i < P; i++) for (int j = i + 1; j < P; j++) if (S[o[j]] > S[o[i]]) { int t = o[i]; o[i] = o[j]; o[j] = t; }
         double n = 0; for (int i = 0; i < D; i++) { double z = 0, z2 = 0; for (int k = 0; k < mu; k++) { z += w[k] * Z[o[k]][i]; z2 += w[k] * Z[o[k]][i] * Z[o[k]][i]; } m[i] += sig * sd[i] * z; ps[i] = (1 - cs) * ps[i] + sqrt(cs * (2 - cs) * mueff) * z; n += ps[i] * ps[i]; sd[i] *= sqrt(1 - cc + cc * z2); }

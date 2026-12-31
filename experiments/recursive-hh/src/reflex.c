@@ -21,6 +21,7 @@ static inline void affine(const float *restrict W, const float *restrict x, int 
 static inline void hswish(float *restrict y, int n) {
     for (int i = 0; i < n; i++) { float t = y[i] * (1 / 6.0f) + 0.5f; t = t < 0 ? 0 : t > 1 ? 1 : t; y[i] *= t; }
 }
+char hh_err[200]; int hh_words; __thread const float *hh_was;
 #define BUF(name, n) float name[n] __attribute__((aligned(64)))
 
 static void net_tail(const Net *n, const float *D, float *h1, float *h2, float *out) { /* h1: first layer before activation; out holds the skip */
@@ -48,7 +49,7 @@ static int rd_net(FILE *f, Net *n, int in, int h, int out) {
 /* A V is shown to a net as pull = w*(g-x), w, the driver bet, and the bare wish w*g. A motor command is shown as it is. */
 static void enc_v(const float *V, const float *x, int nv, float *e) {
     for (int i = 0; i < nv; i++) { e[i] = V[nv + i] * (V[i] - x[i]); e[nv + i] = V[nv + i]; }
-    for (int i = 0; i < HH_SLOT; i++) e[2 * nv + i] = V[2 * nv + i];
+    for (int i = 0; i < HH_SLOT; i++) e[2 * nv + i] = hh_words && i >= HH_SLOT - 4 ? 0 : V[2 * nv + i];      /* free words are not physics */
     for (int i = 0; i < nv; i++) e[2 * nv + HH_SLOT + i] = V[nv + i] * V[i];
 }
 
@@ -74,20 +75,40 @@ static int find(const char (*names)[HH_NAME], int n, const char *s) {
     for (int i = 0; i < n; i++) if (!strcmp(names[i], s)) return i;
     return -1;
 }
-/* A mind can patch a reflex in words:   OUT += c * IN + c0 [if GATE > t]     ('#' starts a comment) */
+/* A mind can patch a reflex in words, one line per term ('#' starts a comment):
+ *     OUT += c * A [* B] [+ c0] [if G > t [and G2 < t2 [and G3 > t3]]]        or   OUT += c0 [if ...]
+ * A, B and G are channels, sensors, my.g.X / my.w.X / my.say.K (what my parent asked) or was.OUT (what I did last tick). */
+static int source(const World *w, const char *s) {
+    int i = find(w->xname, w->nx + w->naux, s); if (i >= 0) return i;
+    int nv = w->nv; if (!strncmp(s, "my.g.", 5)) return (i = find(w->xname, nv, s + 5)) < 0 ? -1 : HH_MY + i;
+    if (!strncmp(s, "my.w.", 5)) return (i = find(w->xname, nv, s + 5)) < 0 ? -1 : HH_MY + nv + i;
+    if (!strncmp(s, "my.say.", 7) && s[7] >= '0' && s[7] < '4') return HH_MY + 2 * nv + HH_SLOT - 4 + s[7] - '0';
+    if (!strncmp(s, "was.", 4)) return (i = find(w->aname, w->na, s + 4)) < 0 ? -1 : HH_WAS + i;
+    return -1;
+}
+static int number(const char *s, float *v) { char *e; *v = strtof(s, &e); return e != s && !*e && isfinite(*v); }
 int reflex_rules(Reflex *r, const char *path, const World *w) {
     FILE *f = fopen(path, "r"); if (!f) return 0;
-    char line[256]; int ln = 0;
+    char line[400]; int ln = 0;
     while (fgets(line, sizeof line, f)) {
         ln++; char *h = strchr(line, '#'); if (h) *h = 0;
-        char o[HH_NAME], in[HH_NAME], g[HH_NAME], op; float c, c0 = 0, t = 0;
-        int n = sscanf(line, " %23s += %f * %23s + %f if %23s %c %f", o, &c, in, &c0, g, &op, &t);
-        if (sscanf(line, " onto %63s", r->ontoname) == 1) continue;
-        if (n <= 0) continue;
-        if (n < 4 || (n > 4 && n < 7) || r->nrule == 64) { fprintf(stderr, "%s:%d: cannot read rule\n", path, ln); fclose(f); return -1; }
-        Rule q = { find(w->aname, w->na, o), find(w->xname, w->nx, in), -1, c, c0, t, 1 };
-        if (n == 7) { q.gate = find(w->xname, w->nx, g); q.sign = op == '<' ? -1 : 1; if (q.gate < 0) q.out = -1; }
-        if (q.out < 0 || q.in < 0 || !isfinite(c) || !isfinite(c0)) { fprintf(stderr, "%s:%d: unknown channel\n", path, ln); fclose(f); return -1; }
+        char *t[40], *sv; int n = 0; for (char *k = strtok_r(line, " \t\r\n", &sv); k && n < 40; k = strtok_r(NULL, " \t\r\n", &sv)) t[n++] = k;
+        if (!n) continue;
+        if (n == 2 && !strcmp(t[0], "onto")) { snprintf(r->ontoname, sizeof r->ontoname, "%s", t[1]); continue; }
+        Rule q = { find(w->aname, w->na, t[0]), 0, -1, 0, 0, 0, 1, -1, -1, -1, 0, 0, 0, 0 }; const char *bad = NULL; int i = 3;
+        if (r->nrule == HH_RULES) bad = "too many rules"; else if (n < 3 || strcmp(t[1], "+=")) bad = "expected OUT += ..."; else if (q.out < 0) bad = t[0]; else if (!number(t[2], &q.c)) bad = t[2];
+        if (!bad && (n == 3 || strcmp(t[3], "*"))) { q.c0 = q.c; q.c = 0; }
+        else if (!bad) {
+            if (n < 5 || (q.in = source(w, t[4])) < 0) bad = n < 5 ? "expected a channel after *" : t[4]; i = 5;
+            if (!bad && i + 1 < n && !strcmp(t[i], "*")) { if ((q.by = source(w, t[i + 1])) < 0) bad = t[i + 1]; i += 2; }
+            if (!bad && i + 1 < n && (!strcmp(t[i], "+") || !strcmp(t[i], "-"))) { if (!number(t[i + 1], &q.c0)) bad = t[i + 1]; if (t[i][0] == '-') q.c0 = -q.c0; i += 2; }
+        }
+        for (int g = 0; !bad && i < n; g++, i += 4) {
+            if (g > 2 || i + 3 >= n || strcmp(t[i], g ? "and" : "if") || (strcmp(t[i + 2], ">") && strcmp(t[i + 2], "<"))) { bad = t[i]; break; }
+            int at = source(w, t[i + 1]); float v, s = t[i + 2][0] == '<' ? -1 : 1; if (at < 0) { bad = t[i + 1]; break; } if (!number(t[i + 3], &v)) { bad = t[i + 3]; break; }
+            if (g == 0) q.gate = at, q.t = v, q.sign = s; else if (g == 1) q.gate2 = at, q.t2 = v, q.s2 = s; else q.gate3 = at, q.t3 = v, q.s3 = s;
+        }
+        if (bad) { snprintf(hh_err, sizeof hh_err, "line %d, near \"%s\"", ln, bad); fprintf(stderr, "%s:%d: cannot read \"%s\"\n", path, ln, bad); fclose(f); return -1; }
         r->rule[r->nrule++] = q;
     }
     fclose(f); return r->nrule;
@@ -96,7 +117,7 @@ int reflex_rules(Reflex *r, const char *path, const World *w) {
 static void enc_a(const Reflex *r, const float *x, const float *a, float *e);
 static void rest(const Reflex *r, const float *Vin, const float *base, float *a) {
     if (r->mind && base) { memcpy(a, base, sizeof(float) * r->na); return; }
-    if (r->is_v) { memcpy(a, Vin, 8 * r->nv); memcpy(a + 2 * r->nv, r->who, 4 * HH_SLOT); } else if (base) memcpy(a, base, sizeof(float) * r->na); else memset(a, 0, sizeof(float) * r->na);
+    if (r->is_v) { memcpy(a, Vin, 8 * r->nv); memcpy(a + 2 * r->nv, r->who, 4 * HH_SLOT); if (hh_words) memcpy(a + 2 * r->nv + HH_SLOT - 4, Vin + 2 * r->nv + HH_SLOT - 4, 16); } else if (base) memcpy(a, base, sizeof(float) * r->na); else memset(a, 0, sizeof(float) * r->na);
 }
 
 void reflex_act(const Reflex *r, const float *x, const float *Vin, const float *base, float *a) {
@@ -112,10 +133,15 @@ void reflex_act(const Reflex *r, const float *x, const float *Vin, const float *
     }
     for (int k = 0; k < r->nrule; k++) {
         const Rule *q = &r->rule[k];
-        if (q->gate < 0 || q->sign * (x[q->gate] - q->t) > 0) a[q->out] += q->c * x[q->in] + q->c0;
+#define SRC(i) ((i) < HH_MY ? x[i] : (i) < HH_WAS ? Vin[(i) - HH_MY] : hh_was ? hh_was[(i) - HH_WAS] : 0)
+        if (q->gate >= 0 && !(q->sign * (SRC(q->gate) - q->t) > 0)) continue;
+        if (q->gate2 >= 0 && !(q->s2 * (SRC(q->gate2) - q->t2) > 0)) continue;
+        if (q->gate3 >= 0 && !(q->s3 * (SRC(q->gate3) - q->t3) > 0)) continue;
+        a[q->out] += (q->c ? q->c * SRC(q->in) * (q->by >= 0 ? SRC(q->by) : 1) : 0) + q->c0;
     }
     if (r->is_v) for (int i = 0; i < r->nv; i++) {
         a[i] = fminf(8, fmaxf(-8, a[i])); a[r->nv + i] = fminf(1, fmaxf(0, a[r->nv + i]));
+        if (hh_words && i < 4) { float *z = a + 2 * r->nv + HH_SLOT - 4 + i; *z = fminf(8, fmaxf(-8, *z)); }
     } else for (int i = 0; i < r->na; i++) a[i] = fminf(1, fmaxf(-1, a[i]));
 }
 
