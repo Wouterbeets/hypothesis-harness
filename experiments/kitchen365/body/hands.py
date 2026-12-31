@@ -176,6 +176,13 @@ class Hands(Body):
         if s.goto(b):
             s.sync(); ok = s.grasp_ok(body, p, R)
             if ok: q, qp = ok
+            else:
+                n = 0; f = np.array([np.cos(s.base()[2]), np.sin(s.base()[2])]); s.sync()       # stopped a little off: look again from where it really stands
+                for sc, p2, R2, w2 in s.grasps(body, prefer=prefer, toward=f, maxw=maxw):
+                    if n > 60: break
+                    if filt and not filt(p2, R2) or not s.hand_free(p2, R2, mine) or not s.hand_free(p2 - R2[:, 2] * .09, R2) or then and not s.hand_there(body, p2, R2, **then[1]): continue
+                    n += 1; ok = s.grasp_ok(body, p2, R2)
+                    if ok: p, R, w, (q, qp) = p2, R2, w2, ok; z = R[:, 2]; s.note(again="from here"); break
         bad.append((p, z)); s.grip = -1.0
         s.reach(p - z * .09, R, q=qp); s.go(p - z * .09, R, tol=.005, settle=12); sh = s.d.xpos[body] - p0
         if .003 < np.linalg.norm(sh) < .05: p = p + sh          # it moved since the plan was made
@@ -196,7 +203,7 @@ class Hands(Body):
             except Miss as e:
                 s.note(miss="place", why=str(e), k=k)
                 if not s.held or not s.touch(s.held["body"]) or k == tries - 1: raise
-                here = False
+                here = 'blocked' in str(e)
     def _fit(s, spots, st, n=24, budget=14, R0=None, yaws=16, gap=.012, over=.10, ignore=None, drop=False, **_):
         """scratch search: from which place, with which arm pose, can the held thing go to one of the spots? spots may carry a rim height as 4th number"""
         h = s.held; body = h["body"]; P, _ = s.cloud(body); R0 = s.upright(body) if R0 is None else R0; best = None; ntest = 0; why = {}; t0 = time.time(); cur = s.base4(); Q = s.pose(body)[1]
@@ -249,6 +256,8 @@ class Hands(Body):
         b, e, E, q, (pu, qu) = best; s.note(place=h.get("name"), move=round(float(np.linalg.norm(b[:2] - cur[:2])), 2), plan_s=round(time.time() - t0, 1))
         if s.goto(b):
             if not s.touch(body): s.snap("dropped"); s.detach(); raise Miss("dropped on the way")
+            fit = s._fit(spots, [s.base4()], 60, 5, R0, yaws, gap, over, ignore, drop)[0]      # the wheels stop a little off: fit again from where it really stands
+            if fit: b, e, E, q, (pu, qu) = fit
         s.reach(pu, E, q=qu, ignore=ignore); s.go(e, E, v=.02, tol=.008, settle=12)
         if let: s.release(away)
         return True
