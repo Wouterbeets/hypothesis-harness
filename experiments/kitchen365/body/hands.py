@@ -27,10 +27,10 @@ class Hands(Body):
             p = a[i] + (b[i] - a[i]) * u[:, None] + (c[i] - a[i]) * v[:, None]; nn = cr[i] / (2 * A[i][:, None] + 1e-12)
             R = kin.geom_xmat[g].reshape(3, 3); fn = Q.T @ (R @ (cr / (2 * A[:, None] + 1e-12)).T); fo = (fn * (Q.T @ ((R @ a_all(V, F).T).T + kin.geom_xpos[g] - B).T)).sum(0); HS.append((fn[:, A > 1e-9], fo[A > 1e-9])); P.append(Q.T @ ((R @ p.T).T + kin.geom_xpos[g] - B).T); N.append(Q.T @ (R @ nn.T)); W.append(np.full(n, A.sum()))
         for i in range(len(P)):          # faces between the pieces a thing is made of are not surface
-            X = P[i] + N[i] * .0015
             buried = np.zeros(n, bool)
-            for j, (fn, fo) in enumerate(HS):
-                if j != i: buried |= ((X.T @ fn) - fo < 0).all(1)
+            for X in (P[i] + N[i] * .0015, P[i] + N[i] * .009):      # nor is a gap no finger fits in
+                for j, (fn, fo) in enumerate(HS):
+                    if j != i: buried |= ((X.T @ fn) - fo < 0).all(1)
             W[i] = np.where(buried, 0, W[i])
         P, N, W = np.concatenate(P, 1).T, np.concatenate(N, 1).T, np.concatenate(W); k = W > 0; P, N, W = P[k], N[k], W[k]; i = rng.choice(len(P), min(n * 2, len(P)), replace=False, p=W / W.sum())
         s._cloud[key] = (P[i], N[i]); return s._cloud[key]
@@ -129,6 +129,18 @@ class Hands(Body):
         if s.err(p, R)[0] < .03: return
         try: s.reach(p, R, q=s.q0.copy(), v=.05, budget=2, tol=.03)
         except Miss: s.go(s.eef()[0] + [0, 0, .06], v=.04, settle=2); s.go(p, R, v=.04, settle=4)
+    def pinch(s, part, n=20):
+        """close the fingers by feel: tips that rub on something else cannot close, so give way a little"""
+        P, Q = s.target_now(); s.grip = 1.0; back = 0; w0 = s.width()
+        for i in range(n):
+            c = s.d.contact.geom[:s.d.ncon]; f = [(a, b) if s.hand[a] else (b, a) for a, b in c if s.hand[a] != s.hand[b]]
+            if i > 3 and back < .009 and any(b not in part for a, b in f): back += .0015
+            s.step((P - Q[:, 2] * back, Q)); w = s.width()
+            if i > 10 and abs(w - w0) < .0004 and any(b in part for a, b in f): break
+            w0 = w
+    def roomy(s, q, pen=-.010):
+        """does the arm keep a centimetre from everything here? the base never stops exactly where it was planned"""
+        return not s.hits(q, lambda a, b: s.hand[a] or s.basegeom[a], pen)
     # ---- pick
     def pick(s, name, tries=4, prefer=(0, 0, -1), maxw=.074, here=True, lift=.10, filt=None, budget=14, body=None, then=None):
         """then = (spots, options of place): only take it in a way that also lets it be set down there, if such a way is found"""
@@ -143,11 +155,11 @@ class Hands(Body):
                 if str(e).startswith("no grasp"): then = None
     def _pick(s, name, body, bad, prefer, maxw, here, lift, filt, budget, then=None):
         t0 = time.time(); p0 = s.d.xpos[body].copy(); cur = s.base4(); best = None
-        st = ([cur] if here else []) + s.stands(p0); tested = 0; s.no = {}; mine = lambda a, b: s.root[s.m.geom_bodyid[b]] == s.root[body]; plan_b = there = None; nthen = 0
+        B = s.pose(body)[1]; st = ([cur] if here else []) + s.stands(p0); tested = 0; s.no = {}; mine = lambda a, b: s.root[s.m.geom_bodyid[b]] == s.root[body]; plan_b = there = tight = None; nthen = ntight = 0
         if then: budget *= 2; s._there = [np.asarray(x, float) for x in then[0]]
         for b in st + [np.array([*x[:3], h]) for h in (.18, .32) for x in st[:7]]:            # if nothing works at the usual height, try from higher up
             f = np.array([np.cos(b[2]), np.sin(b[2])]); n = m = 0
-            G = sorted(((sc + 1.0 * sum(np.linalg.norm(p - x) < .025 and R[:, 2] @ Z > .8 for x, Z in bad), p, R, w) for sc, p, R, w in s.grasps(body, prefer=prefer, toward=f, maxw=maxw)), key=lambda x: x[0]); G = s.mixed(G)
+            G = sorted(((sc + sum(2 * (np.linalg.norm(p - (B @ x + p0)) < .02) + (np.linalg.norm(p - (B @ x + p0)) < .045) * (abs(R[:, 0] @ B @ y) > .8) for x, y in bad), p, R, w) for sc, p, R, w in s.grasps(body, prefer=prefer, toward=f, maxw=maxw)), key=lambda x: x[0]); G = s.mixed(G)
             s.sync(); s.put_base(b)
             for sc, p, R, w in G:
                 if filt and not filt(p, R): continue
@@ -160,6 +172,9 @@ class Hands(Body):
                 n += 1; ok = s.grasp_ok(body, p, R)
                 if ok and not s.drivable(b): s.no['no way there'] = s.no.get('no way there', 0) + 1; break
                 if ok: s.sync(); s.put_base(b)
+                if ok and np.linalg.norm(b[:2] - cur[:2]) > .02 and not s.roomy(ok[0]):
+                    tight = tight or (b, p, R, ok, w, sc); ntight += 1
+                    if ntight < 25: continue
                 if ok:
                     best = (b, p, R, ok, w, sc)
                     if not then: break
@@ -171,6 +186,7 @@ class Hands(Body):
                 if n > 50: break
             tested += n
             if best or time.time() - t0 > budget: break
+        best = best or (None if plan_b else tight)
         if not best and plan_b: best = plan_b; s.note(then=f"none of {nthen} grasps fits the place", why=sorted(fit[1].items(), key=lambda x: -x[1])[:3])
         if not best: raise Miss(f"no grasp of {name} ({tested} tested from {len(st)} places) {sorted(s.no.items(), key=lambda x: -x[1])[:5]}")
         b, p, R, (q, qp), w, sc = best; z = R[:, 2]; s.note(pick=name, w=round(w, 3), down=round(-z[2], 2), move=round(float(np.linalg.norm(b[:2] - cur[:2])), 2), plan_s=round(time.time() - t0, 1))
@@ -184,11 +200,11 @@ class Hands(Body):
                     if filt and not filt(p2, R2) or not s.hand_free(p2, R2, mine) or not s.hand_free(p2 - R2[:, 2] * .09, R2) or then and not s.hand_there(body, p2, R2, **then[1]): continue
                     n += 1; ok = s.grasp_ok(body, p2, R2)
                     if ok: p, R, w, (q, qp) = p2, R2, w2, ok; z = R[:, 2]; s.note(again="from here"); break
-        bad.append((p, z)); s.grip = -1.0
+        bad.append((B.T @ (p - p0), B.T @ R[:, 0])); s.grip = -1.0       # remembered on the thing itself
         s.reach(p - z * .09, R, q=qp); s.go(p - z * .09, R, tol=.005, settle=12); sh = s.d.xpos[body] - p0
         if .003 < np.linalg.norm(sh) < .05: p = p + sh          # it moved since the plan was made
         a = s.err(p - z * .09, R); s.go(p, R, v=.02, tol=.005, settle=26); s.sync()
-        sit = f"(before {a[0]:.3f} {a[1]:.2f}, at {((s.eef()[0] - p) @ R).round(3).tolist()} {s.err(p, R)[1]:.2f}, elbow {np.abs(s.q() - q).max():.2f}, thing moved {np.linalg.norm(s.d.xpos[body] - p0):.3f}, touching {s.touching()})"; s.gripper(True, 13)
+        sit = f"(before {a[0]:.3f} {a[1]:.2f}, at {((s.eef()[0] - p) @ R).round(3).tolist()} {s.err(p, R)[1]:.2f}, elbow {np.abs(s.q() - q).max():.2f}, thing moved {np.linalg.norm(s.d.xpos[body] - p0):.3f}, touching {s.touching()})"; s.pinch(set(s.geoms(body)))
         if s.width() < .0015 and w > .006 or not s.touch(body): raise Miss("closed on nothing " + sit)
         s.attach(body); z0 = s.d.xpos[body][2]; e, E = s.eef()
         s.go(e + [0, 0, .02], E, v=.005, settle=0); s.go(e + [0, 0, lift], E, v=.015, tol=.02, settle=6)
@@ -208,7 +224,7 @@ class Hands(Body):
                 here = 'blocked' in str(e) or 'elbow can' in str(e)
     def _fit(s, spots, st, n=24, budget=14, R0=None, yaws=16, gap=.012, over=.10, ignore=None, drop=False, **_):
         """scratch search: from which place, with which arm pose, can the held thing go to one of the spots? spots may carry a rim height as 4th number"""
-        h = s.held; body = h["body"]; P, _ = s.cloud(body); R0 = s.upright(body) if R0 is None else R0; best = None; ntest = 0; why = {}; t0 = time.time(); cur = s.base4(); Q = s.pose(body)[1]
+        h = s.held; body = h["body"]; P, _ = s.cloud(body); R0 = s.upright(body) if R0 is None else R0; best = tight = None; ntight = 0; ntest = 0; why = {}; t0 = time.time(); cur = s.base4(); Q = s.pose(body)[1]
         for b in st:
             s.sync(); s.put_base(b); o = s.d2.site_xpos[s.org].copy(); C = []
             for sp in spots:
@@ -232,11 +248,12 @@ class Hands(Body):
                 for dv in ([0, 0, over], [0, 0, over / 2], [-.10 * np.cos(b[2]), -.10 * np.sin(b[2]), .03], [-.13 * np.cos(b[2]), -.13 * np.sin(b[2]), .004]):
                     qu = s.ik(e + dv, E, q)
                     if qu is not None and np.abs(qu - q).max() < 1 and not s.hits(qu, ignore, pen=.004): up = (e + dv, qu); break
+                if up is not None and np.linalg.norm(b[:2] - cur[:2]) > .02 and not s.roomy(q) and ntight < 25: ntight += 1; tight = tight or (b, e, E, q, up); continue
                 if up is None: why["above"] = why.get("above", 0) + 1; continue
                 if not s.drivable(b): why['no way there'] = why.get('no way there', 0) + 1; break
                 best = (b, e, E, q, up); break
             if best or time.time() - t0 > budget: break
-        return best, why, ntest
+        return best or tight, why, ntest
     def hand_there(s, body, p, R, R0=None, yaws=16, gap=.012, ignore=None, drop=False, facing=None, tries=30, **_):
         """cheap look ahead: holding it like this, would the hand alone fit at one of the places it should go to?"""
         P, _ = s.cloud(body); R0 = s.upright(body) if R0 is None else R0; X, Q = s.pose(body); hp, hR = R.T @ (X - p), R.T @ Q
@@ -261,8 +278,11 @@ class Hands(Body):
             if not s.touch(body): s.snap("dropped"); s.detach(); raise Miss("dropped on the way")
             fit = s._fit(spots, [s.base4()], 60, 5, R0, yaws, gap, over, ignore, drop)[0]      # the wheels stop a little off: fit again from where it really stands
             if fit: b, e, E, q, (pu, qu) = fit
-        s._lost.append((e, E)); s.reach(pu, E, q=qu, ignore=ignore); s.go(e, E, v=.02, tol=.008, settle=12)
-        if let: s.release(away)
+        s._lost.append((e, E)); s.reach(pu, E, q=qu, ignore=ignore); s.go(e, E, v=.02, tol=.008, settle=12); want = e + E @ h["p"]
+        if not s.touch(body): s.snap("lost"); s.detach(); raise Miss("lost it before setting it down")
+        d = want - s.d.xpos[body]; d[2] = 0
+        if .012 < np.linalg.norm(d) < .10: s.go(e + d, E, v=.015, tol=.008, settle=10)        # it shifted in the hand: aim the thing, not the hand
+        if let: s.release(away); s.note(set_down=(s.d.xpos[body] - want).round(3).tolist(), shifted=round(float(np.linalg.norm(d)), 3))
         return True
     def release(s, away=.30):
         body = s.held["body"] if s.held else None; s.gripper(False, 6); s.detach(); p, E = s.eef(); z = E[:, 2]

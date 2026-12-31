@@ -344,7 +344,7 @@ class Body:
                 w = np.clip(ey * 4 + .06 * np.sign(ey), -1, 1)
                 s.step(None, (*v, w), torso=0 if lift is None else np.clip((lift - s.lift_h()) * 20, -1, 1))
                 nb = s.base(); still = still + 1 if np.linalg.norm(nb[:2] - b[:2]) < .002 and abs(wrap(nb[2] - b[2])) < .003 else 0
-                if still > 12 and last and n < .045 and abs(ey) < .07: break
+                if still > 12 and last and n < .10 and abs(ey) < .15: s.note(near_enough=round(float(n), 3), touch=s.touching()); break      # who asked looks again from here
                 if still > 12: s.note(stuck="base", at=nb.round(3).tolist(), goal=g.round(3).tolist(), touch=s.touching()); raise Miss("base stuck")
         for _ in range(2): s.step(None)
     def torso(s, h):

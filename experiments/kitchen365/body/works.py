@@ -120,7 +120,7 @@ class Works(Hands):
         if not closed:
             e = s.err(p, R)
             if e[0] > .008 or e[1] > .1: s.note(off=[round(float(x), 3) for x in e], touch=s.touching(), elbow=round(float(np.abs(s.q() - q).max()), 2))
-            s.gripper(True, 8)
+            s.pinch(part, 14)
             if not s.hand_on(part): raise Miss("closed on nothing")
         s.ride(j, goal, tol, fin, part, lead, kind)
         if not fin() and abs(s.jval(j) - v0) < .02 * max(1, abs(goal - v0)): raise Miss(f"{kind}: did not move")

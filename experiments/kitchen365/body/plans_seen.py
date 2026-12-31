@@ -36,22 +36,29 @@ def on_part(b, joint, n=7):
             if g in G: o.append((np.hypot(x - m[0], y - m[1]), (x, y, z)))
     return [x for _, x in sorted(o, key=lambda t: t[0])]
 
+def basin(b, sink):
+    """spots on the bottom of a sink, with the height of its rim"""
+    S = [x for x in b.room(sink, margin=.12, level=.08)]; rim = max([v[3][2] for v in sink.get_int_sites(relative=False).values()]); return [(*x, rim) for x in S[:12]]
+def near(b, x, y): return np.linalg.norm(b.d.xpos[b.obj(x)][:2] - b.d.xpos[b.obj(y)][:2])
 # ---- plans
 @task("RinseSinkBasin")
 def _(b, e):
     water(b, e.sink); n = f"{e.sink.naming_prefix}spout_joint"
     for sg in (1, -1): b.work(n, sg * .75, done=lambda: b.jval(b.jid(n)) * sg > .55)
 @task("WashLettuce")
-def _(b, e): water(b, e.sink); move(b, "lettuce", lambda: [spot(b, e.sink.water_site.get("name"), up=0)], drop=True); b.wait(40)
+def _(b, e):
+    water(b, e.sink); w = b.d.site(e.sink.water_site.get("name")).xpos.copy(); P, _ = b.points(b.obj("lettuce")); box = "lettuce_container"; n = box if box in e.obj_body_id and np.ptp(P[:, :2], 0).min() > .075 else "lettuce"
+    z, _ = b.ray_down(*w[:3]); S = [(w[0] + x, w[1] + y, z, basin(b, e.sink)[0][3]) for x in (0, .02, -.02) for y in (0, .02, -.02)]
+    move(b, n, lambda: S, drop="middle", let=False, tries=4); b.wait(40); b.release()
 @task("KettleBoiling")
 def _(b, e): loc = burners(b, e.stove)[0][0]; move(b, "obj", lambda: [dict(burners(b, e.stove))[loc]], drop=True); light(b, e.stove, loc); b.tuck()
 @task("PreSoakPan")
 def _(b, e):
-    for n in ("obj1", "obj2"): move(b, n, lambda: b.room(e.sink, margin=.12, level=.08)[:12], drop="middle")
+    for n in ("obj1", "obj2"): move(b, n, lambda: basin(b, e.sink), drop="middle")
     water(b, e.sink); b.tuck()
 @task("PrepareCoffee")
 def _(b, e):
-    m = e.coffee_machine; move(b, "obj", lambda: [spot(b, m.naming_prefix + "receptacle_place_site")], drop=True, facing=b.facing(m))
+    m = e.coffee_machine; move(b, "obj", lambda: [spot(b, m.naming_prefix + "receptacle_place_site")], drop=True, facing=b.facing(m), pick=dict(prefer=(np.cos(b.facing(e.cab)), np.sin(b.facing(e.cab)), -.25)))
     b.press([b.m.geom(m.naming_prefix + n).id for n in m._start_button_names], lambda: m.get_state()["turned_on"]); b.tuck()
 @task("ScrubCuttingBoard")
 def _(b, e):
@@ -59,14 +66,17 @@ def _(b, e):
     b.place([(*(P.mean(0)[:2] - u * .07 * sg), P[:, 2].max()) for sg in (1, -1)], gap=.004, let=False); p, R = b.eef()
     d = np.array([*(P.mean(0)[:2] - p[:2]), 0]); d = d / np.linalg.norm(d); G = set(b.geoms(c)); S = set(b.geoms(b.obj("sponge"))); down = 0
     on = lambda: any(x in G and y in S or x in S and y in G for x, y in b.d.contact.geom[:b.d.ncon])
-    for x in [0] * 8 + [*np.linspace(0, .15, 30), *np.linspace(.15, 0, 30)]:       # press by feel, sweep there and back
-        down = min(.045, down + .004) if not on() else down
-        b.step((p + d * x - [0, 0, down], R))
+    side = np.array([-d[1], d[0], 0])
+    for a in [0] * 8 + [*np.linspace(0, 6 * np.pi, 170)]:       # press by feel, three flat loops over the board
+        down = min(.07, down + .004) if not on() else down
+        b.step((p + d * .07 * (1 - np.cos(a)) + side * .03 * np.sin(a) - [0, 0, down], R))
+        if e.board_contact_timer > 7: break
+    b.note(down=round(down, 3), fingers=b.d.qpos[b.fq].round(3).tolist())
     b.note(marks=e.board_contact_timer, at=[x.round(3).tolist() for x in e.board_contact_positions][:8]); b.release()
 @task("StackBowlsCabinet")
 def _(b, e): move(b, "bowl2", lambda: b.room(e.cabinet, margin=.1)[:12], facing=b.facing(e.cabinet)); fill(b, "bowl1", "bowl2", facing=b.facing(e.cabinet))
 @task("SetUpCuttingStation")
-def _(b, e): fill(b, "knife", "receptacle"); fill(b, "meat", "receptacle", avoid=("knife",))
+def _(b, e): j, c, o = b.joints(e.drawer)[0]; b.work(j, o, done=lambda: abs(b.jval(b.jid(j)) - c) > .85 * abs(o - c)); fill(b, "knife", "receptacle"); fill(b, "meat", "receptacle", avoid=("knife",))
 @task("GetToastedBread")
 def _(b, e):
     t = e.toaster; k = next(i for i in t._slot_pairs if t.check_slot_contact(e, "obj", slot_pair=i)); n = t._joint_names[f"lever_{k}"]; on = lambda: t.get_state(e, k)["turned_on"]
@@ -84,10 +94,15 @@ def _(b, e):
 @task("LoadDishwasher")
 def _(b, e):
     d = e.dishwasher; r = d._joint_names["rack"]; r = r if isinstance(r, str) else r[0]
-    for n in ("dish0", "dish1"): move(b, n, lambda: on_part(b, r)[:12], drop="middle")
+    for n in ("dish0", "dish1"):
+        if b.jval(b.jid(r)) < .8 * b.m.jnt_range[b.jid(r)][1]: b.work(r, b.m.jnt_range[b.jid(r)][1], tol=.03)
+        move(b, n, lambda: on_part(b, r)[:12], drop="middle")
     b.work(r, b.m.jnt_range[b.jid(r)][0], tol=.03); b.door(d, 0.0, done=lambda: d.is_closed(e, th=.04))
 @task("SearingMeat")
-def _(b, e): move(b, "pan", lambda: [dict(burners(b, e.stove))[e.knob]], drop=True); fill(b, "meat", "pan"); light(b, e.stove, e.knob); b.tuck()
+def _(b, e):
+    pan = lambda: np.linalg.norm(b.d.xpos[b.obj("pan")][:2] - b.d.site(e.stove.burner_sites[e.knob].get("name")).xpos[:2])
+    until(b, lambda: pan() < .12, *[lambda: move(b, "pan", lambda: [dict(burners(b, e.stove))[e.knob]], drop=True)] * 3)
+    [move(b, "meat", lambda: b.inside("pan"), drop=True) for _ in range(3) if near(b, "meat", "pan") > .055 or not in_(b, "meat", "pan")]; light(b, e.stove, e.knob); b.tuck()
 @task("PackIdenticalLunches")
 def _(b, e):
     for i in (0, 1):
@@ -95,7 +110,8 @@ def _(b, e):
 @task("SteamInMicrowave")
 def _(b, e):
     m = e.microwave; fill(b, "vegetable", "bowl"); move(b, "bowl", lambda: b.room(m)[:12], facing=b.facing(m))
-    b.door(m, 0.0); b.press(f"{m.name}_start_button", lambda: m.get_state()["turned_on"]); b.tuck()
+    b.door(m, 0.0); b.press(f"{m.name}_start_button", lambda: m.get_state()["turned_on"])
+    import robocasa.utils.object_utils as OU; b.note(closed=bool(m.is_closed(env=e)), veg=bool(in_(b, "vegetable", "bowl")), bowl=bool(OU.obj_inside_of(e, "bowl", m)), on=m.get_state()["turned_on"]); b.tuck()
 @task("StoreLeftoversInBowl")
 def _(b, e):
     fill(b, "chicken_drumstick", "bowl"); fill(b, "vegetable", "bowl", avoid=("chicken_drumstick",))
