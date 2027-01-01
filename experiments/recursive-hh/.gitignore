@@ -3,3 +3,4 @@ hh
 *.old/
 __pycache__/
 cell
+ticks.tsv

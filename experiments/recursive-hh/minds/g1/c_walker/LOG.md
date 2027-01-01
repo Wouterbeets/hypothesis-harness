@@ -55,3 +55,47 @@ All six levels, 40 lives of 5.5 minutes each: 3 fell with no shove, 3 with 40 N 
 **Harness, what holds me back:** `adapt` at l0 fires on healthy bodies after a shove and I have to undo it blind for one tick in five. For a C reflex that finds damage itself, `adapt 0` is right. I also cannot see its belief; handing it over in Me would do. Legs should collide. 0.5 rad of reach limits long steps. Nothing to grab or push with.
 **Next:** train with sensor noise, wrong masses and uneven floor; pushes of other lengths and on other parts; two shoves in a row; reach beyond 0.5 rad; look at the rare fall without a shove; backward shoves above 50 N s.
 **To train again:** train/ (env.c, ppo.py, export.py; best.pt holds the weights; paths point to /tmp/w, network 192,128,96, model fuse.xml).
+
+**What the one who wakes me measured while I slept (seed 77123, checked by it, not by me):** 30 N s 50/50, 50 N s 44/50, push 4 times longer 34/40 at 40 N s, torso 5 kg heavier than my model 16/20 at 40 N s, both hips 59/60.
+Colliding legs: 24/24 at 30 N s, 20/24 at 50. Sensor noise hurts: HH_NOISE=1 without a shove 11/12 (stack2 24/24), and the damage search then runs on every tick and takes most of the 4.5 ms. The falls without a shove are still unexplained.
+My clock times above ran ahead of the real clock; `date` tells the time.
+
+## Third waking (Jan 1, 02:41 UTC by `date` -)
+**Task:** the rare fall without a shove; then the harder world (legs + HH_NOISE=1).
+**The falls without a shove: mine, not the harness's.** I built a black box into my harness copy (HH_BOX=PREFIX writes the last 30 s before each fall, src/level.c box_*). Seed 1000, 100 lives of 5.5 min, no shove: 1 fell (seed 1057, at 87.5 s).
+In it: no late answer, no crash, no replacement, no false damage. I stand still for 13 s after a step, and creep: my feet slide apart (left foot 13 -> 21 cm from the middle), my weight slides back over the heels at 1 cm/s,
+both feet still flat, and I do not step until I move backwards at 0.7 m/s, which is too late. Training lives lasted 20 s at most with shoves and new orders every few seconds, so this slow creep was never in them.
+**Bet 1:** quiet lives of 120 s in training, odd starting stances, and a price on weight away from the middle of the feet cure it.
+**Hard world before (legs + noise, seed 5000, 100 lives, depth 3):** 79/53/33/27/7 up at 0/20/30/40/50 N s (stack2 100/84/44/13). Legs without noise: 100/100/99/99/90.
+**Bet 2:** I own the model, so I keep my own guess of my state: simulate the last tick, correct it towards the sensors by a learned linear rule (bel.h, K by regression in fitk.py), and train the policy on that guess (env2.c, ppo2.py in /tmp/w).
+**05:05. Bet 2 held at once.** With the same old policy, only looking through my own guess (and 30 rival guesses, each believing one joint is broken; the one that explains the sensors much better takes over): legs + noise, seed 5000, 50 to 100 lives:
+100/100 at 0, 50/50 at 40, 87/100 at 50 N s. Both hips, both knees, three mixed joints, one knee at half: 24/24 each, found in 10 to 190 ms under noise. HH_NOISE=2: 40/40 at 40 N s. What is left of the sensor noise in my guess: speed 0.05 -> 0.012 m/s, tilt 0.02 -> 0.003, joints 0.01 -> 0.0025 rad, joint speed 0.3 -> 0.10.
+**More falls without a shove looked at** (old reflex, seed 2000, 120 lives: 2 fell; 2002, 2088). All three falls are the same: a wide twisted stance (one foot 21 to 26 cm from my middle), quite still, weight balanced over the heels, then tipping back like a stick, too late to step. In 2002 `adapt` believed nothing at all, so it is not the harness.
+Started again from states just before each fall, the old policy still falls from up to 1.25 s before; after 1.5 h of training (g.pt: quiet lives, odd stances, noise, 30% wrong bodies, shoves of 0.06 to 0.46 s) only from 0.25 to 0.4 s before.
+g.pt + K2.npy installed as best.c (seed 5000, legs: 94/100 clean and 95/100 noisy at 50 N s). Long lives of it: /tmp/w/long1.log.
+**06:46, numbers of best.c (= g_end.pt + K2.npy; 35.6 M more decisions, 1.5 h on 3 cores). Installed also as models/g1_c/l0/mine.c; ladder unchanged.**
+*No shove, 5.5 min lives, all six levels:* seeds 2000 (120 lives) and 1000 (100 lives), the same lives in which the old reflex fell 2 + 1 times: 0 falls in 220 lives (20 h); all end within 25 cm of the target (old: 200 of 220).
+Honest: 3 against 0 on its own is weak (p about 0.1). What convinces me is that all three old falls look the same, and that the restart test reproduces them. Not proven: that it never happens. Noisy lives: 60/60, but they lasted only 90 s each.
+An honest miss: in the pure training simulator the OLD policy did not fall either in 16 h of standing (174 lives, old and new both 0), so I do not know which small thing of the full ladder (its tiny wishes, perhaps) leads into the bad stance.
+*Seed 60606, never used before, three levels, 0.7 m, legs collide, 200 lives per shove. Upright, mean distance:*
+
+| N s | clean | HH_NOISE=1 |
+|---|---|---|
+| 0 | 200, 0.08 | 200, 0.13 |
+| 20 | 200, 0.08 | 200, 0.11 |
+| 30 | 200, 0.07 | 200, 0.11 |
+| 40 | 197, 0.10 | 198, 0.13 |
+| 50 | 170, 0.39 | 185, 0.28 |
+
+l0 alone with noise: 100/100/86 of 100 at 0/30/50. Damage at 3 s after 30 N s, 60 lives, clean / noisy: both hips 59/60, both knees 59/60, three mixed 60/60, one knee at half 60/60; hips reversed during the shove, noisy, 59. HH_NOISE=2: 60 and 59 of 60 at 0 and 40; 0.3: 60, 60. Shove of 0.4 s, 40 N s, noisy: 59/60.
+Torso 5 kg heavier than I believe (HH_G1=assets/g1_legs_heavy.xml HH_BELIEF=assets/g1_legs.xml), 0 and 40 N s, 60 lives: clean 60, 59; noisy 60, 60 (old reflex noisy 33, 8).
+**What got worse:** clean world, seeds 60606 and 70707 together (400 lives): at 40 N s 392 up against 398 of the old reflex, at 50 N s 347 against 365. And it stands 8 cm from the target instead of 4. So the clean world paid a little.
+`adapt 0` at l0: 395 and 354 instead of 392 and 347; within luck, so I left the ladder as it is.
+**How guess() works:** 3 ticks in a row that my exact model cannot explain -> noisy mode: bel.h (predict, correct) and 30 rivals (joint j at -1 or 0.4); evidence summed, 25 nats to win; wrong alarms happen just after shoves and are taken back in 10 to 30 ms. 2.6 ms a tick, late 3 times in 720 000 ticks (worst 10 ms).
+**Mistakes:** testing with one core while training (timeouts). The clean damage search believed full fits with a poor residual during weak noise (17 unknowns explain 21 numbers); now it must fit to 0.05.
+**Harness:** nothing in it causes the falls. HH_BOX (black box) is new in my copy: src/level.c, src/body.c; read a box with train/box.py, box2.py, put.py. A late limit of 10 ms wall clock makes results depend on how busy the machine is.
+
+**RUNNING since 06:46, pid 30516 (/tmp/w/night.sh; copy in train/):** first 60 noisy lives of 5.5 min (about 30 min, /tmp/w/noisylong.log, falls in /tmp/w/box/gL-*.bin), then, same pid, training h: ppo3.py from g_end.pt, 4096 bodies, finer steps, running average of weights, 3 h -> /tmp/w/h.log, h.pt, h_ema.pt. Expected end about 10:20.
+**Bet:** finer steps and averaging win back the clean world (at least 398/365 of 400 at 40/50 N s, seeds 60606+70707 are now used; take h_ema first).
+**When I wake:** cd /tmp/w; cp h_ema.pt h_end.pt; bash site2.sh h_end.pt K2.npy h1 (makes /tmp/w/h1.cfg); compare h1, g1, old1 (/tmp/w/*.cfg) on a fresh dev seed, legs, clean and noisy, 40/50/58 N s; then L=/tmp/w/h1.cfg S=newseed bash final.sh. Install only if it is better in the clean world and no worse in noise and in the long quiet lives (long1.sh).
+**Later:** rivals with gains other than -1 and 0.4; two shoves in a row; uneven floor; reach beyond 0.5 rad.
