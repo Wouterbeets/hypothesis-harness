@@ -1,0 +1,27 @@
+/* l0_019 as I was born, plus what the walker would do differently if the order were corrected for how I really walk:
+ *   a = champ + walker(corrected order) - walker(raw order), two walkers with the same senses. No correction = exactly l0_019. */
+static WalkerW W; static Walker w0,w1; static int ok; static float df[12], I[3], f[3], pc[3]; static long k; static double lt=-9;
+static float cl(float x,float m){return x>m?m:x<-m?-m:x;}
+void tick(Me *me){
+  const float*x=me->x,*V=me->V;float*a=me->a; int nv=me->nv; trace(me);
+  a[A_l_ankle_pitch]+=-.25f*x[X_last_l_ankle_pitch]; a[A_r_ankle_pitch]+=-.25f*x[X_last_r_ankle_pitch];
+  a[A_waist_pitch]+=-.2f*x[X_lean_x]-.1f*x[X_spin_y]; a[A_waist_roll]+=-.15f*x[X_lean_y]-.07f*x[X_spin_x];
+  if(!ok)ok=walker_load(&W,"/tmp/gw/rh/models/golf_self/l0/walker.walker")?1:-1;
+  if(ok<0)return;
+  static const int g[3]={G_vel_x,G_vel_y,G_spin_z};
+  static const float Q[12]={-.3f,0,0,.6f,-.3f,0,-.3f,0,0,.6f,-.3f,0}, un[3]={.3f,.3f,1}, sc[3]={2,2,.25f}, top[3]={.8f,.5f,1};
+  float want[3]; for(int i=0;i<3;i++)want[i]=cl(V[g[i]]*V[g[i]+nv],top[i]/un[i]);
+  if(me->t-lt>.1||me->t<lt){memset(&w0,0,sizeof w0);w1=w0;k=0;memset(I,0,sizeof I);for(int i=0;i<3;i++)f[i]=x[g[i]],pc[i]=f[i];}      /* I just took the wheel */
+  lt=me->t; float KP_=P("KP",.3f),KI_=P("KI",.3f),c[3];
+  for(int i=0;i<3;i++){
+    f[i]+=me->dt/.4f*(x[g[i]]-f[i]); pc[i]+=me->dt/P("TAU",.8f)*(want[i]-pc[i]);      /* what I walk, and what I should walk by now */
+    float e=pc[i]-f[i]; I[i]=cl(I[i]+KI_*me->dt*e,.6f); c[i]=cl(want[i]+KP_*e+I[i],top[i]*1.25f/un[i]); }
+  if(k%2==0){float o[47],y0[12],y1[12];
+    for(int i=0;i<3;i++){o[i]=.25f*x[X_pspin_x+i];o[3+i]=x[X_pgrav_x+i];}
+    for(int i=0;i<12;i++){o[9+i]=.3f*x[X_q_l_hip_pitch+i]+Q[i]-WALKER_Q0[i];o[21+i]=.15f*x[X_dq_l_hip_pitch+i];}
+    double ph=fmod(me->t,.8)/.8*2*M_PI;o[45]=sin(ph);o[46]=cos(ph);
+    for(int i=0;i<3;i++)o[6+i]=sc[i]*un[i]*want[i]; for(int i=0;i<12;i++)o[33+i]=w0.last[i]; walker_net(&W,&w0,o,y0);
+    for(int i=0;i<3;i++)o[6+i]=sc[i]*un[i]*c[i];    for(int i=0;i<12;i++)o[33+i]=w1.last[i]; walker_net(&W,&w1,o,y1);
+    for(int i=0;i<12;i++)df[i]=.5f*(y1[i]-y0[i]);}
+  k++; if(k>40)for(int i=0;i<12;i++)a[i]+=df[i];      /* the walkers need a moment to wake up */
+}

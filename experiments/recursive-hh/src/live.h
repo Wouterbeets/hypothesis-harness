@@ -24,7 +24,7 @@ static int lv_add(Live *v, int id) {
 }
 static void lv_reset(Level *l) { Live *v = l->live; if (v) { v->at = v->cnt = v->held = v->left = 0; } }
 static Live *lv_open(Level *l) {
-    Live *v = l->live = calloc(1, sizeof *v); const World *b = l->below; Rng r = { 77 };
+    Live *v = calloc(1, sizeof *v); const World *b = l->below; Rng r = { 77 };
     for (int i = 0; i < b->nx + b->naux && v->nc < LVC; i++) if ((i < b->nv && strncmp(b->xname[i], "q.", 2)) || i >= b->nx) v->ch[v->nc++] = i;
     v->F = 1 + v->nc + LVH;
     for (int k = 0; k < LVH; k++) { int two = k & 1; for (int q = 0; q < 3; q++) { v->pa[k][q] = rng_u64(&r) % v->nc; v->pw[k][q] = q == 2 && two ? 0 : 1.2f * rng_n(&r); } v->pw[k][3] = 1.5f * (2 * rng_f(&r) - 1); }
@@ -34,7 +34,7 @@ static Live *lv_open(Level *l) {
     char p[600]; snprintf(p, sizeof p, "%s/live.bin", l->dir); FILE *f = fopen(p, "rb"); LvSum *t = malloc(sizeof *t);
     if (f) { char nm[64]; double h[4]; while (fread(nm, 64, 1, f) == 1 && fread(h, 32, 1, f) == 1 && fread(t, sizeof *t, 1, f) == 1) for (int i = 0; i < v->n; i++) if (!strcmp(nm, l->r[v->id[i]]->name) && h[1] == v->nc) { for (size_t j = 0; j < sizeof *t / 8; j++) ((double *)v->s[i])[j] += ((double *)t)[j]; v->err[i] = h[2]; } fclose(f);      /* entries of one name add up, so files of several runs may simply be joined */
         for (int i = 0; i < v->n; i++) if (v->s[i]->n > 0) { v->old[i] = malloc(sizeof *t); *v->old[i] = *v->s[i]; lv_fit(v, i); } }
-    free(t); return v;
+    free(t); __atomic_store_n(&l->live, (void *)v, __ATOMIC_RELEASE); return v;      /* other threads read it as soon as it is there */
 }
 void level_live_save(const Level *l, FILE *f) { const Live *v = l->live; if (v) for (int i = 0; i < v->n; i++) { char nm[64] = ""; snprintf(nm, 64, "%s", l->r[v->id[i]]->name); if (v->gone[i]) continue; double h[4] = { v->s[i]->n, v->nc, v->err[i], 0 }; fwrite(nm, 64, 1, f); fwrite(h, 32, 1, f); fwrite(v->s[i], sizeof(LvSum), 1, f); } }
 /* what another robot has learned since it started, added to mine */
@@ -64,11 +64,12 @@ void level_live_file(Level *pool, int nc, const char *path) {      /* what earli
     while (p->n < LVM && fread(nm, 64, 1, f) == 1 && fread(h, 32, 1, f) == 1) { int k = p->n; p->s[k] = calloc(1, sizeof(LvSum)); if (fread(p->s[k], sizeof(LvSum), 1, f) != 1 || h[1] != nc) break; pool->r[k] = calloc(1, sizeof(Reflex)); memcpy(pool->r[k]->name, nm, 64); p->id[k] = k; p->err[k] = h[2]; p->gone[k] = 1; p->n++; }      /* gone until somebody here carries it again */
     fclose(f);
 }
-void level_live_retire(Level *l, const char *name) { Live *v = l->live; if (!v) v = lv_open(l); for (int i = 1; i < l->nr; i++) if (!strcmp(l->r[i]->name, name)) for (int k = (l->r[i]->out = 1) - 1; k < v->n; k++) if (v->id[k] == i) { v->gone[k] = 1; if (v->drv == k) for (int q = 0; q < v->n; q++) if (!v->gone[q]) { v->drv = q; break; } } }
+void level_live_retire(Level *l, const char *name) { for (int i = 0; i < l->nr; i++) if (!strcmp(l->r[i]->name, name)) l->r[i]->out = 1; }      /* it leaves at my next tick, unless nobody else is left */
 /* before my tick: who drives? */
 static int lv_pick(Level *l, const float *x) {
     Live *v = l->live; if (!v) v = lv_open(l); int S = lv_step(l), nc = v->nc, nx = l->below->nx + l->below->naux; 
     for (int i = 1; i < l->nr; i++) if (l->r[i]->mind && !l->r[i]->out) { int in = 0; for (int k = 0; k < v->n; k++) in |= v->id[k] == i; if (!in) lv_add(v, i); }      /* a mind has just added one */
+    for (int k = 0; k < v->n; k++) if (!v->gone[k] && l->r[v->id[k]]->out) { int o = -1; for (int q = 0; q < v->n; q++) if (q != k && !v->gone[q] && !l->r[v->id[q]]->out) o = q; if (o < 0) break; v->gone[k] = 1; if (v->drv == k) v->drv = o, v->held = v->left = 0; }
     if (l->ticks % S == 0) {
         float f[LVF], y[HH_MAXX], Vt[HH_MAXA]; lv_feat(v, x, f);
         if (v->cnt >= 8 && v->mine[v->at] >= 5) {       /* `ahead` ticks ago somebody took or held the wheel, and kept it for most of the time since */

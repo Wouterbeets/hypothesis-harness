@@ -1,0 +1,33 @@
+l0_019 ky= top= s1000 none: 1.48 holes and 0.07 falls a minute, over 43 robot minutes, points 3.38 a minute, 1 empty batteries
+steer ky=0 top= s1000 none: 0.93 holes and 0.05 falls a minute, over 42 robot minutes, points 2.13 a minute, 0 empty batteries
+l019 ky= top= s1000 none: 1.05 holes and 0.07 falls a minute, over 41 robot minutes, points 2.50 a minute, 1 empty batteries
+steer ky=0 top= s1001 none: 0.41 holes and 0.02 falls a minute, over 43 robot minutes, points 1.05 a minute, 0 empty batteries
+steer ky=0 top= s1000 none: 0.76 holes and 0.06 falls a minute, over 34 robot minutes, points 1.91 a minute, 1 empty batteries
+steer ky=0 top= s1000 none: 0.65 holes and 0.03 falls a minute, over 34 robot minutes, points 1.61 a minute, 0 empty batteries
+l019 ky=0 top= s1002 none: 0.73 holes and 0.00 falls a minute, over 33 robot minutes, points 1.81 a minute, 0 empty batteries
+steer ky=0 top= s1002 none: 0.81 holes and 0.03 falls a minute, over 34 robot minutes, points 2.20 a minute, 0 empty batteries
+trim ky= top= s1000 none: 1.05 holes and 0.41 falls a minute, over 34 robot minutes, points 1.91 a minute, 1 empty batteries
+trim ky= top= s1002 none: 1.18 holes and 0.68 falls a minute, over 35 robot minutes, points 2.35 a minute, 0 empty batteries
+l019 ky= top= s1003 none: 1.20 holes and 0.20 falls a minute, over 34 robot minutes, points 1.99 a minute, 0 empty batteries
+trim ky= top= s1003 none: 1.23 holes and 0.34 falls a minute, over 35 robot minutes, points 2.75 a minute, 1 empty batteries
+l019 ky= top= s1000 none: 1.12 holes and 0.09 falls a minute, over 33 robot minutes, points 2.78 a minute, 0 empty batteries
+trim ky= top= s1004 none: 1.21 holes and 0.48 falls a minute, over 33 robot minutes, points 1.27 a minute, 0 empty batteries
+l019 ky= top= s1004 none: 1.26 holes and 0.18 falls a minute, over 33 robot minutes, points 3.02 a minute, 0 empty batteries
+trim ky= top= s1000 none: 0.97 holes and 1.04 falls a minute, over 33 robot minutes, points 0.62 a minute, 0 empty batteries
+wtrunk ky= top= s1000 none: 0.47 holes and 0.03 falls a minute, over 36 robot minutes, points 1.66 a minute, 0 empty batteries
+wtrunk ky= top= s1002 none: 0.50 holes and 0.00 falls a minute, over 34 robot minutes, points 1.41 a minute, 0 empty batteries
+wtrunk ky= top= s1003 none: 0.76 holes and 0.03 falls a minute, over 34 robot minutes, points 2.06 a minute, 0 empty batteries
+wtrunk ky= top= s1004 none: 0.38 holes and 0.00 falls a minute, over 34 robot minutes, points 1.05 a minute, 0 empty batteries
+compete s1000 none: 1.01 holes and 0.09 falls a minute, over 33 robot minutes, points 2.19 a minute, 0 empty batteries
+compete s1002 none: 0.95 holes and 0.06 falls a minute, over 34 robot minutes, points 1.78 a minute, 0 empty batteries
+compete s1003 none: 1.32 holes and 0.00 falls a minute, over 33 robot minutes, points 4.18 a minute, 0 empty batteries
+compete s1004 none: 1.22 holes and 0.12 falls a minute, over 33 robot minutes, points 2.70 a minute, 1 empty batteries
+F-alone s1010 none: 1.55 holes and 0.06 falls a minute, over 35 robot minutes, points 4.15 a minute, 0 empty batteries
+F-both s1010 none: 1.62 holes and 0.00 falls a minute, over 33 robot minutes, points 4.74 a minute, 0 empty batteries
+F-alone s1011 none: 1.59 holes and 0.06 falls a minute, over 34 robot minutes, points 4.26 a minute, 0 empty batteries
+F-both s1011 none: 1.47 holes and 0.00 falls a minute, over 33 robot minutes, points 4.28 a minute, 0 empty batteries
+F-alone s1012 none: 1.54 holes and 0.06 falls a minute, over 34 robot minutes, points 4.19 a minute, 0 empty batteries
+F-both s1012 none: 1.59 holes and 0.03 falls a minute, over 34 robot minutes, points 4.08 a minute, 0 empty batteries
+F-alone s1013 none: 1.43 holes and 0.00 falls a minute, over 33 robot minutes, points 3.70 a minute, 0 empty batteries
+F-both s1013 none: 1.53 holes and 0.00 falls a minute, over 33 robot minutes, points 4.62 a minute, 0 empty batteries
+l019 ky= top= s1010 none: 1.69 holes and 0.03 falls a minute, over 35 robot minutes, points 5.41 a minute, 0 empty batteries

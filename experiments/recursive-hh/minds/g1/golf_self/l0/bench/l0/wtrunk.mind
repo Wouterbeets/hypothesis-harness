@@ -1,0 +1,6 @@
+onto walker
+# the plain walker with my upright trunk: obeys forward and backward orders more exactly than champ
+waist_pitch += -0.2 * lean_x + 0
+waist_pitch += -0.1 * spin_y + 0
+waist_roll += -0.15 * lean_y + 0
+waist_roll += -0.07 * spin_x + 0

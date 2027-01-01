@@ -2,6 +2,7 @@
  *   LOG.md        its self log. Only its mind writes in it
  *   NAME.mind, NAME.c   its reflexes. A new or changed file joins the competition on all running robots within a second, a removed file leaves it.
  *                 Nothing is auditioned: reflexes compete at every tick on what the parent wants (src/live.h), and newcomers get turns to show what they bring
+ *   RETIRE        names, one a line, of born reflexes (or `rest`) that should leave the competition. The last one left always stays
  *   NAME.error    why a file could not be used
  *   SLEEP         written by the mind when it goes to sleep, one condition a line, the first that holds wakes it:
  *                     for MINUTES            of the robots' time
@@ -60,7 +61,8 @@ static void home_files(int l) {
         if (H.f[l][i].live) home_send(l, H.f[l][i].name, 1);
         snprintf(H.f[l][i].name, 64, "%s", nm); H.f[l][i].live = 1; home_send(l, to, 0); home_log(l, "joins the competition", nm);
     }
-    closedir(k); for (int i = 0; i < H.nf[l]; i++) if (!H.f[l][i].seen && H.f[l][i].live) { home_send(l, H.f[l][i].name, 1); H.f[l][i].live = 0; H.f[l][i].size = -1; home_log(l, "leaves the competition", H.f[l][i].name); }
+    closedir(k); { char b[80]; static char was[12][600]; snprintf(p, sizeof p, "%s/RETIRE", d); FILE *f = fopen(p, "r"); while (f && fgets(b, 70, f)) { b[strcspn(b, " \r\n")] = 0; char m[90]; snprintf(m, sizeof m, " %s ", b); if (b[0] && !strstr(was[l], m) && strlen(was[l]) + strlen(m) < sizeof was[l]) { strcat(was[l], m); home_send(l, b, 1); home_log(l, "leaves the competition", b); } } if (f) fclose(f); }
+    for (int i = 0; i < H.nf[l]; i++) if (!H.f[l][i].seen && H.f[l][i].live) { home_send(l, H.f[l][i].name, 1); H.f[l][i].live = 0; H.f[l][i].size = -1; home_log(l, "leaves the competition", H.f[l][i].name); }
 }
 /* on the robots' own threads, after every command */
 static void home_hook(Bot *o) {

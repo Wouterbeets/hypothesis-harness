@@ -1,0 +1,24 @@
+/* The walker, run from here so that the order it gets can be corrected: known slopes undone, the rest by slow feedback on the speed really walked. */
+static WalkerW W; static Walker w; static int ok; static float tg[12], I[3], f[3], pc[3]; static long k; static double lt=-9;
+static float cl(float x,float m){return x>m?m:x<-m?-m:x;}
+void tick(Me *me){
+  const float*x=me->x,*V=me->V;float*a=me->a; int nv=me->nv; trace(me);
+  if(!ok)ok=walker_load(&W,"/tmp/gw/rh/models/golf_self/l0/walker.walker")?1:-1;
+  if(ok<0)return;
+  static const int g[3]={G_vel_x,G_vel_y,G_spin_z};
+  if(me->t-lt>.1||me->t<lt){memset(&w,0,sizeof w);k=0;memset(I,0,sizeof I);for(int i=0;i<3;i++)f[i]=x[g[i]];}      /* I just took the wheel */
+  lt=me->t;
+  static const float Q[12]={-.3f,0,0,.6f,-.3f,0,-.3f,0,0,.6f,-.3f,0}, un[3]={.3f,.3f,1}, sc[3]={2,2,.25f};
+  float top[3]={P("TOPX",.8f),.5f,1}, ki=P("KI",.6f), kp=P("KP",.3f), want[3],c[3];
+  for(int i=0;i<3;i++){want[i]=cl(V[g[i]]*V[g[i]+nv],top[i]/un[i]); f[i]+=me->dt/.4f*(x[g[i]]-f[i]);}
+  if(V[W_spin_z]<.05f) want[2]=cl(P("KY",.5f)*V[W_goal_yaw]*(x[X_goal_yaw]-V[G_goal_yaw]),P("YM",.6f));      /* nobody orders a turn, but a heading is wished for: I turn there myself */
+  for(int i=0;i<3;i++){float e=want[i]-f[i]; if(fabsf(want[i]-pc[i])>.05f){pc[i]+=me->dt/.5f*(want[i]-pc[i]);} else pc[i]=want[i];
+    float ep=pc[i]-f[i]; I[i]=cl(I[i]+ki*me->dt*ep,P("IM",.8f)); c[i]=cl((want[i]+kp*ep+I[i])*un[i],top[i]*P("OV",1.25f)); (void)e;}
+  if(k%2==0){float o[47],y[12];
+    for(int i=0;i<3;i++){o[i]=.25f*x[X_pspin_x+i];o[3+i]=x[X_pgrav_x+i];o[6+i]=sc[i]*c[i];}
+    for(int i=0;i<12;i++){o[9+i]=.3f*x[X_q_l_hip_pitch+i]+Q[i]-WALKER_Q0[i];o[21+i]=.15f*x[X_dq_l_hip_pitch+i];o[33+i]=w.last[i];}
+    double ph=fmod(me->t,.8)/.8*2*M_PI;o[45]=sin(ph);o[46]=cos(ph);walker_net(&W,&w,o,y);
+    for(int i=0;i<12;i++)tg[i]=(WALKER_Q0[i]+.25f*y[i]-Q[i])/.5f;}
+  k++; for(int i=0;i<12;i++)a[i]=tg[i];
+  a[12]=a[13]=a[14]=0;
+}
