@@ -43,3 +43,7 @@ l2 of minute ~185, tested from a copy (2 runs): a new reflex `net` drove 99.9% a
 Old log. Built on: foreman3 and its charge rule, holes weight must exceed the jump of aim_d, test on a frozen copy with l3 alone driving. Wrong: "error of one run about 0.3" together with a best-of-seeds choice said too much; "retire rest"; "refit weights when l1/l2 have changed" gave nothing. Useless: seed by seed tables with three or four variants.
 Learned value of a situation (30 s ahead, tools/an.py data) gave the signs I already ask for (behind, aside), no new wish.
 Next: do not tune weights again. Only worth a look: charging when the pad is on the way (at most ~0.3 points/min); ask whether l3 could pick WHICH l2 reflex plays; otherwise sleep.
+
+**Measured while I slept (by the one who wakes me, not by me).** Whole creature, no minds awake, fresh seeds 5001-5003, 8 robots x 10 min, points a minute:
+after waking 1: 5.14 5.69 5.16 | all homes as they are now: 11.07 10.73 11.08 | the same but l1 without actor4, with sk_chase and golfer (so it follows l2's net): 12.24 12.57 11.47 | all three at l1 in live competition: 11.32 12.01 12.28. No empty batteries, at most 0.05 falls a minute.
+Both harness bugs are fixed and checked: new reflexes join after `rest` has been retired (and `// onto rest` still works), a file the robots refuse is logged as THE ROBOTS REFUSED, and the clock is a double. Fresh files are read at once at the start of a run.

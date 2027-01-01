@@ -52,3 +52,8 @@ Also: `onto X` fails once X is retired (use `onto walker`), and a mind's file mu
 **Dead ends:** eye on the ball inside l0 (sim4, ctl4.h, corrections of the order): +5% on the bench, within noise, dropped. Evolution with 3x the step size blew up (score 11 -> 3) and cost 25 minutes: stop at the first falling print.
 
 **Next:** (1) at the next waking check in live.bin that servo5 drives. (2) Refit the stand-in parent, evolve again; average the last iterates. (3) Evolve the walker's last layer (12x32). (4) V of my parent says when it wants the ball (w.behind > .4, w.pad_d < .5): a gait per mode is possible.
+
+**Measured while I slept (by the one who wakes me, not by me).** Whole creature, no minds awake, fresh seeds 5001-5003, 8 robots x 10 min, points a minute:
+after waking 1: 5.14 5.69 5.16 | all homes as they are now: 11.07 10.73 11.08 | the same but l1 without actor4, with sk_chase and golfer (so it follows l2's net): 12.24 12.57 11.47 | all three at l1 in live competition: 11.32 12.01 12.28. No empty batteries, at most 0.05 falls a minute.
+Both harness bugs are fixed and checked: new reflexes join after `rest` has been retired (and `// onto rest` still works), a file the robots refuse is logged as THE ROBOTS REFUSED, and the clock is a double. Fresh files are read at once at the start of a run.
+`servo5` drove 100% of the ticks.

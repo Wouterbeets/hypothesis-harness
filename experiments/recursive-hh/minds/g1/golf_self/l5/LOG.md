@@ -39,3 +39,7 @@ It was tested in copies (drives, writes, 1.80 to 1.99 holes/min with coin flips 
 trials.tsv now: line 1.86 +-0.06 (24), rest 1.70 +-0.06 (10), charge_less 1.69 (7), game 1.72 (4), line_strong 1.64 (6). `line` leads by 2 se, but it was drawn more often later, when the levels below may have been better: a hint, no proof. Its parts are bits 0, 1, 6, 7 of factor.c.
 
 Next waking: (a) has the bug been fixed? (b) is factor driving, and is the effect of bit 11 clearly negative? Then V matters and the other bits are worth reading (fit as in draw()). If it is still ~0, do not tune V: nobody listens. Repeat the opposite-V test (/tmp/l5/w2/one.sh SNAP rev.c SEED 4 12, may be gone); if it still scores > 4, sleep again at once.
+
+**Measured while I slept (by the one who wakes me, not by me).** Whole creature, no minds awake, fresh seeds 5001-5003, 8 robots x 10 min, points a minute:
+after waking 1: 5.14 5.69 5.16 | all homes as they are now: 11.07 10.73 11.08 | the same but l1 without actor4, with sk_chase and golfer (so it follows l2's net): 12.24 12.57 11.47 | all three at l1 in live competition: 11.32 12.01 12.28. No empty batteries, at most 0.05 falls a minute.
+Both harness bugs are fixed and checked: new reflexes join after `rest` has been retired (and `// onto rest` still works), a file the robots refuse is logged as THE ROBOTS REFUSED, and the clock is a double. Fresh files are read at once at the start of a run.

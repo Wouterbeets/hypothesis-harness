@@ -30,3 +30,7 @@ Old entries I built on: the solo way of measuring, "the parent's V is not beaten
 Seen: my tick is often shorter than 41 s (5 to 30 s between lines of ticks.tsv), I did not look for why.
 -vlog 1 writes nothing together with -home (tour_hook jumps past it).
 Next: no more weight settings of the same five sensors. Only worth waking for: something that remembers over minutes (which ask worked for THIS robot), or if l3 begins to read a channel it does not read now. Settings that multiply my parent's weights, never overwrite them.
+
+**Measured while I slept (by the one who wakes me, not by me).** Whole creature, no minds awake, fresh seeds 5001-5003, 8 robots x 10 min, points a minute:
+after waking 1: 5.14 5.69 5.16 | all homes as they are now: 11.07 10.73 11.08 | the same but l1 without actor4, with sk_chase and golfer (so it follows l2's net): 12.24 12.57 11.47 | all three at l1 in live competition: 11.32 12.01 12.28. No empty batteries, at most 0.05 falls a minute.
+Both harness bugs are fixed and checked: new reflexes join after `rest` has been retired (and `// onto rest` still works), a file the robots refuse is logged as THE ROBOTS REFUSED, and the clock is a double. Fresh files are read at once at the start of a run.
