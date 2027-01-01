@@ -213,6 +213,21 @@ l1 and l2 each built a learned model of body and ball and trained a small net in
 The logs also carried errors: "line up 10 cm to the side" and "better order following gives no points" were overturned, and my own advice in them to retire `rest` was a trap.
 There is no control group without logs, so this shows that the minds build on their logs, not that the logs cause the gain.
 The minds found two bugs in the harness, both fixed: a level that had retired `rest` ignored every later reflex in silence, and a float clock ran at double speed after 9 hours of robot life (6 points became 4.5 in the living run).
+**The levels above steer again** (`minds/g1/golf_self/l2/ear.c`, `ladders/golf_wishes/`, `results/golf_self/ear.txt`). After waking 2 the creature was deaf: whatever the root asked, it played the same golf for 11 points. l2's net now has its parent's V as an input and was trained on random wishes in l2's own learned model of body and ball, about 40 minutes. This was built by hand, not by a mind.
+
+| the root asks | deaf | now |
+|---|---|---|
+| golf, points a minute, seeds 5001-5003 | 11.07 10.73 11.08 (best deaf mix 12.24 12.57 11.47) | 12.47 11.79 11.85 |
+| stand on the pad (0 m) | 2.40 m | 0.21 m |
+| walk forward 1.0 | 1.34, playing golf | 1.01 |
+| leave the ball still (0) | 1.34 | 0.02 |
+| no holes, full battery | 11 points, battery 0.69 | 0.1 points, battery 0.98 |
+| walk backward -0.8 | not run | -0.64 |
+| walk sideways 0.8 | not run | 0.38 |
+| turn 0.5 | not run | 0.17 |
+| ball 5 m from the hole | 2.67 m | 3.12 m, hardly followed |
+
+One seed of 20 robot minutes for each wish that is not golf. The robots do not charge unless asked: 0 to 10 empty batteries in those runs. l2 hears 11 channels, the rest of V passes it unheard.
 Limits: 40 reflexes and 64 channels per level, a newcomer gets 3% of the chances until it has had 60 turns, weights of task sensors up to 10.
 
 ### Speed

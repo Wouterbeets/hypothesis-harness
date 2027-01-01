@@ -14,7 +14,8 @@
 #include <stdatomic.h>
 #include <sys/stat.h>
 typedef struct { int l; char path[300]; int only; int undo; char skill[24]; int join; } Swap;                /* level, reflex file; only: just that robot (a live bet), undo: back to the reflex before */
-typedef struct { float vx[12][HH_MAXX], vv[12][HH_MAXA], vp; double vt; Stack s; int id; int seen, trial[12]; double wall0; pthread_t th; long ticks[12]; float *was[12]; double t0[12]; long f0[12]; float s0[12], *seen_[12]; int nseen[12]; long hist0[12]; double qt; float qs; } Bot;
+typedef struct { float vx[12][HH_MAXX], vv[12][HH_MAXA], vp; double vt; Stack s; int id; int seen, trial[12]; double wall0; pthread_t th; long ticks[12]; float *was[12]; double t0[12]; long f0[12]; float s0[12], *seen_[12]; int nseen[12]; long hist0[12]; double qt; float qs; double *got; long ngot; } Bot;
+static int H_on(void);
 enum { SKN = 12 };
 static struct {
     int R, L, minds, stop, nshadow, hurt_on; float minutes, speed, tour, push, hurtat, asecs, tick[12]; int alives; uint64_t seed; char box[300]; double wall0;
@@ -268,5 +269,9 @@ static void tour(const char *ladder, int depth, char **over, int nover, int c, c
     T.stop = 1; snprintf(p, sizeof p, "touch %s/stop", T.box); if (system(p)) return;
     snprintf(p, sizeof p, "%s/final.txt", T.box); f = fopen(p, "w"); for (int i = 0; f && T.prices && i < T.nsk; i++) fprintf(f, "skill %s %s\n", T.skn[i], T.skf[i]); for (int l = 0; f && l < T.L; l++) fprintf(f, "%s %s %s\n", T.bot[0].s.lv[l].name, T.won[l] ? strrchr(T.inc[l], '/') + 1 : "-", T.won[l] ? T.inc[l] : "-"); if (f) fclose(f);
     if (T.minds) pthread_join(mail, NULL);
+    if (H_on()) {     /* was the root listened to? what it asked of every channel it named, and what the robots lived on average */
+        const Stack *z = &T.bot[0].s; const World *w = z->lv[1].below; int nv = w->nv, n = w->naux; printf("asked of the whole creature, and what it got:");
+        for (int i = 0; i < nv + n; i++) { int x = i < nv ? i : w->nx + i - nv; float g = i < nv ? z->root[i] : z->root[NVA(nv) + i - nv], k = i < nv ? z->root[nv + i] : z->root[NVA(nv) + n + i - nv]; if (k <= 0) continue; double t = 0; long m = 0; for (int r = 0; r < T.R; r++) if (T.bot[r].got) t += T.bot[r].got[x], m += T.bot[r].ngot; printf(" %s %.3g (weight %.3g) got %.3g,", w->xname[x], g, k, t / (m + 1e-9)); }
+        printf("\n"); }
     for (int l = T.L - 1; l >= 0; l--) { printf("%s: blamed %d times (V wrong %d, out of reach %d, fell short %d), letters %d, rewrites won %ld, lost %ld, driving: %s |", T.bot[0].s.lv[l].name, T.woke[l], T.kind[l][0], T.kind[l][1], T.kind[l][2], T.asked[l] + T.open_[l], T.won[l], T.lost[l], T.bot[T.R - 1].s.lv[l].r[T.bot[T.R - 1].s.lv[l].first]->name); Level *q = &T.bot[0].s.lv[l]; for (int k = 0; k < q->nr; k++) if (q->drove[k] * 50 > q->ticks) printf(" %s %.0f%%", q->r[k]->name, 100.0 * q->drove[k] / q->ticks); printf("\n"); }
 }

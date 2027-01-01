@@ -19,6 +19,7 @@ static struct {
     atomic_int hit[12]; int blamed[12]; int chan[12]; float lim[12]; int dir_[12]; char said[12][160]; float since[12], dur[12]; int need[12]; float worse[12]; int awake[12];
     double g0[12], n0[12], rate[12]; float mark[12]; double pts0[12]; FILE *ticks[12]; long done[12]; double sync[64]; int open;
 } H;
+static int H_on(void) { return H.on; }
 static void home_log(int l, const char *what, const char *more) { pthread_mutex_lock(&T.mu); tour_say(T.bot[0].s.lv[l].name, what, more); pthread_mutex_unlock(&T.mu); }
 static double home_points(double *minutes) { double p = 0, t = 0; for (int i = 0; i < T.R; i++) p += points(T.bot[i].s.b), t += T.bot[i].s.b->time / 60; *minutes = t; return p; }
 static void home_wake(int l, const char *why) {
@@ -69,6 +70,7 @@ static void home_hook(Bot *o) {
     Body *b = o->s.b; if (b->time - H.sync[o->id & 63] > 20) { H.sync[o->id & 63] = b->time; for (int l = 0; l < T.L; l++) if (o->s.lv[l].live) { pthread_mutex_lock(&H.mu); level_live_sync(&o->s.lv[l], &H.pool[l]); pthread_mutex_unlock(&H.mu); } }
     for (int l = 0; l < T.L; l++) {
         Level *q = &o->s.lv[l]; if (q->ticks == o->ticks[l]) continue; o->ticks[l] = q->ticks;
+        if (l == 1) { int m = q->below->nx + q->below->naux; if (!o->got) o->got = calloc(m, sizeof(double)); for (int i = 0; i < m; i++) o->got[i] += q->x[i]; o->ngot++; }
         int c = H.chan[l]; if (c >= 0 && !H.awake[l] && H.dir_[l] * (q->x[c] - H.lim[l]) > 0) atomic_store(&H.hit[l], 1 + o->id);
         if (o->id == 0 && H.ticks[l]) { fprintf(H.ticks[l], "%.2f\t%s", b->time, q->r[q->driver]->name); const World *w = q->below; for (int i = 0; i < w->nx + w->naux; i++) if (i < w->nv || i >= w->nx) fprintf(H.ticks[l], "\t%.3g", q->x[i]); fprintf(H.ticks[l], "\n"); }
     }
