@@ -20,6 +20,7 @@ void cell_names(const World *w, const char *path) {
     FILE *f = fopen(path, "w"); if (!f) return; fprintf(f, "enum { ");
     for (int i = 0; i < w->nx + w->naux; i++) if (w->xname[i][0]) ident(f, "X_", w->xname[i], i);
     for (int i = 0; i < w->nv; i++) ident(f, "G_", w->xname[i], i), ident(f, "W_", w->xname[i], w->nv + i);
+    for (int i = 0; i < w->naux; i++) ident(f, "G_", w->xname[w->nx + i], NVA(w->nv) + i), ident(f, "W_", w->xname[w->nx + i], NVA(w->nv) + w->naux + i);
     if (!w->is_v) for (int i = 0; i < w->na; i++) ident(f, "A_", w->aname[i], i);
     fprintf(f, "SAY_0 = %d };\n", 2 * w->nv + HH_SLOT - 4); fclose(f);
 }
@@ -55,9 +56,9 @@ void cell_life(Cell *k, double dt) {
 /* 1: a holds its answer. 0: it crashed, or is not ready in time */
 int cell_act(Cell *k, const float *x, const float *V, const float *was, float *a) {
     if (k->bad) return 0;
-    Share *s = k->s; int na = k->w->na;
+    Share *s = k->s; int na = k->w->na + NTAIL(k->w);
     if (s->done == k->asked) {       /* free: ask */
-        memcpy(s->x, x, 4 * s->nx); memcpy(s->V, V, 4 * NVA(s->nv)); if (was) memcpy(s->was, was, 4 * na); memcpy(s->a, a, 4 * na); body_raw(k->w, s->qpos, s->qvel, NULL, NULL, &s->t); s->n = k->n++;
+        memcpy(s->x, x, 4 * s->nx); memcpy(s->V, V, 4 * (NVA(s->nv) + 2 * k->w->naux)); if (was) memcpy(s->was, was, 4 * na); memcpy(s->a, a, 4 * na); body_raw(k->w, s->qpos, s->qvel, NULL, NULL, &s->t); s->n = k->n++;
         k->asked++; s->go = k->asked; ftx_wake(&s->go);
     }
     double t0 = now_s(), limit = k->dt, t = 0; int d;         /* its time limit is one tick of its own level */

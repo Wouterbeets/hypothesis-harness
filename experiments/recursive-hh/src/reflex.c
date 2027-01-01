@@ -63,7 +63,7 @@ Reflex *reflex_load(const char *path, const World *w) {
     r->sdx = fvec(NP(r->nx)); r->ascale = fvec(r->na); r->amu = fvec(r->nea); r->asd = fvec(r->nea);
     if (!rd(f, r->sdx, NP(r->nx)) || !rd(f, r->ascale, r->na) || !rd(f, r->amu, r->nea) || !rd(f, r->asd, r->nea) || !rd(f, r->who, HH_SLOT)
         || !rd_net(f, &r->pi, r->nx + r->nev, hp, r->na) || !rd_net(f, &r->f, r->nx + r->nea, hm, NP(r->nx))) { fprintf(stderr, "%s: short file\n", path); goto bad; }
-    r->has_model = 1;
+    r->has_model = 1; r->nt = NTAIL(w);
     const char *b = strrchr(path, '/'); snprintf(r->name, sizeof r->name, "%s", b ? b + 1 : path);
     char *dot = strrchr(r->name, '.'); if (dot) *dot = 0;
     fclose(f); return r;
@@ -80,10 +80,10 @@ static int find(const char (*names)[HH_NAME], int n, const char *s) {
  * A, B and G are channels, sensors, my.g.X / my.w.X / my.say.K (what my parent asked) or was.OUT (what I did last tick). */
 static int source(const World *w, const char *s) {
     int i = find(w->xname, w->nx + w->naux, s); if (i >= 0) return i;
-    int nv = w->nv; if (!strncmp(s, "my.g.", 5)) return (i = find(w->xname, nv, s + 5)) < 0 ? -1 : HH_MY + i;
-    if (!strncmp(s, "my.w.", 5)) return (i = find(w->xname, nv, s + 5)) < 0 ? -1 : HH_MY + nv + i;
+    int nv = w->nv; if (!strncmp(s, "my.g.", 5)) { if ((i = find(w->xname, nv, s + 5)) >= 0) return HH_MY + i; i = find(w->xname + w->nx, w->naux, s + 5); return i < 0 ? -1 : HH_MY + NVA(nv) + i; }
+    if (!strncmp(s, "my.w.", 5)) { if ((i = find(w->xname, nv, s + 5)) >= 0) return HH_MY + nv + i; i = find(w->xname + w->nx, w->naux, s + 5); return i < 0 ? -1 : HH_MY + NVA(nv) + w->naux + i; }
     if (!strncmp(s, "my.say.", 7) && s[7] >= '0' && s[7] < '4') return HH_MY + 2 * nv + HH_SLOT - 4 + s[7] - '0';
-    if (!strncmp(s, "was.", 4)) return (i = find(w->aname, w->na, s + 4)) < 0 ? -1 : HH_WAS + i;
+    if (!strncmp(s, "was.", 4)) return (i = find(w->aname, w->na + NTAIL(w), s + 4)) < 0 ? -1 : HH_WAS + i;
     return -1;
 }
 static int number(const char *s, float *v) { char *e; *v = strtof(s, &e); return e != s && !*e && isfinite(*v); }
@@ -97,7 +97,7 @@ int reflex_rules(Reflex *r, const char *path, const World *w) {
         if (n == 2 && !strcmp(t[0], "skill")) { snprintf(hh_skill, sizeof hh_skill, "%.20s", t[1]); continue; }
         if (hh_words) for (int i = 0; i < n; i++) { char *z = strstr(t[i], "price."); if (!z || z - t[i] > 4) continue; const char *q = z + 6; int k = !strcmp(q, "battery") ? 3 : !strcmp(q, "hole") ? 2 : !strcmp(q, "near") ? 1 : -1; if (k > 0) { snprintf(al[i], 24, "%.*ssay.%d", (int)(z - t[i]), t[i], k); t[i] = al[i]; } }     /* prices are the free slots under their one fixed meaning */
         if (n == 2 && !strcmp(t[0], "onto")) { snprintf(r->ontoname, sizeof r->ontoname, "%s", t[1]); continue; }
-        Rule q = { find(w->aname, w->na, t[0]), 0, -1, 0, 0, 0, 1, -1, -1, -1, 0, 0, 0, 0 }; const char *bad = NULL; int i = 3;
+        Rule q = { find(w->aname, w->na + NTAIL(w), t[0]), 0, -1, 0, 0, 0, 1, -1, -1, -1, 0, 0, 0, 0 }; const char *bad = NULL; int i = 3;
         if (r->nrule == HH_RULES) bad = "too many rules"; else if (n < 3 || strcmp(t[1], "+=")) bad = "expected OUT += ..."; else if (q.out < 0) bad = t[0]; else if (!number(t[2], &q.c)) bad = t[2];
         if (!bad && (n == 3 || strcmp(t[3], "*"))) { q.c0 = q.c; q.c = 0; }
         else if (!bad) {
@@ -118,7 +118,8 @@ int reflex_rules(Reflex *r, const char *path, const World *w) {
 
 static void enc_a(const Reflex *r, const float *x, const float *a, float *e);
 static void rest(const Reflex *r, const float *Vin, const float *base, float *a) {
-    if (r->mind && base) { memcpy(a, base, sizeof(float) * r->na); return; }
+    if (r->mind && base) { memcpy(a, base, sizeof(float) * (r->na + r->nt)); return; }
+    if (r->nt) memcpy(a + r->na, Vin + r->na, sizeof(float) * r->nt);
     if (r->is_v) { memcpy(a, Vin, 8 * r->nv); memcpy(a + 2 * r->nv, r->who, 4 * HH_SLOT); if (hh_words) memcpy(a + 2 * r->nv + HH_SLOT - 4, Vin + 2 * r->nv + HH_SLOT - 4, 16); } else if (base) memcpy(a, base, sizeof(float) * r->na); else memset(a, 0, sizeof(float) * r->na);
 }
 
@@ -145,6 +146,7 @@ void reflex_act(const Reflex *r, const float *x, const float *Vin, const float *
 }
 void reflex_free(Reflex *r) { cell_close(r->cell); free(r); }
 void reflex_clamp(const Reflex *r, float *a) {
+    for (int i = r->nt / 2; i < r->nt; i++) a[r->na + i] = fminf(10, fmaxf(0, a[r->na + i]));
     if (r->is_v) for (int i = 0; i < r->nv; i++) {
         a[i] = fminf(8, fmaxf(-8, a[i])); a[r->nv + i] = fminf(1, fmaxf(0, a[r->nv + i]));
         if (hh_words && i < 4) { float *z = a + 2 * r->nv + HH_SLOT - 4 + i; *z = fminf(8, fmaxf(-8, *z)); }

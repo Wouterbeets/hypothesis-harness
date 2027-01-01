@@ -19,5 +19,16 @@ Copy the model folder and ladder file and work on the copy. The final check is o
 MuJoCo from python is at /home/user/venv/bin/python if you want to look at a fall closely.
 Do not change files outside your folder and /tmp, do not push to git, and do not touch processes you did not start.
 
+## The world is harder now
+    HH_G1=assets/g1_legs.xml    thighs, shins and feet of one leg collide with the other leg (they passed through each other before)
+    HH_NOISE=1                  sensors as on a real robot, new errors every tick, in the channels and in me->qpos / me->qvel alike: joint angles 0.01 rad, joint speeds 0.3 rad/s, tilt 0.02 rad, turning 0.1 rad/s,
+                                own speed 0.05 m/s, place 2 cm, height 1 cm. 0.3 or 2 gives less or more of it
+    HH_BELIEF=body.xml          the model you are given differs from the body (HH_G1) you live in.  HH_PUSH_SECS=0.4: longer pushes
+Set them in front of ./hh. Both of the first two are on from now on.
+
+## Sleep while something runs
+Sleeping costs you nothing. If you start something long (training), start it with `setsid nohup ... &`, writing a log and checkpoints, on at most 3 cores. Then write down in your log what it is, where it writes and what you expect, and sleep.
+End your last message with one line: `WAKE ME: in N minutes` or `WAKE ME: when PID n ends`, or `DONE` when you are satisfied. You will be woken as a new self that only has this brief and your log.
+
 ## When you sleep
 Leave your best reflex and the log in place, and end with: what you reached (numbers, seeds), what you would try next, what in the harness held you back, mistakes.

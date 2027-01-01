@@ -1,0 +1,118 @@
+onto rest
+# skill: play the ball. Knows nothing of batteries. say.* here is this skill's own scratch memory
+g.vel_x += -1 * my.g.vel_x
+g.vel_y += -1 * my.g.vel_y
+say.0 += -1 * my.say.0
+say.1 += -1 * my.say.1
+say.2 += -1 * my.say.2
+say.3 += -1 * my.say.3
+# cone: negative when lined up behind the ball
+say.2 += 1 * aside * aside + -0.006
+say.2 += 0.2 * aside * aim_x
+say.2 += 0.01 * aim_x * aim_x
+say.2 += -0.1 * behind * behind
+# push
+say.0 += 2.4 * aim_x if was.say.2 < 0 and behind > 0.55
+say.0 += 0.45 * aim_x if was.say.2 < 0 and behind > 0.08 and behind < 0.55
+say.0 += 0.2 * aim_x * aim_d if was.say.2 < 0 and behind > 0.08 and behind < 0.55
+say.1 += 2.4 * aim_y if was.say.2 < 0 and behind > 0.55
+say.1 += 0.45 * aim_y if was.say.2 < 0 and behind > 0.08 and behind < 0.55
+say.1 += 0.2 * aim_y * aim_d if was.say.2 < 0 and behind > 0.08 and behind < 0.55
+# back off
+say.0 += -1.8 * aim_x if was.say.2 > 0 and behind < 0.4 and behind > 0.08
+say.1 += -1.8 * aim_y if was.say.2 > 0 and behind < 0.4 and behind > 0.08
+say.0 += -1.8 * aim_x if behind < 0.08
+say.1 += -1.8 * aim_y if behind < 0.08
+# get on the line
+say.0 += -5 * aside * aim_y if behind > 0.3 and aside < 0.22 and aside > -0.22
+say.1 += 5 * aside * aim_x if behind > 0.3 and aside < 0.22 and aside > -0.22
+say.0 += -1.6 * aim_y if behind > 0.24 and aside > 0.22 and aside < 0.8
+say.1 += 1.6 * aim_x if behind > 0.24 and aside > 0.22 and aside < 0.8
+say.0 += 1.6 * aim_y if behind > 0.24 and aside < -0.22 and aside > -0.8
+say.1 += -1.6 * aim_x if behind > 0.24 and aside < -0.22 and aside > -0.8
+say.0 += -1.6 * aim_y if aside > 0.8
+say.1 += 1.6 * aim_x if aside > 0.8
+say.0 += 1.6 * aim_y if aside < -0.8
+say.1 += -1.6 * aim_x if aside < -0.8
+# wrong side: swing out round the ball
+say.0 += 1.5 * aim_y if behind < 0.08 and aside > 0 and aside < 0.5
+say.1 += -1.5 * aim_x if behind < 0.08 and aside > 0 and aside < 0.5
+say.0 += -1.5 * aim_y if behind < 0.08 and aside < 0 and aside > -0.5
+say.1 += 1.5 * aim_x if behind < 0.08 and aside < 0 and aside > -0.5
+# play velocity to the legs
+g.vel_x += 1 * was.say.0 if was.say.0 < 2.6 and was.say.0 > -2
+g.vel_x += 0 * height + 2.6 if was.say.0 > 2.6
+g.vel_x += 0 * height + -2 if was.say.0 < -2
+g.vel_y += 1 * was.say.1 if was.say.1 < 1.6 and was.say.1 > -1.6
+g.vel_y += 0 * height + 1.6 if was.say.1 > 1.6
+g.vel_y += 0 * height + -1.6 if was.say.1 < -1.6
+# aside target = -0.1 * aim_x
+say.0 += -0.5 * aim_x * aim_y if behind > 0.3 and aside < 0.22 and aside > -0.22
+say.1 += 0.5 * aim_x * aim_x if behind > 0.3 and aside < 0.22 and aside > -0.22
+# far from the ball: hurry
+say.0 += -0.6 * aim_x if behind < 0.08 and ball_d > 0.9
+say.1 += -0.6 * aim_y if behind < 0.08 and ball_d > 0.9
+# far behind: go forward while closing the line
+say.0 += 1.6 * aim_x if was.say.2 > 0 and behind > 0.8
+say.1 += 1.6 * aim_y if was.say.2 > 0 and behind > 0.8
+w.vel_x += 0 * height + 1
+w.vel_y += 0 * height + 1
+w.vel_x += 0 * height + -5 if vel_x > 2.5
+w.vel_y += 0 * height + -5 if vel_x > 2.5
+w.vel_x += 0 * height + -5 if vel_x < -2.2
+w.vel_y += 0 * height + -5 if vel_x < -2.2
+w.vel_x += 0 * height + -5 if vel_y > 1.9
+w.vel_y += 0 * height + -5 if vel_y > 1.9
+w.vel_x += 0 * height + -5 if vel_y < -1.9
+w.vel_y += 0 * height + -5 if vel_y < -1.9
+w.vel_x += 0 * height + -5 if lean_x > 0.8
+w.vel_y += 0 * height + -5 if lean_x > 0.8
+w.vel_x += 0 * height + -5 if lean_x < -0.8
+w.vel_y += 0 * height + -5 if lean_x < -0.8
+w.vel_x += 0 * height + -5 if lean_y > 0.8
+w.vel_y += 0 * height + -5 if lean_y > 0.8
+w.vel_x += 0 * height + -5 if lean_y < -0.8
+w.vel_y += 0 * height + -5 if lean_y < -0.8
+w.vel_x += 0 * height + -5 if spin_x > 2
+w.vel_y += 0 * height + -5 if spin_x > 2
+w.vel_x += 0 * height + -5 if spin_x < -2
+w.vel_y += 0 * height + -5 if spin_x < -2
+w.vel_x += 0 * height + -5 if spin_y > 2
+w.vel_y += 0 * height + -5 if spin_y > 2
+w.vel_x += 0 * height + -5 if spin_y < -2
+w.vel_y += 0 * height + -5 if spin_y < -2
+w.vel_x += 0 * height + -5 if step_y < -1.2
+w.vel_y += 0 * height + -5 if step_y < -1.2
+w.vel_x += 0 * height + -5 if height < -0.6
+w.vel_y += 0 * height + -5 if height < -0.6
+# the body the level below was raised on: upright, facing the line to the hole
+w.height += 1
+w.lean_x += 1
+w.lean_y += 1
+w.com_x += 1
+w.com_y += 1
+w.goal_x += 1
+w.goal_y += 1
+w.goal_yaw += 1
+g.pace += 5
+w.pace += 1
+w.q.l_hip_pitch += 0.03
+w.q.l_hip_roll += 0.03
+w.q.l_hip_yaw += 0.03
+w.q.l_knee += 0.03
+w.q.l_ankle_pitch += 0.03
+w.q.l_ankle_roll += 0.03
+w.q.r_hip_pitch += 0.03
+w.q.r_hip_roll += 0.03
+w.q.r_hip_yaw += 0.03
+w.q.r_knee += 0.03
+w.q.r_ankle_pitch += 0.03
+w.q.r_ankle_roll += 0.03
+w.q.waist_yaw += 0.03
+w.q.waist_roll += 0.03
+w.q.waist_pitch += 0.03
+# turn slowly towards the line (found by the minds at 0.64 s and 41 s in an earlier run)
+w.spin_z += 1
+g.spin_z += 0.5 if goal_yaw > 0.6 and ball_d > 0.5
+g.spin_z += -0.5 if goal_yaw < -0.6 and ball_d > 0.5
+g.spin_z += 0.015 * goal_yaw

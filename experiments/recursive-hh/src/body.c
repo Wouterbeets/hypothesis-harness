@@ -54,14 +54,16 @@ static Body *lip_open(void) {
 #define NJ 15                    /* 12 leg joints and 3 waist joints are driven; arms hold still */
 enum { TASK = 22, NVG = TASK + NJ, CTX = NJ + 6 + 8 + NJ + 6, NXG = NVG + CTX + HH_META, NSP = 23 };   /* NSP: sensors of the golf course, only for rules */
 typedef struct {
-    Body b; mjData *d; float x[NXG + NSP]; float last[NJ]; int down, left; float F[2]; Rng noise; double gx, gy, gyaw;
+    Body b; uint64_t born; mjData *d; float x[NXG + NSP]; float last[NJ]; int down, left; float F[2]; Rng noise; double gx, gy, gyaw;
     int foot[2], torso, pelvis;
-    int ball, empty; double phase, hx, hy, was; float charge, holes;            /* golf: the hole, last distance ball to hole, battery, holes lately */
+    int ball, empty; double nq[64], nv[64]; double phase, hx, hy, was; float charge, holes;            /* golf: the hole, last distance ball to hole, battery, holes lately */
 } G1;
 static mjModel *M; static double q0[64];
 static char g1x[NXG + NSP][HH_NAME], g1a[NJ][HH_NAME];
 
+static void g1_feel(G1 *s); static float world_noise(void);
 static void g1_look(G1 *s) {
+    g1_feel(s);
     mjData *d = s->d; float *x = s->x; memset(x, 0, sizeof s->x);
     const double *R = d->xmat + 9 * s->pelvis, *T = d->xmat + 9 * s->torso;
     double yaw = atan2(R[3], R[0]), c = cos(yaw), sn = sin(yaw);
@@ -78,6 +80,7 @@ static void g1_look(G1 *s) {
         double f[6]; mj_contactForce(M, d, i, f);
         int g = d->contact[i].geom[0], h = d->contact[i].geom[1];
         if (s->ball && (M->geom_bodyid[g] == s->ball || M->geom_bodyid[h] == s->ball)) continue;
+        if (M->geom_bodyid[g] && M->geom_bodyid[h]) continue;                  /* a leg against a leg is no floor */
         const double *fr = d->contact[i].frame, *p = d->contact[i].pos;
         for (int k = 0; k < 2; k++) if (M->geom_bodyid[g] == s->foot[k] || M->geom_bodyid[h] == s->foot[k]) {
             load[k] += f[0]; for (int q = 0; q < 2; q++) { fh[k][q] += f[1] * fr[3 + q] + f[2] * fr[6 + q]; cp[k][q] += f[0] * p[q]; }
@@ -115,7 +118,7 @@ static void g1_look(G1 *s) {
     memcpy(e + 14, s->last, 4 * NJ); e += 14 + NJ;
     double pw[6]; mj_objectVelocity(M, d, mjOBJ_BODY, s->pelvis, pw, 1);
     for (int i = 0; i < 3; i++) { e[i] = pw[i]; e[3 + i] = -R[6 + i]; }
-    for (int i = 0; i < NVG + CTX; i++) { x[i] = x[i] > 10 ? 10 : x[i] < -10 ? -10 : x[i]; if (s->b.sense > 0) x[i] += s->b.sense * rng_n(&s->noise); }
+    for (int i = 0; i < NVG + CTX; i++) { x[i] = x[i] > 10 ? 10 : x[i] < -10 ? -10 : x[i]; float z = s->b.sense + 0.1f * world_noise(); if (z > 0) x[i] += z * rng_n(&s->noise); }
     s->down = com[2] - mz < 0.50 || T[8] < 0.7 || !isfinite(com[2]);
     x[20] = s->down ? 10 : 0;                      /* falling over is a thing a level can see coming */
     if (s->b.sport) {
@@ -132,10 +135,19 @@ static void g1_look(G1 *s) {
     }
     x[21] = s->b.pace / 2;                         /* targets reached lately: only a tour has any */
 }
+/* HH_NOISE=1: sensors as on a real robot, fresh every tick, for rules and C alike. Joint angles 0.01 rad, joint speeds 0.3 rad/s, tilt 0.02 rad, turning 0.1 rad/s, own speed 0.05 m/s, own height 1 cm, place 2 cm; channels 0.1 unit */
+static float world_noise(void) { static float z = -1; if (z < 0) z = getenv("HH_NOISE") ? atof(getenv("HH_NOISE")) : 0; return z; }
+static void g1_feel(G1 *s) {
+    float z = world_noise(); if (z <= 0) return;
+    double *q = s->nq, *v = s->nv; memcpy(q, s->d->qpos, 8 * M->nq); memcpy(v, s->d->qvel, 8 * M->nv);
+#define ERR(k) (z * (k) * rng_n(&s->noise))
+    for (int i = 0; i < 3; i++) { q[i] += ERR(i < 2 ? .02 : .01); v[i] += ERR(.05); v[3 + i] += ERR(.1); q[4 + i] += ERR(.01); }
+    mju_normalize4(q + 3); for (int j = 0; j < NJ; j++) { q[7 + j] += ERR(.01); v[6 + j] += ERR(.3); }
+}
 static const float *g1_obs(World *w) { return ((G1 *)w->self)->x; }
 static int g1_dead(World *w) { return ((G1 *)w->self)->down; }
 static void g1_reset(Body *b, uint64_t seed, float n);
-static void g1_raw(const World *w, double *q, double *v, int *nq, int *nqv, double *t) { const G1 *s = w->self; if (nq) *nq = M->nq, *nqv = M->nv; if (q) memcpy(q, s->d->qpos, 8 * M->nq), memcpy(v, s->d->qvel, 8 * M->nv); if (t) *t = s->b.time; }
+static void g1_raw(const World *w, double *q, double *v, int *nq, int *nqv, double *t) { const G1 *s = w->self; if (nq) *nq = M->nq, *nqv = M->nv; if (q) { int z = world_noise() > 0; memcpy(q, z ? s->nq : s->d->qpos, 8 * M->nq); memcpy(v, z ? s->nv : s->d->qvel, 8 * M->nv); } if (t) *t = s->b.time; }
 static void tour_next(G1 *s) {
     double far = s->b.tour * (0.7 + 0.6 * rng_f(&s->b.trng)), th = s->gyaw + 2.0 * (2 * rng_f(&s->b.trng) - 1); const double *c = s->d->subtree_com + 3;
     s->gx = c[0] + far * cos(th); s->gy = c[1] + far * sin(th); s->gyaw = th;        /* face the way it walks */
@@ -188,7 +200,7 @@ static void g1_revive(Body *b) {
     mj_forward(M, s->d); mj_subtreeVel(M, s->d); g1_look(s);
 }
 static void g1_reset(Body *b, uint64_t seed, float n) {
-    G1 *s = b->w.self; mjData *d = s->d; Rng r = { seed }; s->noise.s = seed ^ 0x55;
+    G1 *s = b->w.self; mjData *d = s->d; Rng r = { seed }; s->noise.s = seed ^ 0x55; s->born = seed;
     mj_resetData(M, d); memcpy(d->qpos, q0, sizeof(double) * M->nq);
     for (int j = 0; j < NJ; j++) { d->qpos[7 + j] += n * 0.04 * rng_n(&r); d->qvel[6 + j] = n * 0.2 * rng_n(&r); }
     double t = n * 0.03; d->qpos[4] = t * rng_n(&r); d->qpos[5] = t * rng_n(&r); mju_normalize4(d->qpos + 3);
@@ -206,6 +218,7 @@ static void g1_goal(Body *b, float dx, float dy, float yaw) {
     const double *c = s->d->subtree_com + 3, *R = s->d->xmat + 9 * s->pelvis; double w = atan2(R[3], R[0]);
     s->gx = c[0] + cos(w) * dx - sin(w) * dy; s->gy = c[1] + sin(w) * dx + cos(w) * dy; s->gyaw = w + yaw; g1_look(s);
 }
+int body_true(const World *w, double *q, double *v, uint64_t *seed) { if (w->raw != g1_raw) return 0; const G1 *s = w->self; memcpy(q, s->d->qpos, 8 * 22); memcpy(v, s->d->qvel, 8 * 21); *seed = s->born; return 22; }
 static void g1_trace(Body *b, FILE *f) { G1 *s = b->w.self; fwrite(s->d->qpos, 8, 22, f); if (b->sport && b->film2) { double z[10] = { s->hx, s->hy, b->reached, b->falls, s->d->qpos[22], s->d->qpos[23], s->d->qpos[24], s->charge, b->score, b->empties }; fwrite(z, 8, 10, b->film2); } else if (b->film2) { double z[4] = { s->gx, s->gy, b->reached, b->falls }; fwrite(z, 8, 4, b->film2); } }
 
 static void g1_model(int golf) {

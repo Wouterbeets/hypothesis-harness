@@ -7,6 +7,9 @@
 #include <time.h>
 #include <unistd.h>
 #include "skills.h"
+/* V over the channels and, in its tail, over the extra sensors */
+float V_all(const Level *l, const float *V, const float *x) { int nv = l->up.nv, n = l->up.naux; const float *t = V + NVA(nv); float s = V_of(V, x, nv); for (int i = 0; i < n; i++) if (t[n + i] != 0) s -= t[n + i] * miss_of(x[l->up.nx + i] - t[i]); return s; }
+#include "live.h"
 
 static double now_ns(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1e9 + t.tv_nsec; }
 float rng_n(Rng *r) { float u = rng_f(r) + 1e-7f, v = rng_f(r); return sqrtf(-2 * logf(u)) * cosf(6.2831853f * v); }
@@ -26,7 +29,7 @@ static void see(Level *l) {            /* what I pass up: my world's state, and 
 }
 static void up_step(World *w, const float *V) {
     Level *l = w->self; int nv = l->up.nv;
-    memcpy(l->Vin, V, sizeof(float) * l->up.na); if (l->c.deaf) memset(l->Vin + l->up.na - 4, 0, 16);
+    memcpy(l->Vin, V, sizeof(float) * (l->up.na + NTAIL(&l->up))); if (l->c.deaf) memset(l->Vin + l->up.na - 4, 0, 16);
     memcpy(l->price, V + l->up.na - 4, 16); if (l->c.skills) memset(l->Vin + l->up.na - 4, 0, 16);       /* skills are not told why they are wanted */
     float v0 = V_of(V, l->x, nv);
     l->cut_up = 0;
@@ -58,12 +61,12 @@ void level_init(Level *l, World *below, Level *child, const char *name, Cfg c) {
     snprintf(l->name, sizeof l->name, "%s", name);
     int nv = below->nv;
     static __thread char (*vn)[HH_NAME];
-    vn = calloc(NVA(nv), HH_NAME); for (int i = 0; i < HH_SLOT; i++) snprintf(vn[2 * nv + i], HH_NAME, "who.%d", i);
+    vn = calloc(NVA(nv) + 2 * below->naux, HH_NAME); for (int i = 0; i < below->naux; i++) snprintf(vn[NVA(nv) + i], HH_NAME, "g.%.20s", below->xname[below->nx + i]), snprintf(vn[NVA(nv) + below->naux + i], HH_NAME, "w.%.20s", below->xname[below->nx + i]); for (int i = 0; i < HH_SLOT; i++) snprintf(vn[2 * nv + i], HH_NAME, "who.%d", i);
     for (int i = 0; i < nv; i++) { snprintf(vn[i], HH_NAME, "g.%.20s", below->xname[i]); snprintf(vn[nv + i], HH_NAME, "w.%.20s", below->xname[i]); }
     l->up = (World){ below->nx, nv, NVA(nv), 1, below->xname, (const char (*)[HH_NAME])vn, l, up_obs, up_step, up_dead }; l->up.raw = up_raw; l->up.xml = below->xml;
     l->up.naux = below->naux; if (hh_words) for (int i = 0; i < 4; i++) snprintf(vn[2 * nv + HH_SLOT - 4 + i], HH_NAME, "say.%d", i);
     Reflex *r = calloc(1, sizeof *r);
-    l->slip = 0.05f; strcpy(r->name, "rest"); r->nx = below->nx; r->nv = nv; r->na = below->na; r->is_v = below->is_v;
+    l->slip = 0.05f; strcpy(r->name, "rest"); r->nx = below->nx; r->nv = nv; r->na = below->na; r->is_v = below->is_v; r->nt = NTAIL(below);
     l->r[0] = r; l->nr = 1;
     for (int i = 0; i < HH_MAXX; i++) l->sdx[i] = 1;
     l->ring.cap = 1024;
@@ -125,6 +128,7 @@ void level_reset(Level *l) {
     for (int i = 1; i < l->nr; i++) if (l->r[i]->cell) cell_life(l->r[i]->cell, l->tick);
     if (l->wire && !l->c.remember) { free(l->wire); l->wire = NULL; }
     if (l->c.skills) sk_reset(l);
+    if (l->c.live) lv_reset(l);
     see(l);
 }
 
@@ -227,19 +231,43 @@ static void mind_act(Level *l, int i, const float *x, float (*A)[HH_MAXA]) {
     }
 }
 
+/* ---- a black box: HH_BOX=PREFIX writes the last ticks of the bottom level before every fall to PREFIX-SEED.bin (float64 rows: t, stood_in, qpos true(22), qvel true(21), act(15), meant(15), h(15), o(15), V g.vel_x.. ) ---- */
+#define BOXN 3000
+#define BOXW 128
+typedef struct { double r[BOXN][BOXW]; long n; } Box;
+static __thread Box *box;
+static int box_on(void) { static int z = -1; if (z < 0) z = getenv("HH_BOX") != NULL; return z; }
+extern int body_true(const World *w, double *q, double *v, uint64_t *seed);
+static void box_note(Level *l, const float *meant) {
+    if (l->below->is_v) return; if (!box) box = calloc(1, sizeof *box);
+    double *r = box->r[box->n++ % BOXN], q[64], v[64], t = 0; uint64_t sd; int na = l->below->na, nv = l->up.nv; int nq = body_true(l->below, q, v, &sd); if (!nq) return;
+    l->below->raw(l->below, r + 30, r + 60, NULL, NULL, &t); int k = 0; r[k++] = t; r[k++] = l->stood_in; memcpy(r + k, q, 8 * 22); k += 22; memcpy(r + k, v, 8 * 21); k += 21;
+    for (int j = 0; j < na; j++) r[k++] = l->act[j];
+    for (int j = 0; j < na; j++) r[k++] = meant[j];
+    for (int j = 0; j < na; j++) { float o; r[k++] = level_wire(l, j, &o); }
+    for (int j = 0; j < na; j++) { float o; level_wire(l, j, &o); r[k++] = o; }
+    for (int i = 0; i < 20; i++) if (k < BOXW) { if (i == 5 || i == 6 || i == 10 || i == 17 || i == 18) { r[k++] = l->Vin[i]; if (k < BOXW) r[k++] = l->Vin[nv + i]; } }
+    for (int i = 17; i < 20; i++) r[k++] = l->x[i];
+}
+static void box_dump(Level *l) {
+    if (!box) return; double q[64], v[64]; uint64_t sd; body_true(l->below, q, v, &sd); char p[400]; snprintf(p, sizeof p, "%s-%lu.bin", getenv("HH_BOX"), sd); FILE *f = fopen(p, "wb"); if (!f) return;
+    long n = box->n < BOXN ? box->n : BOXN; for (long i = box->n - n; i < box->n; i++) fwrite(box->r[i % BOXN], 8, BOXW, f); fclose(f); box->n = 0;
+}
+
 /* ---- the loop ---- */
 void level_tick(Level *l) {
     double t0 = now_ns();
     World *b = l->below; int nv = b->nv, np = NP(b->nx), na = b->na, R = l->nr;
     float x0[HH_MAXX]; memcpy(x0, l->x, 4 * (b->nx + b->naux)); hh_was = l->act;
     if (l->c.skills) l->first = sk_pick(l, x0);
+    if (l->c.live) l->first = lv_pick(l, x0);
 
     /* everyone proposes */
     static __thread float A[HH_MAXR][HH_MAXA] __attribute__((aligned(64)));
     static __thread float P[HH_MAXR * HH_MAXX], B[HH_MAXR][3][HH_MAXX];
     const float *ap[HH_MAXR]; int fixed = l->c.quick && (l->c.solo >= 0 || l->c.proof > 1e8f), who = l->c.solo >= 0 && l->c.solo < R ? l->c.solo : l->first;   /* quick: the driver is already known, so nobody else needs to think */
     for (int i = 0; i < R; i++) { ap[i] = A[i]; if (first_pass(l->r[i])) reflex_act(l->r[i], x0, l->Vin, NULL, A[i]); }
-    for (int k = 0; k < l->nlean; k++) memcpy(l->lean + k * na, A[l->slotof[k]], 4 * na);
+    int nt = NTAIL(b); for (int k = 0; k < l->nlean; k++) memcpy(l->lean + k * na, A[l->slotof[k]], 4 * na);
     for (int i = 0; i < R; i++) if (!first_pass(l->r[i]) && !l->r[i]->mind && (!fixed || i == who || i == l->first || (l->r[who]->mind && i == l->r[who]->onto) || (l->r[l->first]->mind && i == l->r[l->first]->onto))) reflex_act(l->r[i], x0, l->Vin, leans(l, l->r[i]), A[i]);
     for (int i = 0; i < R; i++) if (l->r[i]->mind && (!fixed || i == who || i == l->first)) mind_act(l, i, x0, A);
 
@@ -286,10 +314,10 @@ void level_tick(Level *l) {
     }
     if (win != l->driver) { l->switches++; l->held = 0; l->driver = win; }
     l->held++; l->drove[win]++;
-    float a[HH_MAXA]; memcpy(a, A[win], 4 * na);
+    float a[HH_MAXA]; memcpy(a, A[win], 4 * (na + nt));
     if (l->explore) wander(l, a);
     float meant[HH_MAXA]; memcpy(meant, a, 4 * na); float got[HH_MAXA]; if (l->c.adapt > 0 && !b->is_v) adapt_action(l, a); memcpy(got, a, 4 * na); if (l->c.adapt > 0 && !b->is_v) adapt_arrive(l, got);     /* bets are about what arrives */
-    memcpy(l->act, a, 4 * na);
+    memcpy(l->act, a, 4 * (na + nt)); if (box_on()) box_note(l, meant);
 
     /* everyone bets, on the action that runs and on one that does not */
     const float *two[2] = { got, A[second] };
@@ -301,6 +329,7 @@ void level_tick(Level *l) {
     double t1 = now_ns(); double el = t1 - t0;
 
     b->step(b, a);
+    if (box_on() && !b->is_v && b->dead(b)) box_dump(l);
     int cut = l->child && l->child->cut_up; /* my child's bet broke and it came back early: nothing to grade, but news to pass on */
 
     t0 = now_ns();

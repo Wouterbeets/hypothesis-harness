@@ -36,7 +36,9 @@ struct World {
     int (*dead)(World *);
     const char *about;           /* one paragraph for the minds: units and what the injected parts expect */
     int naux;                    /* extra sensors after the nx channels: rules can read them, world models never saw them */
-    int slots; char slot[HH_SLOT][64]; /* reflexes of this world that a V may name */
+    int slots; char slot[HH_SLOT][64]; /* a V may also name the extra sensors: after its NVA(nv) numbers come naux wanted values and naux weights (NTAIL). Nets do not know them, rules and C do */
+#define NTAIL(w) ((w)->is_v ? 2 * (w)->naux : 0)
+    /* reflexes of this world that a V may name */
     void (*raw)(const World *, double *q, double *v, int *nq, int *nqv, double *t); const char *xml;   /* the body's exact pose and speed, and its model file, for reflexes written in C (NULL: it has none) */
 };
 
@@ -86,11 +88,12 @@ extern __thread const float *hh_was;
 typedef struct Cell Cell;             /* C code written by a mind, running in a process of its own (src/incell.c) */
 typedef struct Reflex {
     char name[64]; Cell *cell; int back;          /* back: the reflex that acts when the cell crashes or is late */
-    int nx, nv, na, is_v, nea, nev;               /* nea/nev: encoded action / V sizes */
+    int nx, nv, na, is_v, nt, nea, nev;               /* nea/nev: encoded action / V sizes */
     Net pi, f;
     float *sdx, *ascale, *amu, *asd;
     float who[HH_SLOT];          /* the injected reflex it leans on: the driver it asks for below, or at the bottom the one here it corrects */
     int nrule; Rule rule[HH_RULES];
+    int out;                     /* left the competition */
     int mind, onto; char ontoname[64]; /* written by a mind (.mind file): its rules add to what reflex number `onto` proposes */
     int has_model;
     void (*fn)(void *mem, const float *x, const float *Vin, float *a); void *mem; int memsize; /* an injected reflex: C code with private memory */
@@ -143,6 +146,7 @@ typedef struct {
     int quick;                   /* when the driver is fixed, only two judges bet and nobody else thinks */
     int nojudge;                 /* own model judges own proposal (ablation) */
     int deaf;                    /* words from above are not heard: say.* is my own scratch memory */
+    int live, ahead; float swap;  /* live choice by V over everything a level sees, see live.h */
     int skills, calib; float lambda;   /* isolated prototype, see skills.h: 1 = choose among sk_* reflexes by forecast fitness, 2 = at random, to learn */
 } Cfg;
 
@@ -175,7 +179,7 @@ typedef struct Level {
     /* exploration, used only while collecting */
     int explore; Rng rng; float xsig, xhold, xoff[HH_MAXA]; int xleft, xwho; float xmask;
     struct { float *buf; int n, cap, left; float keep; float tag; int mute; } tap;  /* rows kept for learning, in runs of 8 */
-    void *skills; float price[4], income;     /* what my parent pays per ball metre nearer (1), hole (2), full battery (3), next to always 1 for a metre of progress; and what I earned at its prices */
+    void *live; void *skills; float price[4], income;     /* what my parent pays per ball metre nearer (1), hole (2), full battery (3), next to always 1 for a metre of progress; and what I earned at its prices */
     void *wire;                  /* what I have learned about how my actions really arrive (see level.c) */
     int wake_flag;               /* set when this level's mind is asked for */
     char wake_why[128]; float vow, got, slack, lapse, lapsed, fadeout; /* my last tick: how much V I promised, how much came */
@@ -193,6 +197,7 @@ int level_mind(Level *l, const char *path);       /* add a mind's reflex to a ru
 float level_wire(const Level *l, int j, float *o);
 void level_wire_copy(Level *l, const Level *from);
 void level_letter(const Level *l, double tick, FILE *f);          /* what this level's mind is told when it wakes */
+void level_live_save(const Level *l, FILE *f); void level_live_sync(Level *l, Level *pool); void level_live_file(Level *pool, int nc, const char *path); void level_live_retire(Level *l, const char *name); void level_live_join(Level *l, const Level *o); void level_live_say(const Level *l, FILE *f); float V_all(const Level *l, const float *V, const float *x);
 int level_skills_n(const Level *l); void level_skills_save(const Level *l, FILE *f); void level_skills_say(const Level *l, FILE *f);
 enum { SKF = 13, SKO = 4, SKH = 13, SKM = 12 };      /* features; samples 0.64 s apart that make up 8 s; most skills */
 typedef struct {
@@ -201,5 +206,16 @@ typedef struct {
 } Skills;
 void sk_fit(Skills *s, int i); Skills *sk_open(Level *l);
 int level_skill_add(Level *l, const char *name, int reflex, const char *data);
+/* what a level knows about its competing reflexes, see live.h */
+#define LVC 64                       /* channels seen and forecast */
+#define LVH 192                      /* fixed random features, two or three channels each */
+#define LVF (1 + LVC + LVH)
+#define LVM 40
+typedef struct { double A[LVF][LVF], b[LVF][LVC], n, got; } LvSum;      /* all of it adds up over robots and lives. n: turns, got: V gained in them */
+typedef struct {
+    int nc, ch[LVC], F, n, id[LVM], drv, held, left, at, cnt, fits; short pa[LVH][3]; float pw[LVH][4];
+    float phi[9][LVF], x0[9][HH_MAXX], V0[9][HH_MAXA]; int who[9], mine[9];
+    LvSum *s[LVM], *old[LVM]; char gone[LVM]; double *L[LVM], *th[LVM]; float err[LVM], say[LVM]; long picks[LVM], switches;
+} Live;
 int level_admit(Level *l, const char *path, char *why, int n);    /* load a mind's reflex, test it on the saved window, let it in or not */
 #endif

@@ -13,7 +13,7 @@
 #include <pthread.h>
 #include <stdatomic.h>
 #include <sys/stat.h>
-typedef struct { int l; char path[300]; int only; int undo; char skill[24]; } Swap;                /* level, reflex file; only: just that robot (a live bet), undo: back to the reflex before */
+typedef struct { int l; char path[300]; int only; int undo; char skill[24]; int join; } Swap;                /* level, reflex file; only: just that robot (a live bet), undo: back to the reflex before */
 typedef struct { float vx[12][HH_MAXX], vv[12][HH_MAXA], vp; double vt; Stack s; int id; int seen, trial[12]; double wall0; pthread_t th; long ticks[12]; float *was[12]; double t0[12]; long f0[12]; float s0[12], *seen_[12]; int nseen[12]; long hist0[12]; double qt; float qs; } Bot;
 enum { SKN = 12 };
 static struct {
@@ -34,6 +34,8 @@ static void tour_apply(Bot *o) {
     for (; o->seen < n; o->seen++) {
         Swap *w = &T.swap[o->seen]; if (w->only >= 0 && w->only != o->id) continue;
         Level *q = &o->s.lv[w->l]; int k = -1;
+        if (w->join == 2) { level_live_retire(q, w->path); continue; }
+        if (w->join == 1) { int keep = q->first; level_mind(q, w->path); q->first = keep; continue; }      /* it competes from the next tick on */
         if (w->undo) { if (o->trial[w->l] >= 0) q->first = o->trial[w->l]; o->trial[w->l] = -1; continue; }
         const char *nm = strrchr(w->path, '/') + 1; for (int i = 0; i < q->nr; i++) if (!strncmp(q->r[i]->name, nm, strlen(q->r[i]->name)) && nm[strlen(q->r[i]->name)] == '.') k = i;
         if (k < 0) k = level_mind(q, w->path);
@@ -114,7 +116,9 @@ static void tour_vlog(Bot *o) {
     for (int l = 0; l < T.L; l++) memcpy(o->vx[l], o->s.lv[l].x, sizeof o->vx[l]), memcpy(o->vv[l], o->s.lv[l].Vin, sizeof o->vv[l]);
     o->vp = points(b); o->vt = b->time;
 }
+static void home_hook(Bot *o); static void home_blamed(Level *q); static int home_on(void);
 static void tour_hook(Body *b) {
+    if (home_on()) { Bot *o = b->hookarg; tour_apply(o); home_hook(o); for (int l = 0; l < T.L; l++) if (o->s.lv[l].wake_flag) o->s.lv[l].wake_flag = 0, home_blamed(&o->s.lv[l]); goto pace; }
     Bot *o = b->hookarg; if (T.vlog) tour_vlog(o); tour_apply(o); if (T.minds) tour_watch(o);
     for (int l = 0; l < T.L; l++) if (o->s.lv[l].wake_flag) { o->s.lv[l].wake_flag = 0; tour_letter(o, &o->s.lv[l], o->s.lv[l].wake_why); }
     for (int l = 0; l < T.L; l++) if (T.tick[l] > 4 && o->s.lv[l].ticks != o->ticks[l]) { o->ticks[l] = o->s.lv[l].ticks; if (!T.open_[T.minds == 1 ? T.L - 1 : l] && T.minds && (T.minds == 2 || l == T.L - 1)) tour_letter(o, &o->s.lv[l], "nothing broke, a tick of mine is over: a slow level may place a new bet"); }
@@ -122,6 +126,7 @@ static void tour_hook(Body *b) {
         float g = points(b) - o->qs; o->qt = b->time; o->qs = points(b); char why[128];
         if (g < 1) for (int l = 0; l < T.L; l++) if (!T.open_[T.minds == 1 ? T.L - 1 : l]) { snprintf(why, sizeof why, "the body did as it was told, but the game went badly: %+.1f points in 20 s", g); tour_letter(o, &o->s.lv[l], why); break; }
     }
+    pace:
     if (T.speed > 0) { double ahead = b->time / T.speed - (tour_now()); if (ahead > 0.02) { struct timespec z = { (time_t)ahead, (long)((ahead - (time_t)ahead) * 1e9) }; nanosleep(&z, NULL); } }
 }
 static void tour_start(Stack *s, uint64_t seed, float hurtat) {
@@ -220,6 +225,10 @@ static void tour_mail(void) {                                    /* the audition
         if (!did) { struct timespec z = { 0, 200000000 }; nanosleep(&z, NULL); }
     }
 }
+#include <dirent.h>
+#include <unistd.h>
+#include "self.h"
+static int home_on(void) { return H.on; }
 static void *tour_mailman(void *p) { (void)p; tour_mail(); return NULL; }
 static void tour(const char *ladder, int depth, char **over, int nover, int c, char **v) {
     const char *m = opt(c, v, "minds", "none"); T.minds = !strcmp(m, "all") ? 2 : !strcmp(m, "top") ? 1 : 0; T.R = optf(c, v, "robots", 8); T.minutes = optf(c, v, "minutes", 10); T.speed = optf(c, v, "speed", 1); T.tour = optf(c, v, "tour", 3); T.push = optf(c, v, "push", 25);
@@ -236,9 +245,11 @@ static void tour(const char *ladder, int depth, char **over, int nover, int c, c
     for (int l = 0; l < T.L; l++) T.sum[l] = calloc(4 * HH_MAXX, sizeof(double)), T.cor[l] = calloc(HH_MAXX, sizeof(double));
     const char *tr = opt(c, v, "trace", NULL); if (tr) { T.bot[0].s.b->film = fopen(tr, "wb"); snprintf(p, sizeof p, "%s.aux", tr); T.bot[0].s.b->film2 = fopen(p, "wb"); }   /* robot 0 on film */
     if (optf(c, v, "vlog", 0) > 0) { snprintf(p, sizeof p, "%s/vlog.tsv", T.box); T.vlog = fopen(p, "w"); }
+    { const char *hm = opt(c, v, "home", NULL); if (hm) home_open(hm, opt(c, v, "mind", "")); }
     T.wall0 = omp_get_wtime();
     for (int i = 0; i < T.R; i++) { Bot *o = &T.bot[i]; o->id = i; for (int l = 0; l < 12; l++) o->trial[l] = -1; o->s.b->hook = NULL; tour_start(&o->s, T.seed * 104729 + i, T.hurtat); o->s.b->hook = tour_hook; o->s.b->hookarg = o; pthread_create(&o->th, NULL, tour_bot, o); }
-    pthread_t mail; if (T.minds) pthread_create(&mail, NULL, tour_mailman, NULL);
+    pthread_t mail, keep; if (H.on) pthread_create(&keep, NULL, home_keeper, NULL);
+    if (T.minds) pthread_create(&mail, NULL, tour_mailman, NULL);
     snprintf(p, sizeof p, "%s/score.tsv", T.box); FILE *f = fopen(p, "w"); long r0 = 0, f0 = 0; double t0 = 0, p0 = 0; float next = 60;
     for (;;) {
         struct timespec z = { 0, 200000000 }; nanosleep(&z, NULL); double t = 0, lo = 1e9, po = 0; long re = 0, fa = 0, em = 0; for (int i = 0; i < T.R; i++) { Body *b = T.bot[i].s.b; t += b->time / 60; lo = fmin(lo, b->time); re += b->reached; fa += b->falls; po += points(b); em += b->empties; }
@@ -246,8 +257,12 @@ static void tour(const char *ladder, int depth, char **over, int nover, int c, c
         if (end) { printf("%s: %.2f %s and %.2f falls a minute, over %.0f robot minutes, points %.2f a minute, %ld empty batteries\n", m, re / t, T.bot[0].s.b->sport ? "holes" : "targets", fa / t, t, po / t, em); break; }
     }
     for (int i = 0; i < T.R; i++) pthread_join(T.bot[i].th, NULL);
+    if (H.on) { T.stop = 1; pthread_join(keep, NULL); for (int l = 0; l < T.L; l++) for (int i = 0; i < T.R; i++) level_live_sync(&T.bot[i].s.lv[l], &H.pool[l]); home_save(); }
     snprintf(p, sizeof p, "%s/robots.tsv", T.box); FILE *g = fopen(p, "w"); for (int i = 0; g && i < T.R; i++) { Body *b = T.bot[i].s.b; fprintf(g, "%d\t%.4f\t%.4f\t%.4f\t%ld\n", i, b->reached * 60 / b->time, b->falls * 60 / b->time, points(b) * 60 / b->time, b->empties); } if (g) fclose(g);
     if (T.vlog) fclose(T.vlog);
+    for (int l = 0; l < T.L; l++) if (T.bot[0].s.lv[l].c.live) {          /* what all robots learned about their reflexes, for BOX/lN/live.bin and the next life */
+        Level *q = &T.bot[0].s.lv[l]; for (int i = 1; i < T.R && !H.on; i++) level_live_join(q, &T.bot[i].s.lv[l]); if (H.on) for (int z = 0; z < 2; z++) for (int i = T.R - 1; i >= 0; i--) level_live_sync(&T.bot[i].s.lv[l], &H.pool[l]); snprintf(p, sizeof p, "%s/%s/live.bin", T.box, q->name); FILE *u = fopen(p, "wb"); if (u) level_live_save(q, u), fclose(u); printf("%s:\n", q->name); level_live_say(q, stdout);
+    }
     for (int l = 0; l < T.L; l++) if (level_skills_n(&T.bot[0].s.lv[l])) { snprintf(p, sizeof p, "%s/skills.bin", T.box); FILE *q = fopen(p, "wb"); snprintf(p, sizeof p, "%s/skills.tsv", T.box); FILE *u = fopen(p, "w"); for (int i = 0; i < T.R; i++) { if (q) level_skills_save(&T.bot[i].s.lv[l], q); if (u) level_skills_say(&T.bot[i].s.lv[l], u); } if (q) fclose(q); if (u) fclose(u); }
     if (tr) { fclose(T.bot[0].s.b->film); fclose(T.bot[0].s.b->film2); T.bot[0].s.b->film = T.bot[0].s.b->film2 = NULL; }
     T.stop = 1; snprintf(p, sizeof p, "touch %s/stop", T.box); if (system(p)) return;
