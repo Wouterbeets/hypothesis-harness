@@ -35,7 +35,7 @@ static void tour_apply(Bot *o) {
         Swap *w = &T.swap[o->seen]; if (w->only >= 0 && w->only != o->id) continue;
         Level *q = &o->s.lv[w->l]; int k = -1;
         if (w->join == 2) { level_live_retire(q, w->path); continue; }
-        if (w->join == 1) { int keep = q->first; level_mind(q, w->path); q->first = keep; continue; }      /* it competes from the next tick on */
+        if (w->join == 1) { int keep = q->first; if (level_mind(q, w->path) < 0 && !o->id) { char e[620]; snprintf(e, sizeof e, "%s: %.200s", w->path, hh_err[0] ? hh_err : "no room, or unreadable"); pthread_mutex_lock(&T.mu); tour_say(q->name, "THE ROBOTS REFUSED", e); pthread_mutex_unlock(&T.mu); } q->first = keep; continue; }      /* it competes from the next tick on */
         if (w->undo) { if (o->trial[w->l] >= 0) q->first = o->trial[w->l]; o->trial[w->l] = -1; continue; }
         const char *nm = strrchr(w->path, '/') + 1; for (int i = 0; i < q->nr; i++) if (!strncmp(q->r[i]->name, nm, strlen(q->r[i]->name)) && nm[strlen(q->r[i]->name)] == '.') k = i;
         if (k < 0) k = level_mind(q, w->path);

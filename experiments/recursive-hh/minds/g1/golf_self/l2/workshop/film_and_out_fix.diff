@@ -1,0 +1,88 @@
+diff -ru /tmp/gw/rh/src/body.c src/body.c
+--- /tmp/gw/rh/src/body.c	2027-01-01 07:27:21.831163617 +0000
++++ src/body.c	2027-01-01 13:45:01.718953689 +0000
+@@ -219,7 +219,8 @@
+     s->gx = c[0] + cos(w) * dx - sin(w) * dy; s->gy = c[1] + sin(w) * dx + cos(w) * dy; s->gyaw = w + yaw; g1_look(s);
+ }
+ int body_true(const World *w, double *q, double *v, uint64_t *seed) { if (w->raw != g1_raw) return 0; const G1 *s = w->self; memcpy(q, s->d->qpos, 8 * 22); memcpy(v, s->d->qvel, 8 * 21); *seed = s->born; return 22; }
+-static void g1_trace(Body *b, FILE *f) { G1 *s = b->w.self; fwrite(s->d->qpos, 8, 22, f); if (b->sport && b->film2) { double z[10] = { s->hx, s->hy, b->reached, b->falls, s->d->qpos[22], s->d->qpos[23], s->d->qpos[24], s->charge, b->score, b->empties }; fwrite(z, 8, 10, b->film2); } else if (b->film2) { double z[4] = { s->gx, s->gy, b->reached, b->falls }; fwrite(z, 8, 4, b->film2); } }
++extern __thread float wk_cmd[4];
++static void g1_trace(Body *b, FILE *f) { G1 *s = b->w.self; if (b->sport) { double z[6] = { wk_cmd[0], wk_cmd[1], wk_cmd[2], fmod(b->time, 0.8) / 0.8 * 2 * M_PI + 100 * floor(wk_cmd[3] * 100), b->time, 0 }; fwrite(s->d->qpos, 8, 29, f); fwrite(s->d->qvel, 8, 27, f); double y[4] = { s->hx, s->hy, b->falls, s->charge }; fwrite(y, 8, 4, f); fwrite(z, 8, 4, f); return; } fwrite(s->d->qpos, 8, 22, f); if (b->sport && b->film2) { double z[10] = { s->hx, s->hy, b->reached, b->falls, s->d->qpos[22], s->d->qpos[23], s->d->qpos[24], s->charge, b->score, b->empties }; fwrite(z, 8, 10, b->film2); } else if (b->film2) { double z[4] = { s->gx, s->gy, b->reached, b->falls }; fwrite(z, 8, 4, b->film2); } }
+ 
+ static void g1_model(int golf) {
+     char err[500]; const char *p = getenv("HH_G1"); if (!p) p = golf ? "assets/g1_ball.xml" : "assets/g1_feet.xml";
+diff -ru /tmp/gw/rh/src/inject.c src/inject.c
+--- /tmp/gw/rh/src/inject.c	2026-12-31 00:31:12.447069929 +0000
++++ src/inject.c	2027-01-01 13:45:01.711293411 +0000
+@@ -6,6 +6,7 @@
+ /* Unitree's pretrained leg walker. It decides every 20 ms, steps in place by default, and takes a walking speed.
+  * The speed comes from V: a wish for vel_x, vel_y or spin_z, scaled by how much V cares. */
+ static WalkerW *W; static int cv[3], cw[3], cg[3], cq[12], cd[12], nvq;
++__thread float wk_cmd[4];
+ typedef struct { Walker w; float t, target[12]; int k; } Mem;
+ float walker_every = 2, walker_tick = 0.01f;              /* set by the ladder: ticks per decision, seconds per tick */
+ extern const double *g1_pose(void);
+@@ -19,7 +20,7 @@
+             o[i] = 0.25f * x[cw[i]]; o[3 + i] = x[cg[i]]; o[6 + i] = sc[i] * c;
+         }
+         for (int i = 0; i < 12; i++) { o[9 + i] = 0.3f * x[cq[i]] + (float)q0[7 + i] - WALKER_Q0[i]; o[21 + i] = 0.05f * 3 * x[cd[i]]; o[33 + i] = m->w.last[i]; }
+-        o[45] = sin(ph); o[46] = cos(ph);
++        wk_cmd[3] = ph; o[45] = sin(ph); o[46] = cos(ph);
+         walker_net(W, &m->w, o, y);
+         for (int i = 0; i < 12; i++) m->target[i] = (WALKER_Q0[i] + 0.25f * y[i] - (float)q0[7 + i]) / 0.5f;
+     }
+diff -ru /tmp/gw/rh/src/level.c src/level.c
+--- /tmp/gw/rh/src/level.c	2027-01-01 11:50:01.001948934 +0000
++++ src/level.c	2027-01-01 14:24:35.771507555 +0000
+@@ -77,7 +77,7 @@
+ /* a mind's reflex in C: `// onto NAME` says whose proposal it starts from, `// back NAME` who acts when it cannot (default: the same) */
+ static Reflex *in_c(Level *l, const char *path) {
+     Cell *k = cell_open(path, l->below); if (!k) return NULL;
+-    Reflex *r = calloc(1, sizeof *r); *r = *l->r[0]; r->mind = 1; r->nrule = 0; r->cell = k; r->back = -1; r->ontoname[0] = 0; const char *s = strrchr(path, '/'); snprintf(r->name, sizeof r->name, "%.60s", s ? s + 1 : path); *strrchr(r->name, '.') = 0;
++    Reflex *r = calloc(1, sizeof *r); *r = *l->r[0]; r->mind = 1; r->out = 0; r->nrule = 0; r->cell = k; r->back = -1; r->ontoname[0] = 0; const char *s = strrchr(path, '/'); snprintf(r->name, sizeof r->name, "%.60s", s ? s + 1 : path); *strrchr(r->name, '.') = 0;
+     FILE *f = fopen(path, "r"); char b[400]; while (f && fgets(b, sizeof b, f)) { sscanf(b, "// onto %63s", r->ontoname); sscanf(b, "// skill %31s", hh_skill); } if (f) fclose(f);
+     return r;
+ }
+@@ -427,7 +427,7 @@
+ }
+ int level_mind(Level *l, const char *path) {
+     if (l->nr >= HH_MAXR) return -1;
+-    Reflex *r = calloc(1, sizeof *r); *r = *l->r[0]; r->nrule = 0; r->mind = 1; r->ontoname[0] = 0; r->onto = l->r[l->first]->mind ? l->r[l->first]->onto : l->first;
++    Reflex *r = calloc(1, sizeof *r); *r = *l->r[0]; r->nrule = 0; r->mind = 1; r->out = 0; r->ontoname[0] = 0; r->onto = l->r[l->first]->mind ? l->r[l->first]->onto : l->first;
+     const char *s = strrchr(path, '/'); snprintf(r->name, sizeof r->name, "%.60s", s ? s + 1 : path); char *d = strrchr(r->name, '.'); if (d) *d = 0;
+     if (d && !strcmp(strrchr(path, '.'), ".c")) { int on = r->onto; free(r); r = in_c(l, path); if (!r) return -1; r->onto = on; r->back = l->first; cell_life(r->cell, l->tick); }
+     else if (reflex_rules(r, path, l->below) <= 0) { free(r); return -1; }
+diff -ru /tmp/gw/rh/src/live.h src/live.h
+--- /tmp/gw/rh/src/live.h	2027-01-01 11:50:01.001948934 +0000
++++ src/live.h	2027-01-01 13:45:01.707336165 +0000
+@@ -66,7 +66,9 @@
+ }
+ void level_live_retire(Level *l, const char *name) { for (int i = 0; i < l->nr; i++) if (!strcmp(l->r[i]->name, name)) l->r[i]->out = 1; }      /* it leaves at my next tick, unless nobody else is left */
+ /* before my tick: who drives? */
++extern __thread float wk_cmd[4];
+ static int lv_pick(Level *l, const float *x) {
++    if (!l->depth) { static const int ci[3] = { 5, 6, 10 }; static const float un[3] = { .3f, .3f, 1 }, lm[3] = { .8f, .5f, 1 }; int nv_ = l->below->nv; for (int i = 0; i < 3; i++) { float c = l->Vin[ci[i]] * l->Vin[nv_ + ci[i]] * un[i]; wk_cmd[i] = c > lm[i] ? lm[i] : c < -lm[i] ? -lm[i] : c; } }
+     Live *v = l->live; if (!v) v = lv_open(l); int S = lv_step(l), nc = v->nc, nx = l->below->nx + l->below->naux; 
+     for (int i = 1; i < l->nr; i++) if (l->r[i]->mind && !l->r[i]->out) { int in = 0; for (int k = 0; k < v->n; k++) in |= v->id[k] == i; if (!in) lv_add(v, i); }      /* a mind has just added one */
+     for (int k = 0; k < v->n; k++) if (!v->gone[k] && l->r[v->id[k]]->out) { int o = -1; for (int q = 0; q < v->n; q++) if (q != k && !v->gone[q] && !l->r[v->id[q]]->out) o = q; if (o < 0) break; v->gone[k] = 1; if (v->drv == k) v->drv = o, v->held = v->left = 0; }
+diff -ru /tmp/gw/rh/src/tour.h src/tour.h
+--- /tmp/gw/rh/src/tour.h	2027-01-01 07:27:21.831163617 +0000
++++ src/tour.h	2027-01-01 12:49:45.683624811 +0000
+@@ -243,7 +243,7 @@
+     for (int l = 0; l < T.L; l++) { T.tick[l] = T.bot[0].s.tick[l]; Level *q = &T.bot[0].s.lv[l]; snprintf(p, sizeof p, "mkdir -p %s/%s", T.box, q->name); if (system(p)) return; if (q->r[q->first]->mind) snprintf(T.inc[l], 300, "%s/%s.%s", q->dir, q->r[q->first]->name, q->r[q->first]->cell ? "c" : "mind"); }
+     if (T.prices) for (int l = 0; l < T.L; l++) { Level *q = &T.bot[0].s.lv[l]; if (q->c.skills) for (int i = 0; i < q->nr && T.nsk < SKN; i++) if (!strncmp(q->r[i]->name, "sk_", 3)) { snprintf(T.skn[T.nsk], 24, "%.20s", q->r[i]->name + 3); snprintf(T.skf[T.nsk++], 300, "%s/%s.mind", q->dir, q->r[i]->name); } }
+     for (int l = 0; l < T.L; l++) T.sum[l] = calloc(4 * HH_MAXX, sizeof(double)), T.cor[l] = calloc(HH_MAXX, sizeof(double));
+-    const char *tr = opt(c, v, "trace", NULL); if (tr) { T.bot[0].s.b->film = fopen(tr, "wb"); snprintf(p, sizeof p, "%s.aux", tr); T.bot[0].s.b->film2 = fopen(p, "wb"); }   /* robot 0 on film */
++    const char *tr = opt(c, v, "trace", NULL); if (tr) for (int i = 0; i < T.R; i++) { snprintf(p, sizeof p, "%s.%d", tr, i); T.bot[i].s.b->film = fopen(p, "wb"); }   /* robot 0 on film */
+     if (optf(c, v, "vlog", 0) > 0) { snprintf(p, sizeof p, "%s/vlog.tsv", T.box); T.vlog = fopen(p, "w"); }
+     { const char *hm = opt(c, v, "home", NULL); if (hm) home_open(hm, opt(c, v, "mind", "")); }
+     T.wall0 = omp_get_wtime();
+@@ -264,7 +264,7 @@
+         Level *q = &T.bot[0].s.lv[l]; for (int i = 1; i < T.R && !H.on; i++) level_live_join(q, &T.bot[i].s.lv[l]); if (H.on) for (int z = 0; z < 2; z++) for (int i = T.R - 1; i >= 0; i--) level_live_sync(&T.bot[i].s.lv[l], &H.pool[l]); snprintf(p, sizeof p, "%s/%s/live.bin", T.box, q->name); FILE *u = fopen(p, "wb"); if (u) level_live_save(q, u), fclose(u); printf("%s:\n", q->name); level_live_say(q, stdout);
+     }
+     for (int l = 0; l < T.L; l++) if (level_skills_n(&T.bot[0].s.lv[l])) { snprintf(p, sizeof p, "%s/skills.bin", T.box); FILE *q = fopen(p, "wb"); snprintf(p, sizeof p, "%s/skills.tsv", T.box); FILE *u = fopen(p, "w"); for (int i = 0; i < T.R; i++) { if (q) level_skills_save(&T.bot[i].s.lv[l], q); if (u) level_skills_say(&T.bot[i].s.lv[l], u); } if (q) fclose(q); if (u) fclose(u); }
+-    if (tr) { fclose(T.bot[0].s.b->film); fclose(T.bot[0].s.b->film2); T.bot[0].s.b->film = T.bot[0].s.b->film2 = NULL; }
++    if (tr) for (int i = 0; i < T.R; i++) { fclose(T.bot[i].s.b->film); T.bot[i].s.b->film = NULL; }
+     T.stop = 1; snprintf(p, sizeof p, "touch %s/stop", T.box); if (system(p)) return;
+     snprintf(p, sizeof p, "%s/final.txt", T.box); f = fopen(p, "w"); for (int i = 0; f && T.prices && i < T.nsk; i++) fprintf(f, "skill %s %s\n", T.skn[i], T.skf[i]); for (int l = 0; f && l < T.L; l++) fprintf(f, "%s %s %s\n", T.bot[0].s.lv[l].name, T.won[l] ? strrchr(T.inc[l], '/') + 1 : "-", T.won[l] ? T.inc[l] : "-"); if (f) fclose(f);
+     if (T.minds) pthread_join(mail, NULL);

@@ -1,0 +1,13 @@
+# 8 robots x 10 min, harness with both fixes. old: homes after waking 1; now: homes after waking 2; net: now, but l1 = sk_chase + golfer, no actor4; all: now, with sk_chase, golfer and actor4 competing live at l1
+all 5001  0.05 falls a minute, over 82 robot minutes, points 11.32 a minute, 0 empty batteries
+all 5002  0.00 falls a minute, over 81 robot minutes, points 12.01 a minute, 0 empty batteries
+all 5003  0.02 falls a minute, over 81 robot minutes, points 12.28 a minute, 0 empty batteries
+net 5001  0.00 falls a minute, over 83 robot minutes, points 12.24 a minute, 0 empty batteries
+net 5002  0.02 falls a minute, over 82 robot minutes, points 12.57 a minute, 0 empty batteries
+net 5003  0.00 falls a minute, over 82 robot minutes, points 11.47 a minute, 0 empty batteries
+now 5001  0.01 falls a minute, over 84 robot minutes, points 11.07 a minute, 0 empty batteries
+now 5002  0.00 falls a minute, over 82 robot minutes, points 10.73 a minute, 0 empty batteries
+now 5003  0.00 falls a minute, over 82 robot minutes, points 11.08 a minute, 0 empty batteries
+old 5001  0.04 falls a minute, over 82 robot minutes, points 5.14 a minute, 0 empty batteries
+old 5002  0.02 falls a minute, over 82 robot minutes, points 5.69 a minute, 0 empty batteries
+old 5003  0.05 falls a minute, over 82 robot minutes, points 5.16 a minute, 0 empty batteries

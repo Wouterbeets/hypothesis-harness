@@ -200,6 +200,19 @@ Six minds started from a walk straight at the ball and lived in one running game
 
 The minds had hours and free experiments, the letter group 25 minutes, so this compares systems, not one change. The gain came from l1, l2 and a little from l3. l4 and l5 found no V better than passing the parent's on, and l0 no proven gain.
 They were not fully isolated: l2 compensates for a term it knows is in l1's first reflex, and l1 once saw l2's source in a process list. Two test runs of l1 and two of l4 crashed in the harness; a race at startup was the likely cause and is closed, 12 of 12 starts were clean afterwards.
+**Second waking: new minds, only their log to go on** (`results/golf_self/waking2_fresh_seeds.txt`, same seeds, 8 robots, 10 minutes, no minds awake):
+
+| | points a minute | empty batteries |
+|---|---|---|
+| homes after waking 1 | 5.14 5.69 5.16 | 0 |
+| homes after waking 2, as the minds left them | 11.07 10.73 11.08 | 0 |
+| the same, but l1 on its older reflexes that follow l2 | 12.24 12.57 11.47 | 0 |
+| the same, l1's old and new reflexes in live competition | 11.32 12.01 12.28 | 0 |
+
+l1 and l2 each built a learned model of body and ball and trained a small net inside it, the next step their own logs had named. They did not know of each other's net: l1's ignores what l2 asks, which costs about a point. l0 evolved a better walker. l3, l4 and l5 tried many V settings and found nothing better, as their logs had already suspected.
+The logs also carried errors: "line up 10 cm to the side" and "better order following gives no points" were overturned, and my own advice in them to retire `rest` was a trap.
+There is no control group without logs, so this shows that the minds build on their logs, not that the logs cause the gain.
+The minds found two bugs in the harness, both fixed: a level that had retired `rest` ignored every later reflex in silence, and a float clock ran at double speed after 9 hours of robot life (6 points became 4.5 in the living run).
 Limits: 40 reflexes and 64 channels per level, a newcomer gets 3% of the chances until it has had 60 turns, weights of task sensors up to 10.
 
 ### Speed

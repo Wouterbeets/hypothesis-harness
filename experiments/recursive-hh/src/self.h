@@ -17,7 +17,7 @@ static struct {
     char dir[300], cmd[300]; int on; Level pool[12]; pthread_mutex_t mu;
     struct { char file[80], name[64]; struct timespec at; long size; int seen, live; } f[12][HMF]; int nf[12];
     atomic_int hit[12]; int blamed[12]; int chan[12]; float lim[12]; int dir_[12]; char said[12][160]; float since[12], dur[12]; int need[12]; float worse[12]; int awake[12];
-    double g0[12], n0[12], rate[12]; float mark[12]; double pts0[12]; FILE *ticks[12]; long done[12]; float sync[64];
+    double g0[12], n0[12], rate[12]; float mark[12]; double pts0[12]; FILE *ticks[12]; long done[12]; double sync[64]; int open;
 } H;
 static void home_log(int l, const char *what, const char *more) { pthread_mutex_lock(&T.mu); tour_say(T.bot[0].s.lv[l].name, what, more); pthread_mutex_unlock(&T.mu); }
 static double home_points(double *minutes) { double p = 0, t = 0; for (int i = 0; i < T.R; i++) p += points(T.bot[i].s.b), t += T.bot[i].s.b->time / 60; *minutes = t; return p; }
@@ -53,7 +53,7 @@ static void home_files(int l) {
         int i = 0; while (i < H.nf[l] && strcmp(H.f[l][i].file, e->d_name)) i++; if (i == HMF) continue;
         if (i == H.nf[l]) { H.nf[l]++; snprintf(H.f[l][i].file, 80, "%s", e->d_name); H.f[l][i].size = -1; H.f[l][i].live = 0; }
         H.f[l][i].seen = 1; if (H.f[l][i].size == st.st_size && !memcmp(&H.f[l][i].at, &st.st_mtim, sizeof st.st_mtim)) continue;
-        struct timespec now; clock_gettime(CLOCK_REALTIME, &now); if (now.tv_sec - st.st_mtim.tv_sec < 1) continue;      /* still being written */
+        struct timespec now; clock_gettime(CLOCK_REALTIME, &now); if (H.open && now.tv_sec - st.st_mtim.tv_sec < 1) continue;      /* still being written */
         H.f[l][i].size = st.st_size; H.f[l][i].at = st.st_mtim; char nm[64], to[500]; snprintf(nm, sizeof nm, "%.*s@%04x", (int)(x - e->d_name), e->d_name, (unsigned)(home_hash(p) & 0xffff)); if (H.f[l][i].live && !strcmp(nm, H.f[l][i].name)) continue;
         snprintf(to, sizeof to, "%s/%s/%s%s", T.box, q->name, nm, x); snprintf(t, sizeof t, "cp '%s' '%s'; rm -f '%s.error'", p, to, p); if (system(t)) continue;
         hh_err[0] = 0; Level *z = &T.sh[0].lv[l]; int had = -1; for (int j = 1; j < z->nr; j++) if (!strcmp(z->r[j]->name, nm)) had = j;
@@ -79,7 +79,7 @@ static void *home_keeper(void *arg) {
     (void)arg; while (!T.stop) {
         float now = T.bot[0].s.b->time / 60; for (int l = 0; l < T.L; l++) {
             home_files(l); home_sleep(l); if (H.awake[l]) continue; char why[300] = ""; int h = atomic_load(&H.hit[l]);
-            if (H.dur[l] < 0) snprintf(why, sizeof why, "nobody has lived here in this run yet");
+            if (H.dur[l] < 0) snprintf(why, sizeof why, "a new run of the robots has just started; my home, my reflexes and what I learned about them came along");
             else if (now - H.since[l] >= H.dur[l]) snprintf(why, sizeof why, "the %.0f minutes you wanted to sleep are over", H.dur[l]);
             else if (T.woke[l] - H.blamed[l] >= H.need[l]) snprintf(why, sizeof why, "my bets broke and I was blamed %d times", T.woke[l] - H.blamed[l]);
             else if (h) snprintf(why, sizeof why, "%s went %s %.3g, as you asked (robot %d)", T.bot[0].s.lv[l].below->xname[H.chan[l]], H.dir_[l] > 0 ? "above" : "below", H.lim[l], h - 1);
@@ -106,4 +106,5 @@ static void home_open(const char *dir, const char *cmd) {
         if (q->below->is_v) { snprintf(p, sizeof p, "%s/%s/ticks.tsv", dir, q->name); H.ticks[l] = fopen(p, "w"); if (H.ticks[l]) { const World *w = q->below; fprintf(H.ticks[l], "t\tdriver"); for (int i = 0; i < w->nx + w->naux; i++) if (i < w->nv || i >= w->nx) fprintf(H.ticks[l], "\t%s", w->xname[i]); fprintf(H.ticks[l], "\n"); } }
     }
     for (int l = 0; l < T.L; l++) home_files(l);
+    H.open = 1;
 }

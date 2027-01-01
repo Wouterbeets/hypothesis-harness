@@ -1,0 +1,32 @@
+// onto rest
+#include "me.h"
+#include <unistd.h>
+static int chg, left, F[10]; static float need0 = .13f, end = .8f;
+static void want(Me *me, int g, int w, float gv, float wv) { me->a[g] = gv; me->a[w] = wv; }
+static unsigned long S;
+static float U(void) { S ^= S << 13; S ^= S >> 7; S ^= S << 17; return (S >> 20) % 1000003 / 1000003.f; }
+void tick(Me *me) {
+    const float *x = me->x; float c = x[X_charge], pd = x[X_pad_d];
+    if (!S) { S = getpid() * 2654435761ul ^ (unsigned long)(1e6 * me->qpos[22]) ^ 88172645463325252ul; for (int i = 0; i < 20; i++) U(); }
+    if (left-- <= 0) { left = 11; memset(F, 0, sizeof F); F[0] = 3 * U(); }
+    if (!chg && (c < need0 + 0.035f * pd || (pd < 0.6f && c < 0.6f))) chg = 1, need0 = .13f;
+    if (chg && c > end) chg = 0, end = .8f;
+    { static FILE *f; if (!f) { char p[99]; snprintf(p, 99, "/tmp/l3/w2/log/%d", (int)getpid()); f = fopen(p, "a"); }
+      const double *q = me->qpos; double h = atan2(2 * (q[3] * q[6] + q[4] * q[5]), 1 - 2 * (q[5] * q[5] + q[6] * q[6])), hx = .4 * x[X_hole_x], hy = .4 * x[X_hole_y];
+      fprintf(f, "%.2f %d %g %g", me->t, chg, need0, end); for (int i = 0; i < 9; i++) fprintf(f, " %d", F[i]);
+      fprintf(f, " %.3f %.3f %.3f %.3f", q[22], q[23], q[22] + cos(h) * hx - sin(h) * hy, q[23] + sin(h) * hx + cos(h) * hy);
+      int v[] = { X_ball_d, X_aim_d, X_behind, X_aside, X_pad_d, X_charge, X_holes, X_ball_v, X_vel_x, X_down }; for (int i = 0; i < 10; i++) fprintf(f, " %.3f", x[v[i]]); fprintf(f, "\n"); fflush(f); }
+    if (F[0] == 2 && !chg) return;
+    want(me, G_down, W_down, 0, 1); want(me, G_ball_v, W_ball_v, 0, 0);
+    if (chg) {
+        want(me, G_pad_d, W_pad_d, 0, 10); want(me, G_charge, W_charge, 1, 10);
+        want(me, G_aim_d, W_aim_d, 0, 0); want(me, G_ball_d, W_ball_d, 0, 0); want(me, G_holes, W_holes, 50, 0);
+    } else {
+        float bd = x[X_ball_d]; want(me, G_pad_d, W_pad_d, 0, 0); want(me, G_charge, W_charge, 1, 1); want(me, G_holes, W_holes, 50, 5);
+        if (F[0]) {
+    if (bd > 1.2f) { want(me, G_ball_d, W_ball_d, 0.2f, 8); want(me, G_aim_d, W_aim_d, 0, 0); want(me, G_aside, W_aside, 0, 0); want(me, G_behind, W_behind, 0.5f, 0); }
+    else if (x[X_behind] < 0.1f) { want(me, G_ball_d, W_ball_d, 0.2f, 0); want(me, G_aim_d, W_aim_d, 0, 0); want(me, G_aside, W_aside, 0, 4); want(me, G_behind, W_behind, 0.6f, 6); want(me, G_ball_v, W_ball_v, 0, 3); }
+    else { want(me, G_ball_d, W_ball_d, 0.2f, 0); want(me, G_aim_d, W_aim_d, 0, 1); want(me, G_aside, W_aside, 0, 1); want(me, G_behind, W_behind, 0.5f, 1); }
+        } else { want(me, G_aim_d, W_aim_d, 0, 1); want(me, G_ball_d, W_ball_d, 0.2f, bd > 1.2f ? 3 : 0.6f); want(me, G_aside, W_aside, 0, 1); want(me, G_behind, W_behind, 0.3f, 1); }
+    }
+}

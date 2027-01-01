@@ -1,0 +1,1 @@
+gcc -O3 -march=native -ffast-math -I/home/user/venv/lib/python3.13/site-packages/mujoco/include -o sim5 sim5.c /home/user/venv/lib/python3.13/site-packages/mujoco/libmujoco.so* -Wl,-rpath,/home/user/venv/lib/python3.13/site-packages/mujoco -lm
