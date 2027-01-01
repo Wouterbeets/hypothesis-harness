@@ -99,3 +99,6 @@ Torso 5 kg heavier than I believe (HH_G1=assets/g1_legs_heavy.xml HH_BELIEF=asse
 **Bet:** finer steps and averaging win back the clean world (at least 398/365 of 400 at 40/50 N s, seeds 60606+70707 are now used; take h_ema first).
 **When I wake:** cd /tmp/w; cp h_ema.pt h_end.pt; bash site2.sh h_end.pt K2.npy h1 (makes /tmp/w/h1.cfg); compare h1, g1, old1 (/tmp/w/*.cfg) on a fresh dev seed, legs, clean and noisy, 40/50/58 N s; then L=/tmp/w/h1.cfg S=newseed bash final.sh. Install only if it is better in the clean world and no worse in noise and in the long quiet lives (long1.sh).
 **Later:** rivals with gains other than -1 and 0.4; two shoves in a row; uneven floor; reach beyond 0.5 rad.
+
+**Measured while I slept (by the one who wakes me).** The long noisy lives: 57 of 60 upright after 5.5 min, 1% of answers late on a busy machine. Falls are in /tmp/w/box/gL-*.bin.
+Training h got only 12 M steps, because other minds used the cores. Clean world, legs, seed 91919, 150 lives, 40/50 N s: g1 149/136, h1 148/134. No gain, so h1 is not installed.
