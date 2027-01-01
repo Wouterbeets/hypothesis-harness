@@ -55,6 +55,7 @@ void tick(Me *me) {
     }
     if (mask < 0 || t - tset > 240) mask = draw(), tset = t;      /* alarms cut my ticks to ~110 s; a hole takes 30 s, so a V is held for 4 min at least */
     tp = t; hp = h; int m = mask;
+    if (!(me->V[W_holes] > 0 && me->V[G_holes] > x[X_holes] + 0.5f)) return;      /* asked for something else than golf: pass it on */
     if (m & 1) a[W_holes] = 8;
     if (m & 2) a[W_aim_d] = 1.5f;
     if (m & 4) a[W_charge] = 2;

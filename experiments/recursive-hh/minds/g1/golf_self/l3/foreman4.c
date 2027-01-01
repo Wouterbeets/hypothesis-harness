@@ -6,6 +6,7 @@ static int chg;
 static void want(Me *me, int g, int w, float gv, float wv) { me->a[g] = gv; me->a[w] = wv; }
 void tick(Me *me) {
     const float *x = me->x; float c = x[X_charge], pd = x[X_pad_d];
+    const float *V = me->V; if (!(V[W_holes] > 0 && V[G_holes] > x[X_holes] + 0.5f) || V[W_vel_x] > 0 || V[W_pad_d] > 0 || V[W_ball_v] > 0 || (V[W_aim_d] > 0 && V[G_aim_d] > x[X_aim_d])) { chg = 0; return; }      /* my jobs are about golf. Asked for anything else, I pass it on as it is */
     float need = 0.13f + 0.035f * pd;
     if (!chg && (c < need || (pd < 0.6f && c < 0.6f))) chg = 1;
     if (chg && c > 0.93f) chg = 0;
