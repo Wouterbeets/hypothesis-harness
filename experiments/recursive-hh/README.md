@@ -162,6 +162,25 @@ None of the 48 answers that set prices was kept. A hand-written price list on ru
 Final rules on 16 fresh lives, in the wind: no LLMs 1.94, one at the top 1.89 (-0.05 +- 0.21), at every level 2.64 (+0.71 +- 0.29).
 Without wind the same rules make 7.77, 7.58 and 6.91 (-0.86 +- 0.27), so the adaptation is real but small, and it costs in calm weather.
 
+### Minds write C (`src/cell.c`, `src/me.h`, `minds/g1/brief_c.md`, `minds/g1/c_walker/`)
+A reflex can be `NAME.c` with `void tick(Me *me)` at any level. It is compiled on the spot and runs in its own process. A crash, a bad number or an answer later than one tick gives the body to the last good reflex.
+`ladders/g1_w977.cfg` starts from the [977-byte walker](https://github.com/Optimax14/robotics-in-977-bytes) (MIT), translated to C. One mind owned the bottom level for 2 h 24 min, ran its own experiments and wrote `ladders/g1_c.cfg`.
+It did not improve the 977-byte program. It replaced it with a small neural network trained from nothing in this simulator (about 110 M decisions, no Unitree data), plus a replay of its last tick that tells which joints are broken.
+
+Checked on seed 77123, which the mind never used, three levels, upright after 6 s. Stack is Unitree's walker plus the learned corrections:
+
+| test | the mind's walker | stack |
+|---|---|---|
+| 30 N s | 50/50 | 34/50 |
+| 50 N s | 44/50 | 0/50 |
+| 40 N s spread over 0.4 s instead of 0.1 | 34/40 | 16/40 |
+| both hips reversed at 3 s, 20 N s (Unitree alone 40/60, 977 bytes 34/60) | 59/60 | 57/60 |
+| torso 5 kg heavier and floor more slippery than its model says, 0 / 20 / 40 N s | 15/15, 15/15, 16/20 | 30/30, 27/30, 9/20 |
+| the same wrong body, both hips reversed, 20 N s | 19/20 | 19/20 |
+
+Given: the exact state (positions, speeds, contacts) and MuJoCo's model of the body. It trained on the 0.1 s shove. Not tested: sensor noise, uneven floor, a real robot. By the mind's own count 3 of 40 lives of 5.5 minutes fell without a shove, cause unknown, and the legs, which cannot collide here, overlap in 0.3% of frames.
+`HH_G1=body.xml HH_BELIEF=model.xml` gives a C reflex a wrong model on purpose, `HH_PUSH_SECS` sets the length of a shove.
+
 ### Speed
 At the bottom level: 20 µs per tick when the driver is settled, about 0.1 ms with everybody proposing, 3.4 ms with 200 reflexes (budget 10 ms).
 

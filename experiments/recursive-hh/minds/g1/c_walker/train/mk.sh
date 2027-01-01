@@ -1,0 +1,1 @@
+MJ=$(/home/user/venv/bin/python -c "import mujoco,os;print(os.path.dirname(mujoco.__file__))"); gcc -O3 -march=native -ffast-math -fno-finite-math-only -fopenmp -shared -fPIC -std=gnu11 -I$MJ/include -o ${2:-env.so} ${1:-env.c} $MJ/libmujoco.so* -Wl,-rpath,$MJ -lm
