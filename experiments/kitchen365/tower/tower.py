@@ -162,7 +162,7 @@ class Level:
                     if r["cmd"] == "sleep" and closed: raise closed
                     if r["cmd"] == "sleep": return (s.me.state["commands"], s.fitness if s.k == T.n else None) != old
                 if closed and proc and proc.poll() is not None: raise closed
-                if not proc and time.time() - t > 1200 and (T.box / f"{id}.wake").exists(): (T.box / f"{id}.wake").unlink(); note = "(nobody came to think)"; return False
+                if not proc and time.time() - t > 1200 and any(l.awake for l in T.levels if l is not s) and (T.box / f"{id}.wake").exists(): (T.box / f"{id}.wake").unlink(); note = "(nobody came to think)"; return False
                 if proc and proc.poll() is not None: return (s.me.state["commands"], s.fitness if s.k == T.n else None) != old
                 time.sleep(.15)
         finally:

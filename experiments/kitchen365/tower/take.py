@@ -16,7 +16,7 @@ try:
             try: w.rename(w.with_suffix(".given"))
             except OSError: continue
             print(f"{r['box']}/prompt.md"); sys.exit()
-        if any(p.is_dir() for p in box.iterdir()) or inner and any(live(p) for p in H.glob("waiting-any-*")): calm = time.time()
+        if any((box / p.stem).is_dir() for p in box.glob("*.given")) or inner and any(live(p) for p in H.glob("waiting-any-*")): calm = time.time()
         if not (H / "alive").exists() and time.time() - t0 > 60 or inner and time.time() - calm > 60: print("NOT NEEDED"); sys.exit()
         time.sleep(.3)
     print("WAIT AGAIN" if inner else "NOT NEEDED")
