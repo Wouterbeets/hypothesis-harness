@@ -33,6 +33,8 @@ class Facts:
     def see(s, x):
         """all there is to know about a thing by its name, for facts a mind makes itself"""
         b = s.b
+        if x == "base": c = b.base(); return dict(pos=np.array([c[0], c[1], 0.]), heading=float(c[2]))
+        if x == "hand": p, R = b.eef(); return dict(pos=np.array(p), turned=np.array(R), touching=[str(n) for n in b.touching()])
         if x in s.S.names: k = s.S.names[x]; i = b.obj(k); return dict(pos=b.d.xpos[i].copy(), turned=b.pose(i)[1].copy(), points=b.points(i)[0].copy(), in_or_on=list(s.S.where(k)))
         f = s.S.f(x); return dict(pos=np.array(f.pos, float), size=np.array(f.size, float), joints={j[len(f.naming_prefix):]: b.jval(b.jid(j)) for j in s.S.joints(f)})
     # ---- the facts

@@ -285,7 +285,7 @@ def main():
     task, seed = os.environ["HH_KITCHEN"].split(":"); seed = int(seed); note = os.environ.get("HH_NOTE", "try"); n = int(os.environ.get("HH_LEVELS", 4)); home = Path(os.environ.get("HH_HOME", f"/tmp/tower/{note}")); import run; keep = run.slot()
     with contextlib.redirect_stdout(io.StringIO()): import robocasa; from robocasa.utils.env_utils import create_env; from robocasa.utils.dataset_registry_utils import get_task_horizon; import mind; from arm import Over, Miss
     env = create_env(task, split="pretrain", seed=seed); env.use_camera_obs = False; env.has_offscreen_renderer = False; env.reset(); official = get_task_horizon(task); b = mind.make(env, 10 ** 9, None, seed); lang = env.get_ep_meta().get("lang", ""); start = bool(env._check_success()); end = "let go"; T = None; t0 = time.time()
-    k = f"kitchen{int(time.time() * 1000) % 10 ** 9}"                       # a self is told the instruction, not the name of the task
+    k = f"kitchen{int(time.time()) % 10 ** 7}{os.getpid() % 1000:03d}"                       # a self is told the instruction, not the name of the task
     try: b.wait(8); T = Tower(b, n, home, k, lang, official); T.live()
     except Over: end = "over"
     except Exception as x: end = f"error: {type(x).__name__}: {x} " + traceback.format_exc()[-700:]
