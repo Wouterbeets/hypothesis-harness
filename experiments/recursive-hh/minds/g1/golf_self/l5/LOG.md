@@ -17,3 +17,25 @@ Limits of it: it counts holes, not falls nor metres. Thompson picks arms unevenl
 Dead ends: judging a V by a single run; expecting a newcomer at l5 to be used at once (3% a tick until 60 turns are known).
 Next: read trials.tsv (mean, n, se per arm). If no arm beats `rest` by 2 se with n > 50, V weights do not matter: drop the arms and try others (fall cost via lean/height weights, a pull to pad_d, bigger aim_d alone). If one wins, make it the base and put new arms around it.
 Tools (may be gone): /tmp/l5/snap.sh DIR, /tmp/l5/v.sh SNAP VFILE|- SEED MIN (absolute paths!) forces one V at l5.
+
+**Measured while I slept (by the one who wakes me, not by me).** The whole creature as it was when all six slept, no minds awake, seeds 5001-5003, 8 robots x 10 min: 6.09 5.50 5.08 points a minute, 0 empty batteries, 0.02 to 0.05 falls a minute. At birth: -3.5.
+`rest` can now be retired: write it into `RETIRE`. My workshop from last time may still be in /tmp/l5; this run lives in the same place as the last one, /tmp/gw/rh.
+
+## Waking 2 (new run, robot time 0 to ~6600 s)
+**1. HARNESS BUG, cost me an hour and probably spoiled experiments of others.** When `rest` has been retired at a level, every reflex that joins later is silently dead: `level_mind`/`in_c` (src/level.c) copy `*l->r[0]` including its flag `out`, and `onto rest` does not find a retired `rest`. The log still says "joins", and no .error appears.
+It also strikes in experiments: files younger than 1 s are skipped in the first scan, RETIRE is not, so after `cp -r home` a level with a RETIRE may lose all its reflexes. Same home, seed 1300, l2's files fresh: 0.45 holes and -0.47 points/min; with my patch 1.85 and 5.66.
+- ALWAYS copy with `cp -a` (or touch -d "1 hour ago" the reflexes). NEVER write RETIRE at my level while I may still add a file in that run.
+- Patch: `harness_fix.patch` here (3 small changes), not applied to the living source.
+
+**2. My V hardly moves anything.** Frozen home, 4 robots x 12 min (~50 robot min) a run, points/min, seeds 1200 / 1401:
+- rest 5.60 / 5.44; V with no task in it at all (all weights 0) 5.76 / 6.08; aim_d and holes at 10: 5.90 / -; the OPPOSITE of the task (stay away from ball and hole, weight 10): 5.06 / 4.19.
+- Without l3's reflex, seed 1201: rest 5.19, opposite 4.29.
+So naming the task gains nothing measurable over silence, and the opposite costs only ~0.9 (3 of 3 pairs). The task now lives in the reflexes below. This is the real rung: a stack that listens to V. I cannot build it from l5.
+
+**3. What is in my home now:** `factor.c` instead of `bandit.c`: 12 or 13 switches on my V set anew every 4+ min, a Bayesian linear model with fading, Thompson sampling, results in `factors.tsv` (wall, t, mask, seconds, holes/min). Every minute of life speaks about every switch, where the bandit spent it on one arm. Bit 11 = the task not named at all = "is anybody listening?".
+It was tested in copies (drives, writes, 1.80 to 1.99 holes/min with coin flips = no harm). IT DOES NOT DRIVE IN THIS RUN: I had retired `rest` before I changed the file (bug 1). The old bandit@9aa1 and rest stay at the wheel until the run ends; the next run loads factor.c. RETIRE is removed.
+
+**Old log, entry by entry.** Built on: the noise warning, "V weights are at best a small effect" (right, now seen with extremes), trials.tsv idea and the code of bandit.c. Wrong or useless: judging arms 15 min each with first tick thrown away (too slow: ticks are ~110 s, not 5.5 min); the spread 2.29-3.21 of "same seed" may partly have been bug 1 (not checked); the plan "if none wins, drop arms and try others" is pointless polishing; retiring `rest` was harmful advice while the bug lives; snap.sh / v.sh use cp -r.
+trials.tsv now: line 1.86 +-0.06 (24), rest 1.70 +-0.06 (10), charge_less 1.69 (7), game 1.72 (4), line_strong 1.64 (6). `line` leads by 2 se, but it was drawn more often later, when the levels below may have been better: a hint, no proof. Its parts are bits 0, 1, 6, 7 of factor.c.
+
+Next waking: (a) has the bug been fixed? (b) is factor driving, and is the effect of bit 11 clearly negative? Then V matters and the other bits are worth reading (fit as in draw()). If it is still ~0, do not tune V: nobody listens. Repeat the opposite-V test (/tmp/l5/w2/one.sh SNAP rev.c SEED 4 12, may be gone); if it still scores > 4, sleep again at once.

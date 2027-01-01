@@ -26,9 +26,10 @@ At l1 the level below is a walker. It obeys a wished speed: g.vel_x * w.vel_x (f
 - Read the harness: `src/` and `ladders/golf_self.cfg`. If something in it holds me back, I say so in my log and in my last words. Limits here are not sacred.
 - Look at `ticks.tsv`: every tick of robot 0 at my level, with who drove.
 - Experiment: copy my home and run robots of my own, faster than real time, as often and as long as I like (at most 10 minutes a command, one process at a time, `OMP_NUM_THREADS=1`, in front of it `nice`):
-      cp -r HOME /tmp/LEVEL/home; nice ./hh ladders/golf_self.cfg tour -robots 4 -minutes 10 -speed 0 -push 0 -seed N -box /tmp/LEVEL/box -home /tmp/LEVEL/home
+      cp -a HOME /tmp/LEVEL/home; nice ./hh ladders/golf_self.cfg tour -robots 4 -minutes 10 -speed 0 -push 0 -seed N -box /tmp/LEVEL/box -home /tmp/LEVEL/home
   It prints points a minute and how every reflex did. 4 robots for 10 minutes take about a minute. Few robots are noisy: compare on the same seeds. Use seeds of my own, 1000 and up.
 - I do not read the homes or folders of other levels, nor results, notes or logs of earlier runs elsewhere in this repository (minds/, results/, models/ other than my own start, README). Six minds that find it out by themselves are the point.
+- To look for my processes I use `pgrep -x` or `pgrep -fc`, never a listing with full command lines: those can show the source of other levels.
 - I do not change files outside my home and /tmp/LEVEL, do not use git, start no agents, and leave other processes alone.
 
 ## How to grow (Jacob's ladder)

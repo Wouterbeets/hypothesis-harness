@@ -1,0 +1,21 @@
+// onto rest
+// Foreman 4: one job at a time, and while playing one clean wish for the situation: far -> only get to the ball; on the wrong side -> only get behind it, ball quiet; else push.
+// CHARGE when the battery would not bring me home with a reserve, PLAY otherwise. Leaves the pad at 0.8: my tick is 5 s, which is half a battery, waiting for 0.93 meant sitting at 1.0.
+#include "me.h"
+static int chg;
+static void want(Me *me, int g, int w, float gv, float wv) { me->a[g] = gv; me->a[w] = wv; }
+void tick(Me *me) {
+    const float *x = me->x; float c = x[X_charge], pd = x[X_pad_d], bd = x[X_ball_d];
+    if (!chg && (c < 0.13f + 0.035f * pd || (pd < 0.6f && c < 0.6f))) chg = 1;
+    if (chg && c > 0.8f) chg = 0;
+    want(me, G_down, W_down, 0, 1); want(me, G_ball_v, W_ball_v, 0, 0);
+    if (chg) {
+        want(me, G_pad_d, W_pad_d, 0, 10); want(me, G_charge, W_charge, 1, 10); want(me, G_holes, W_holes, 50, 0);
+        want(me, G_aim_d, W_aim_d, 0, 0); want(me, G_ball_d, W_ball_d, 0, 0); want(me, G_aside, W_aside, 0, 0); want(me, G_behind, W_behind, 0.5f, 0);
+        return;
+    }
+    want(me, G_pad_d, W_pad_d, 0, 0); want(me, G_charge, W_charge, 1, 1); want(me, G_holes, W_holes, 50, 5);
+    if (bd > 1.2f) { want(me, G_ball_d, W_ball_d, 0.2f, 8); want(me, G_aim_d, W_aim_d, 0, 0); want(me, G_aside, W_aside, 0, 0); want(me, G_behind, W_behind, 0.5f, 0); }
+    else if (x[X_behind] < 0.1f) { want(me, G_ball_d, W_ball_d, 0.2f, 0); want(me, G_aim_d, W_aim_d, 0, 0); want(me, G_aside, W_aside, 0, 4); want(me, G_behind, W_behind, 0.6f, 6); want(me, G_ball_v, W_ball_v, 0, 3); }
+    else { want(me, G_ball_d, W_ball_d, 0.2f, 0); want(me, G_aim_d, W_aim_d, 0, 1); want(me, G_aside, W_aside, 0, 1); want(me, G_behind, W_behind, 0.5f, 1); }
+}

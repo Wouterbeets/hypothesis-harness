@@ -1,0 +1,68 @@
+// onto walker
+/* servo: pretrained walker + 64 numbers found by evolution (bench/es): reaches 60% more spots a minute than the bare walker */
+static float cl(float x,float m){return x>m?m:x<-m?-m:x;}
+static const float WALKER_Q0[12] = { -.1f, 0, 0, .3f, -.2f, 0, -.1f, 0, 0, .3f, -.2f, 0 };
+typedef struct { float Wi[256][47], Wh[256][64], bi[256], W2[32][64], b2[32], W4[12][32], b4[12]; } WalkerW;
+typedef struct { float h[64], c[64], last[12]; } Walker;    /* private memory: zero it at reset */
+static inline int walker_load(WalkerW *w, const char *path) {
+    FILE *f = fopen(path, "rb"); if (!f) return 0;
+    int ok = fread(w, sizeof *w, 1, f) == 1; fclose(f); return ok;
+}
+static inline void walker_gravity(const double q[4], float g[3]) {   /* q = w x y z, free joint */
+    g[0] = 2 * (-q[3] * q[1] + q[0] * q[2]); g[1] = -2 * (q[3] * q[2] + q[0] * q[1]); g[2] = 1 - 2 * (q[0] * q[0] + q[3] * q[3]);
+}
+static inline float walker_sg(float x) { return 1 / (1 + expf(-x)); }
+static inline void walker_net(const WalkerW *w, Walker *s, const float o[47], float a[12]) {
+    float z[256], y[32];
+    for (int i = 0; i < 256; i++) {
+        float v = w->bi[i];
+        for (int j = 0; j < 47; j++) v += w->Wi[i][j] * o[j];
+        for (int j = 0; j < 64; j++) v += w->Wh[i][j] * s->h[j];
+        z[i] = v;
+    }
+    for (int i = 0; i < 64; i++) {
+        s->c[i] = walker_sg(z[64 + i]) * s->c[i] + walker_sg(z[i]) * tanhf(z[128 + i]);
+        s->h[i] = walker_sg(z[192 + i]) * tanhf(s->c[i]);
+    }
+    for (int i = 0; i < 32; i++) { float v = w->b2[i]; for (int j = 0; j < 64; j++) v += w->W2[i][j] * s->h[j]; y[i] = v > 0 ? v : expm1f(v); }
+    for (int i = 0; i < 12; i++) { float v = w->b4[i]; for (int j = 0; j < 32; j++) v += w->W4[i][j] * y[j]; a[i] = v; }
+    memcpy(s->last, a, sizeof s->last);
+}
+static WalkerW W;
+// the controller: pretrained walker + few learned numbers. cmd in order units (0.3 m/s, 0.3 m/s, rad/s)
+typedef struct{double om[3],gr[3],cmd[3],v[3],q[15],dq[15],lean[2],sp[2],near;}In;
+typedef struct{Walker w;float tg[12],f[3],pc[3],I[3];double ph;int k,on;}Ctl;
+enum{GX,CX,LX,GY,LY,GW,LW,KPX,KPY,KPW,DX,DY,DW,HZ,HZV,BX,BY,BW,TP,TD,TR,TRD,TVX,TVY,LFT,MR};   // gain, curve, limit... 
+static const float P0[64]={[GX]=.3,[LX]=.8,[GY]=.3,[LY]=.5,[GW]=1,[LW]=1,[HZ]=1.25,[TP]=-.1,[TD]=-.05,[TR]=-.075,[TRD]=-.035};
+
+
+// 26..63: residual joint targets. Mirror symmetric: 6 joints x 6 features (side-relative): 1, |cmd vx|signed, sin, cos, lean fwd rate, lean side(signed)
+static const float SG[6]={1,-1,-1,1,1,-1};
+static void ctl(const float*p,Ctl*c,const In*x,float*a){
+  const float g[3]={p[GX],p[GY],p[GW]},L[3]={p[LX],p[LY],p[LW]},kp[3]={p[KPX],p[KPY],p[KPW]},kd[3]={p[DX],p[DY],p[DW]},b[3]={p[BX],p[BY],p[BW]};static const float sc[3]={2,2,.25};
+  float cm[3];
+  for(int i=0;i<3;i++){float o=x->cmd[i];if(!c->on)c->pc[i]=o,c->f[i]=x->v[i];c->pc[i]+=.01/.25*(o-c->pc[i]);c->f[i]+=.01/.15*(x->v[i]-c->f[i]);
+    float y=g[i]*o+(i==0?p[CX]*o*fabsf(o):0);y=cl(y,L[i]);y+=b[i]+kd[i]*(o-c->pc[i])+kp[i]*(o-c->f[i]);cm[i]=cl(y,L[i]*1.3);}
+  c->on=1;
+  c->ph+=.01*(p[HZ]+p[HZV]*fmaxf(0,hypotf(cm[0],cm[1])-.5f));c->ph-=floor(c->ph);
+  float s=sin(2*M_PI*c->ph),co=cos(2*M_PI*c->ph);
+  if(c->k%2==0){float o[47],y[12];for(int i=0;i<3;i++)o[i]=.25f*x->om[i],o[3+i]=x->gr[i],o[6+i]=sc[i]*cm[i];for(int i=0;i<12;i++)o[9+i]=x->q[i]-WALKER_Q0[i],o[21+i]=.05f*x->dq[i],o[33+i]=c->w.last[i];o[45]=s;o[46]=co;walker_net(&W,&c->w,o,y);for(int i=0;i<12;i++)c->tg[i]=WALKER_Q0[i]+.25f*y[i];}
+  c->k++;
+  for(int l=0;l<2;l++){float m=l?-1:1,ft[6]={1,cm[0],m*s,m*co,(float)x->lean[0],m*(float)x->lean[1]};for(int j=0;j<6;j++){float d=0;for(int k=0;k<6;k++)d+=p[26+6*j+k]*ft[k];a[6*l+j]=c->tg[6*l+j]+(l?SG[j]:1)*d;}}
+  a[12]=0;a[13]=p[TR]*x->lean[1]+p[TRD]*x->sp[0]+p[TVY]*cm[1];a[14]=p[TP]*x->lean[0]+p[TD]*x->sp[1]+p[TVX]*cm[0];
+}
+static const float P[64]={0.12060,0.00113,0.47973,0.34755,1.02757,1.80818,1.32829,0.25426,0.36778,0.21970,-0.23954,-0.19526,0.34405,1.27251,0.69032,-0.02340,-0.00112,-0.06101,0.02470,-0.13887,-0.18988,-0.04465,-0.11809,-0.01882,0.00000,0.00000,-0.00263,0.06072,-0.01049,0.00181,-0.04315,-0.05479,-0.06259,0.00827,-0.06315,0.01424,0.01617,-0.01274,0.03636,0.10840,0.07312,0.00169,0.04902,0.01258,0.04998,0.08977,-0.02206,-0.03942,-0.01226,-0.03531,-0.02897,-0.01296,-0.10537,-0.11857,-0.04823,0.05496,-0.04754,0.02240,-0.00293,0.03051,-0.10454,-0.00894,-0.07433,-0.02885};
+static Ctl c; static int ok; static double lt=-9;
+void tick(Me *me){ const float*x=me->x,*V=me->V; int nv=me->nv;
+  if(!ok)ok=walker_load(&W,"/tmp/gw/rh/models/golf_self/l0/walker.walker")?1:-1; if(ok<0)return;
+  if(me->t-lt>.1||me->t<lt){memset(&c,0,sizeof c);c.ph=fmod(me->t,.8)/.8;} lt=me->t;
+  static const float Q[15]={-.3f,0,0,.6f,-.3f,0,-.3f,0,0,.6f,-.3f,0,0,0,0}; In in; float a[15];
+  for(int i=0;i<3;i++)in.om[i]=x[X_pspin_x+i],in.gr[i]=x[X_pgrav_x+i];
+  in.cmd[0]=cl(V[G_vel_x]*V[W_vel_x],2.6f);in.cmd[1]=cl(V[G_vel_y]*V[W_vel_y],1.8f);in.cmd[2]=cl(V[G_spin_z]*V[W_spin_z],1);
+  in.v[0]=x[X_vel_x];in.v[1]=x[X_vel_y];in.v[2]=x[X_spin_z];
+  for(int i=0;i<15;i++)in.q[i]=.3f*x[X_q_l_hip_pitch+i]+Q[i],in.dq[i]=3*x[X_dq_l_hip_pitch+i];
+  in.lean[0]=x[X_lean_x];in.lean[1]=x[X_lean_y];in.sp[0]=x[X_spin_x];in.sp[1]=x[X_spin_y];in.near=x[X_ball_d];
+  ctl(P,&c,&in,a);
+  if(1) for(int i=0;i<15;i++)me->a[i]=(a[i]-Q[i])/.5f;
+  
+}

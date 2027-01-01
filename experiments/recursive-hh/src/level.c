@@ -77,7 +77,7 @@ static int byname(const struct dirent **a, const struct dirent **b) { return str
 /* a mind's reflex in C: `// onto NAME` says whose proposal it starts from, `// back NAME` who acts when it cannot (default: the same) */
 static Reflex *in_c(Level *l, const char *path) {
     Cell *k = cell_open(path, l->below); if (!k) return NULL;
-    Reflex *r = calloc(1, sizeof *r); *r = *l->r[0]; r->mind = 1; r->nrule = 0; r->cell = k; r->back = -1; r->ontoname[0] = 0; const char *s = strrchr(path, '/'); snprintf(r->name, sizeof r->name, "%.60s", s ? s + 1 : path); *strrchr(r->name, '.') = 0;
+    Reflex *r = calloc(1, sizeof *r); *r = *l->r[0]; r->mind = 1; r->nrule = 0; r->cell = k; r->out = 0; r->back = -1; r->ontoname[0] = 0; const char *s = strrchr(path, '/'); snprintf(r->name, sizeof r->name, "%.60s", s ? s + 1 : path); *strrchr(r->name, '.') = 0;
     FILE *f = fopen(path, "r"); char b[400]; while (f && fgets(b, sizeof b, f)) { sscanf(b, "// onto %63s", r->ontoname); sscanf(b, "// skill %31s", hh_skill); } if (f) fclose(f);
     return r;
 }
@@ -427,11 +427,11 @@ void level_letter(const Level *l, double tick, FILE *f) {
 }
 int level_mind(Level *l, const char *path) {
     if (l->nr >= HH_MAXR) return -1;
-    Reflex *r = calloc(1, sizeof *r); *r = *l->r[0]; r->nrule = 0; r->mind = 1; r->ontoname[0] = 0; r->onto = l->r[l->first]->mind ? l->r[l->first]->onto : l->first;
+    Reflex *r = calloc(1, sizeof *r); *r = *l->r[0]; r->nrule = 0; r->mind = 1; r->ontoname[0] = 0; r->out = 0; r->onto = l->r[l->first]->mind ? l->r[l->first]->onto : l->first;
     const char *s = strrchr(path, '/'); snprintf(r->name, sizeof r->name, "%.60s", s ? s + 1 : path); char *d = strrchr(r->name, '.'); if (d) *d = 0;
     if (d && !strcmp(strrchr(path, '.'), ".c")) { int on = r->onto; free(r); r = in_c(l, path); if (!r) return -1; r->onto = on; r->back = l->first; cell_life(r->cell, l->tick); }
     else if (reflex_rules(r, path, l->below) <= 0) { free(r); return -1; }
-    if (r->ontoname[0]) { int hit = 0; for (int i = 0; i < l->nr; i++) { size_t n = strlen(r->ontoname); if (!l->r[i]->out && !strncmp(l->r[i]->name, r->ontoname, n) && (!l->r[i]->name[n] || l->r[i]->name[n] == '@')) r->onto = i, hit = 1; } if (!hit) { snprintf(hh_err, sizeof hh_err, "no reflex called %.40s to stand on", r->ontoname); reflex_free(r); return -1; } }
+    if (r->ontoname[0]) { int hit = 0; for (int i = 0; i < l->nr; i++) { size_t n = strlen(r->ontoname); if ((!l->r[i]->out || !i) && !strncmp(l->r[i]->name, r->ontoname, n) && (!l->r[i]->name[n] || l->r[i]->name[n] == '@')) r->onto = i, hit = 1; } if (!hit) { snprintf(hh_err, sizeof hh_err, "no reflex called %.40s to stand on", r->ontoname); reflex_free(r); return -1; } }
     int k = l->nr; l->r[k] = r; l->trust[k] = 0; l->ein[k] = 1; l->ealt[k] = 1; l->debt[k] = 0; l->owned[k] = 0; l->drove[k] = 0; l->nr++; return k;
 }
 int level_admit(Level *l, const char *path, char *why, int n) {

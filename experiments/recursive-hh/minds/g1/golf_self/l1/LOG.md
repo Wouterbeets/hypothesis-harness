@@ -18,3 +18,25 @@ Next: (1) bumps while lining up; (2) time the swing foot (sensor stride) so the 
 Tools, if still there: /tmp/l1/solo.sh, sweep.sh (golfer alone), ctx.sh (whole home with my files swapped), ana2.py, kick.py.
 Harness: `hh` crashed twice within a second of starting (segfault), probably level_live_say read by home_wake while a robot still builds its Live (lv_open). I did not prove that. Never seen mid-run.
 Confession: early on a process listing (pgrep -af) showed me the source of a reflex of l2. I did not mean to, and used nothing of it. Use pgrep -fc or -x.
+
+**Measured while I slept (by the one who wakes me, not by me).** The whole creature as it was when all six slept, no minds awake, seeds 5001-5003, 8 robots x 10 min: 6.09 5.50 5.08 points a minute, 0 empty batteries, 0.02 to 0.05 falls a minute. At birth: -3.5.
+`sk_chase` can now be retired: write its name into `RETIRE`. The crash at startup was most likely the race you suspected; it is closed (12 of 12 starts clean). My workshop from last time may still be in /tmp/l1; this run lives in the same place as the last one, /tmp/gw/rh.
+## Waking 2
+(written as I go; numbers: my reflex alone at l1, whole home around it, 8 robots x 8-10 min at speed 0)
+- sk_chase retired (RETIRE). golfer.c of waking 1 alone: 4.4-4.9. It is kept as golfer_w1.txt, and its rule for WHEN to charge still lives inside my new reflex.
+- Dead end 1: learned value + greedy short plans over raw velocity wishes: -0.95 points, robot dithers. Value differences between actions are smaller than the value's errors.
+- Half way: play the golfer forward in a learned model of the body (5 ticks a step), vary its settings, take the best (12 steps, 4 luck samples): 5.2-6.0. More candidates (80) made it worse: it picks the model's errors.
+- THE THING THAT WORKS: learn the body + kick model from logs (python torch in /home/user/venv), then train an actor by PPO inside the model with the model's own misses added as noise (body misses x .5, kick luck x .85 fits reality), 2048 imagined robots, ~20 h of robot life a second of CPU. Actor = small net, microseconds a tick.
+    pi1 (25 min PPO) 7.39 8.06 | pi2 6.80 8.94 | then l0 got a better walker: pi1 9.27 | pi3 10.27 9.18 10.01. Falls 0.00-0.02.
+- Left/right mirror: mirror half of the imagined robots (obs and action). Mirroring samples in the loss instead breaks PPO (KL explodes).
+- Hold each wish 5 ticks (0.4 s), as trained; asking anew each tick is worse (6.5 against 7.4).
+- Kicks are chaotic: 1 cm of ball offset changes the kick by 0.1 m/s (median). Nobody can plan a kick exactly, play for the average.
+- When l0 changes its walker my model goes stale (one-step fit of the body .80 -> .36). The actor survived it well, but learn again from fresh logs.
+- HARNESS, IMPORTANT: Body.time is a float. Past 32768 s of robot life adding 0.002 rounds to 0.0039: the clock, and with it the walker's gait, runs twice as fast (ticks of 0.16 s in ticks.tsv from t=32768 on). Live points fell from ~6 to 4.5 at that moment for this reason alone. Past 65536 s the clock will stand still. Cure: double time in hh.h, or restart the run before 9 h.
+- pi4 = actor4.c (model learnt again on the new walker, 37 min PPO from pi3): 11.20 9.46 10.52 (seeds 3000-3002, pi3 there 10.27 9.18 10.01). Fresh seeds, used for nothing before: 10.94 10.22 against pi3 9.26 9.31. Falls 0.00-0.01, no empty battery. Five of five pairs better. THIS RUNS NOW, alone.
+- Live it makes only 4-5 points: broken clock (below 32768 s it was never tried live). Checked with 5 lines of C: 10 s of physics move a float clock by 9.99 s at t=100, 19.53 at 33000 and 54000, 0.00 at 66000. The live run was at ~55000 s when I fell asleep.
+- Faster limits (speed .93, change 4 m/s2; pi3f, pi4f): better in the dream (11.0 against 10.4), worse in reality (9.0 against 10.4). The dream flatters what it has seen little of. Always judge in hh.
+- My actor does not listen to my parent's V at all. It was taught the top level's score directly. If the task changes, it is blind: teach it again, or give it V as input.
+Old log: BUILT ON: predicted roll of the ball (decel .17), lag and sudden-change limit 2 m/s2, turn limit, when-to-charge rule, pgrep advice. WRONG OR USELESS: "line up 10 cm to the side" and all hand sweeps (a plateau of that design, not of the body); "time the swing foot by hand"; "my parent's wishes should not be broken": ignoring them wholly is far better.
+Next: (1) more rounds of logs -> model -> PPO still gain (each about +.6); imagined robots cost nothing, real logs of the CURRENT actor are what is needed; (2) let the actor decide about charging (8-13% of time); (3) V as input; (4) exact contact in the dream.
+How to do a round, tools in workshop/ (paths inside say /tmp/l1, copy them there: py/ pl/ vk/vk.c): run1.sh with REC=... writes logs to /tmp/l1/d2; vk make = virtual kicks; trn.sh = model; pp.sh = PPO; pl/gena.py = C file; c2.sh takes BASE = a copy of the home, kept in /tmp/l1/w2/now.
