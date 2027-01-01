@@ -7,7 +7,7 @@
 static inline float ache(const Body *b, int i) { return b->time >= b->hurtat ? 1 + b->hurt[i] : 1; }
 static inline void due(Body *b) {
     if (b->rain > 0 && b->time >= b->rat) { float j = b->rain * rng_f(&b->rrng), th = 6.2832f * rng_f(&b->rrng); b->push(b, j * cosf(th), j * sinf(th), 0.1f); b->rat = b->time + b->rmin + b->rspan * rng_f(&b->rrng); }
-    if (b->pat > 0 && b->time >= b->pat - 1e-5f) { b->pat = 0; b->push(b, b->pjx, b->pjy, 0.1f); } }
+    if (b->pat > 0 && b->time >= b->pat - 1e-5f) { b->pat = 0; static float ps; if (!ps) ps = getenv("HH_PUSH_SECS") ? atof(getenv("HH_PUSH_SECS")) : 0.1f; b->push(b, b->pjx, b->pjy, ps); } }
 
 /* ------------------------------------------------------------------ simple balance model */
 typedef struct { Body b; float c[2], v[2], p[2], J[2]; int left; float x[11]; int down; } Lip;
@@ -243,7 +243,7 @@ static Body *g1_open(int golf) {
     G1 *s = calloc(1, sizeof *s); s->d = mj_makeData(M);
     s->foot[0] = mj_name2id(M, mjOBJ_BODY, "left_ankle_roll_link"); s->foot[1] = mj_name2id(M, mjOBJ_BODY, "right_ankle_roll_link");
     s->torso = mj_name2id(M, mjOBJ_BODY, "torso_link"); s->pelvis = mj_name2id(M, mjOBJ_BODY, "pelvis");
-    s->b.w = (World){ NXG, NVG, NJ, 0, g1x, g1a, s, g1_obs, g1_step, g1_dead }; s->b.w.raw = g1_raw; s->b.w.xml = getenv("HH_G1") ? getenv("HH_G1") : golf ? "assets/g1_ball.xml" : "assets/g1_feet.xml";
+    s->b.w = (World){ NXG, NVG, NJ, 0, g1x, g1a, s, g1_obs, g1_step, g1_dead }; s->b.w.raw = g1_raw; s->b.w.xml = getenv("HH_BELIEF") ? getenv("HH_BELIEF") : getenv("HH_G1") ? getenv("HH_G1") : golf ? "assets/g1_ball.xml" : "assets/g1_feet.xml";
     s->b.w.about = "A 33 kg humanoid, 1.3 m tall, that gets shoved. x is forward, y is left, all in the robot's own heading. "
         "Units of 1.0: height 10 cm off the usual, lean 0.2 rad, com (centre of mass relative to the feet) and cop 10 cm, vel 0.3 m/s, spin 1 rad/s, step_x 20 cm between the feet, step_y 10 cm, "
         "load 1 = twice the usual share, pace = targets reached lately (a leaky count over 40 s, halved), goal_x/goal_y (where the target is, seen from me) 40 cm, goal_yaw 0.5 rad, q 0.3 rad, dq 3 rad/s. down is 10 when it has fallen. "
