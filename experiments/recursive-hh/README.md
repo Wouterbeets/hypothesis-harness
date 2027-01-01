@@ -181,6 +181,27 @@ Checked on seed 77123, which the mind never used, three levels, upright after 6 
 Given: the exact state (positions, speeds, contacts) and MuJoCo's model of the body. It trained on the 0.1 s shove. Not tested: sensor noise, uneven floor, a real robot. By the mind's own count 3 of 40 lives of 5.5 minutes fell without a shove, cause unknown, and the legs, which cannot collide here, overlap in 0.3% of frames.
 `HH_G1=body.xml HH_BELIEF=model.xml` gives a C reflex a wrong model on purpose, `HH_PUSH_SECS` sets the length of a shove.
 
+### Noisy sensors, colliding legs (`HH_NOISE=1 HH_G1=assets/g1_legs.xml`)
+The mind's third walker, both switches on, seed 88231, three levels: 50, 50 and 45 of 50 upright after 0, 30 and 50 N s. The stack before: 50, 22, 0. Both hips reversed at 3 s: 40/40 against 1/40.
+It keeps its own estimate of its state and 30 rival guesses of which joint is broken. Lives of 5.5 minutes with noise: 57 of 60 upright, on a busy machine where 1% of the answers came too late.
+
+### Homes, self logs and live choice (`tour -home HOME`, `src/self.h`, `src/live.h`, `minds/g1/brief_self.md`, `minds/g1/golf_self/`)
+Every level has a folder that outlasts a run: a self log, its reflexes, what it learned about them, and what should wake its mind. A saved reflex joins all running robots within a second. There is no audition:
+reflexes compete at every tick on their own forecasts of the parent's V, and a V can name everything a level sees, the task's sensors too. Only the root names the task.
+Live choice among three older skills (`ladders/golf_live.cfg`, one run of 6 robots): 7.64 points a minute, 0 empty batteries. Always playing: 8.15 with 27. Hand-made chooser that knows the sport (`golf_isolated`): 9.03.
+Six minds started from a walk straight at the ball and lived in one running game, one waking of 1 to 3.5 hours each. Fresh seeds 5001 to 5003, 8 robots, 10 minutes, no minds (`results/golf_self/fresh_seeds.txt`):
+
+| | points a minute | empty batteries, 3 runs |
+|---|---|---|
+| reflexes at birth | -3.48 -3.52 -3.48 | 138 |
+| six minds with homes | 6.09 5.50 5.08 | 0 |
+| best group of the letter-and-audition runs | 4.20 4.69 4.98 | 0 |
+| hand-made chooser on skills from earlier minds | 8.97 8.87 8.84 | 19 |
+
+The minds had hours and free experiments, the letter group 25 minutes, so this compares systems, not one change. The gain came from l1, l2 and a little from l3. l4 and l5 found no V better than passing the parent's on, and l0 no proven gain.
+They were not fully isolated: l2 compensates for a term it knows is in l1's first reflex, and l1 once saw l2's source in a process list. Two test runs of l1 and two of l4 crashed in the harness; a race at startup was the likely cause and is closed, 12 of 12 starts were clean afterwards.
+Limits: 40 reflexes and 64 channels per level, a newcomer gets 3% of the chances until it has had 60 turns, weights of task sensors up to 10.
+
 ### Speed
 At the bottom level: 20 µs per tick when the driver is settled, about 0.1 ms with everybody proposing, 3.4 ms with 200 reflexes (budget 10 ms).
 

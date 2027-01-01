@@ -1,0 +1,12 @@
+born.5001 none: 0.13 holes and 0.00 falls a minute, over 83 robot minutes, points -3.48 a minute, 47 empty batteries
+born.5002 none: 0.10 holes and 0.00 falls a minute, over 82 robot minutes, points -3.52 a minute, 45 empty batteries
+born.5003 none: 0.18 holes and 0.00 falls a minute, over 82 robot minutes, points -3.48 a minute, 46 empty batteries
+iso.5001 none: 2.72 holes and 0.00 falls a minute, over 82 robot minutes, points 8.97 a minute, 6 empty batteries
+iso.5002 none: 2.75 holes and 0.00 falls a minute, over 82 robot minutes, points 8.87 a minute, 5 empty batteries
+iso.5003 none: 2.68 holes and 0.00 falls a minute, over 83 robot minutes, points 8.84 a minute, 8 empty batteries
+self.5001 none: 2.00 holes and 0.05 falls a minute, over 82 robot minutes, points 6.09 a minute, 0 empty batteries
+self.5002 none: 1.82 holes and 0.02 falls a minute, over 83 robot minutes, points 5.50 a minute, 0 empty batteries
+self.5003 none: 1.71 holes and 0.04 falls a minute, over 82 robot minutes, points 5.08 a minute, 0 empty batteries
+v_g2talk.5001 none: 1.37 holes and 0.00 falls a minute, over 81 robot minutes, points 4.20 a minute, 0 empty batteries
+v_g2talk.5002 none: 1.45 holes and 0.01 falls a minute, over 81 robot minutes, points 4.69 a minute, 0 empty batteries
+v_g2talk.5003 none: 1.61 holes and 0.00 falls a minute, over 81 robot minutes, points 4.98 a minute, 0 empty batteries

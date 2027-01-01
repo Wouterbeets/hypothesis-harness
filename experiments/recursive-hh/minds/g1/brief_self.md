@@ -14,6 +14,7 @@ The top level's parent is a fixed V that names the task. Nobody else knows what 
 A reflex is a file in my home: `NAME.mind` (rules) or `NAME.c` (any C). Within a second of saving it runs on all robots. There is no audition. My reflexes compete at every tick: each carries a forecast of what it
 brings `ahead` ticks from now, learned from the times it drove, and the one whose forecast pleases my parent's V most gets the wheel (`src/live.h`). A newcomer gets turns until it is known. Changing a file makes it a new reflex without experience; removing it takes it out.
 What I learned this way is kept between runs. Several simple reflexes that are each right somewhere are worth more than one that tries everything, because choosing between them is free.
+A reflex I was born with (also `rest`) leaves when I write its name on a line in the file `RETIRE`. The last one left always stays. `onto NAME` may also name another reflex of mine.
 `NAME.error` appears when a file cannot be read.
 Rules, one a line, after a first line `onto rest` (at l1 and up: start from my parent's V, passed straight down). At l0: `onto l0_019`, the motor reflex I was born with:
     OUT += c * A [* B] [+ c0] [if G > t [and G2 < t2 [and G3 > t3]]]      or   OUT += c0 [if ...]

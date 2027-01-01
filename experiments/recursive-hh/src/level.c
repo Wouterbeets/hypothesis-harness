@@ -219,11 +219,13 @@ float level_wire(const Level *l, int j, float *o) { const Wire *w = l->wire; *o 
 void level_wire_copy(Level *l, const Level *from) { if (!from->wire) return; if (!l->wire) l->wire = malloc(sizeof(Wire)); memcpy(l->wire, from->wire, sizeof(Wire)); }
 
 /* a mind's reflex proposes. If it is C and it crashed or is late, the one it stood in for does */
+static __thread char did[HH_MAXR];       /* who has proposed this tick: a reflex may stand on another mind's */
 static void mind_act(Level *l, int i, const float *x, float (*A)[HH_MAXA]) {
+    if (did[i]) return; did[i] = 1; if (l->r[i]->mind && l->r[l->r[i]->onto]->mind) mind_act(l, l->r[i]->onto, x, A);
     float base[HH_MAXA]; int me = i;
     for (int hop = 0; hop < 8; hop++) {
         const Reflex *r = l->r[me], *on = r->mind ? l->r[r->onto] : r;
-        if (first_pass(on)) memcpy(base, A[r->mind ? r->onto : me], sizeof base); else reflex_act(on, x, l->Vin, leans(l, on), base);
+        if (r->mind && on->mind && did[r->onto] && r->onto != i) memcpy(base, A[r->onto], sizeof base); else if (first_pass(on)) memcpy(base, A[r->mind ? r->onto : me], sizeof base); else reflex_act(on, x, l->Vin, leans(l, on), base);
         if (!r->mind) { memcpy(A[i], base, sizeof base); return; }
         if (!r->cell) { reflex_act(r, x, l->Vin, base, A[i]); return; }
         memcpy(A[i], base, sizeof base); if (cell_act(r->cell, x, l->Vin, l->act, A[i])) { reflex_clamp(r, A[i]); return; }
@@ -269,6 +271,7 @@ void level_tick(Level *l) {
     for (int i = 0; i < R; i++) { ap[i] = A[i]; if (first_pass(l->r[i])) reflex_act(l->r[i], x0, l->Vin, NULL, A[i]); }
     int nt = NTAIL(b); for (int k = 0; k < l->nlean; k++) memcpy(l->lean + k * na, A[l->slotof[k]], 4 * na);
     for (int i = 0; i < R; i++) if (!first_pass(l->r[i]) && !l->r[i]->mind && (!fixed || i == who || i == l->first || (l->r[who]->mind && i == l->r[who]->onto) || (l->r[l->first]->mind && i == l->r[l->first]->onto))) reflex_act(l->r[i], x0, l->Vin, leans(l, l->r[i]), A[i]);
+    memset(did, 0, sizeof did);
     for (int i = 0; i < R; i++) if (l->r[i]->mind && (!fixed || i == who || i == l->first)) mind_act(l, i, x0, A);
 
     int win = l->first, second = l->first;
@@ -428,7 +431,7 @@ int level_mind(Level *l, const char *path) {
     const char *s = strrchr(path, '/'); snprintf(r->name, sizeof r->name, "%.60s", s ? s + 1 : path); char *d = strrchr(r->name, '.'); if (d) *d = 0;
     if (d && !strcmp(strrchr(path, '.'), ".c")) { int on = r->onto; free(r); r = in_c(l, path); if (!r) return -1; r->onto = on; r->back = l->first; cell_life(r->cell, l->tick); }
     else if (reflex_rules(r, path, l->below) <= 0) { free(r); return -1; }
-    if (r->ontoname[0]) { int hit = 0; for (int i = 0; i < l->nr; i++) if (!l->r[i]->mind && !strcmp(l->r[i]->name, r->ontoname)) r->onto = i, hit = 1; if (!hit) { snprintf(hh_err, sizeof hh_err, "no reflex called %.40s to stand on", r->ontoname); reflex_free(r); return -1; } }
+    if (r->ontoname[0]) { int hit = 0; for (int i = 0; i < l->nr; i++) { size_t n = strlen(r->ontoname); if (!l->r[i]->out && !strncmp(l->r[i]->name, r->ontoname, n) && (!l->r[i]->name[n] || l->r[i]->name[n] == '@')) r->onto = i, hit = 1; } if (!hit) { snprintf(hh_err, sizeof hh_err, "no reflex called %.40s to stand on", r->ontoname); reflex_free(r); return -1; } }
     int k = l->nr; l->r[k] = r; l->trust[k] = 0; l->ein[k] = 1; l->ealt[k] = 1; l->debt[k] = 0; l->owned[k] = 0; l->drove[k] = 0; l->nr++; return k;
 }
 int level_admit(Level *l, const char *path, char *why, int n) {
