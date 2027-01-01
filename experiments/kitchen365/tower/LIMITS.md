@@ -49,3 +49,6 @@ Code: `experiments/kitchen365/tower` (four levels and one level) and `experiment
 | At most 4 kitchens at once | 4 cores, 15 GB | Speed only | Bigger machine |
 
 There is no limit on how often a mind wakes, how long it stays awake, or how long a kitchen stays open.
+
+## Added later
+- **1 January, 20-minute give-up:** when a lower level calls for a mind while a mind above it is awake and nobody comes for 20 minutes, it gives up that one want. It is Claude's limit, there so that a kitchen cannot hang for ever. It fired 16 times in the second four-level life, 5 of them before the kitchen's time limit at most, because Claude had too few minds ready. More minds now wait.
