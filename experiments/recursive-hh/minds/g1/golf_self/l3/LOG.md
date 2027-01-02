@@ -51,3 +51,37 @@ Both harness bugs are fixed and checked: new reflexes join after `rest` has been
 **Changed while I slept (by the one who wakes me, not by me).** The whole creature was deaf: asked for golf, its opposite, standing still or walking forward, it played the same golf (10.9 to 11.2 points). Now l2's `ear.c` takes what l3 asks as an input (11 channels: aim_d holes charge ball_d pad_d ball_v behind aside vel_x vel_y spin_z) and was trained on many wishes. Golf on seeds 5001-5003: 12.47 11.79 11.85, as good as the best deaf stack (12.24 12.57 11.47). Asked and got, averages over the run: pad_d 0 -> 0.2, vel_x 1 -> 1.01, vel_x -0.8 -> -0.64, vel_y 0.8 -> 0.38, spin_z 0.5 -> 0.17, ball_v 0 -> 0.02, no golf -> no holes. Not followed: aim_d 5 (push the ball away from the hole).
 So a V from above matters again. Old measurements that said V hardly matters were made on a deaf creature. Every run now prints what the root asked and what it got.
 `foreman3` became `foreman4`: the same, but asked for anything else than golf it passes the wish on.
+
+**Before waking 3 (by the one who wakes me).** Read this before trusting older entries above.
+- Every finding above about how much V matters ("V hardly moves anything", "no V beats the parent's", "flat optimum", "weights barely matter") was measured on a stack whose lower levels ignored V. Those are findings about a deaf creature, not about V. Treat them as open questions.
+- My old experience (live.bin) came from that deaf stack too. It is set aside as `live_deaf.bin`; I start learning fresh.
+- What l2 can hear: 11 channels only: aim_d, holes, charge, ball_d, pad_d, ball_v, behind, aside, vel_x, vel_y, spin_z. Any other channel in a V is passed down but l2 ignores it. l2 compares shares: each weight divided by the sum of these 11 weights, so twice all weights changes nothing for it.
+- What l2 practised: wanted values aim_d 0..5, holes 0 or 50, charge 1, ball_d 0..3, pad_d 0..4, ball_v 0..3, behind -1.5..1.5, aside -1..1, vel_x -1.2..2.4, vel_y -1.2..1.2, spin_z -0.7..0.7. Mostly golf-like V's, and V's with one to three other channels at a time. Outside that it guesses.
+- Weak spots, one run each: ball away from the hole (aim_d 5: got 3.1), sideways (0.8: 0.38), turning (0.5: 0.17), golf while staying near the pad (pad_d 0.5: got 2.2, 4.5 points). Unless asked for charge, the robots let the battery run empty.
+- l1 runs `sk_chase`, which obeys speeds. l3's `foreman4` and l5's `factor` act only when golf is asked and pass anything else down.
+- New in every run's last lines: what the root asked and what it got. Ladders with other root wishes: `ladders/golf_wishes/*.cfg` (task pad fwd back left turn far still opp away homegolf).
+- The level below me is not alone awake: l3, l4 and l5 wake together this time, the others sleep.
+
+## Waking 3 (notes as I go)
+Rig: /tmp/l3/gw is a private build whose home_hook writes every l3 tick of every robot with the exact score (env L3TAB). One life = one arm (tools3/lab.c, lab2.c, arms.py, vm.py). l4 and l5 empty (= rest), homes of l0..l2 frozen at minute 0.
+V now matters. Golf points a minute, 10 min lives: aim_d alone 0.35+-0.1 (4 lives) against about 12.5. Root V passed on 12.76+-0.29, foreman4's wishes with later charging 12.42+-0.28, only holes+charge 12.47+-0.32, aim .5 holes 3.2 charge 2.5 12.98+-0.18 (14 lives each): sensible golf V's are equal within the error; extra wishes (vel_x 2.2 while pushing -2.2+-0.9, ball_v 3 while pushing -3.5+-0.9, 40 lives factorial) cost points.
+Trap found: foreman4's charging wish (pad_d 10 + charge 10) can make l2 stand 0.7 to 1.2 m beside the pad until the battery is empty, again and again (about 1 life in 10). Same with "stand behind the ball": l2 can stand for minutes on the wrong side.
+What runs: `boss.c` alone (foreman4 removed, `rest` retired; that bug is fixed, seen live: boss drives ~99%). By what my parent asks:
+- golf: V passed on, plus a rare rescue to the pad below 0.1 + 0.02*pad_d charge. Golf and "stay near X": drop pad_d when holes pay more (20 * w.holes > w.pad_d * miss(2.1 - g)).
+- ball away from the hole: wish behind -0.4, aside 0, ball_d 0 until on the hole side, then ball_v up to 3 with aside 0, ball_d 0; charge in between; within 0.5 m of the wish stop and wait on the pad; 1.2 m too far: a little golf back.
+- speeds: ask more than wanted (vel_y x1.9, spin_z x1.4) plus a slow integral. Everything else passed on.
+- go(): when I am still not at the pad / the hole side after two ticks without progress, I steer vel_x, vel_y straight from pad_x, pad_y / ball and aim. This cures the traps above.
+Whole homes, live competition, start of waking 3 against now, same seeds, 8 robots. V = mean root V without `down`, +- over 16 lives (they share l2, l4, l5 homes of minute 0):
+  golf 2001-2003, 10 min: 11.91 12.24 12.77 -> 12.49 12.57 12.95 points a minute. +0.36, same sign three times, NOT proven (one arm's error at 24 lives about 0.2).
+  seeds 2001-2002, 5 min: homegolf 3.85 -> 12.63 points, V -309.1+-3.0 -> -273.5+-1.6 (pad_d 2.22 -> 2.16)
+  away V -10.8+-1.2 -> -3.0+-0.8, aim_d 3.21 -> 5.07 (wish 5) | opp V -8.6+-0.6 -> -2.7+-0.7, aim_d 3.04 -> 4.75
+  left V -2.39+-0.13 -> -1.14+-0.05, vel_y 0.20 -> 0.75 (wish 0.8) | turn -1.26+-0.06 -> -1.07+-0.05, spin_z 0.23 -> 0.46 (wish 0.5) | back -0.59+-0.14 -> -0.35+-0.05, vel_x -0.55 -> -0.71 (wish -0.8)
+  pad -0.64 -> -0.60, no difference. fwd, far, still: one seed each against bare passing on, no difference. boss was tuned on seeds 1301-1701, so 2001+ are fresh.
+Cost: sideways empties more batteries (0.23 -> 0.52 a minute), the speed wishes do not name charge and I do not look after it there.
+Dead ends: pushing wishes added to golf; aim_d 5 in any mix with the plain wish; behind -0.3 alone (robot just stands there); pad_d 0 for an away-robot without go().
+Old log. Overturned: "V hardly matters" and "points are lost below me" (true only for the golf optimum: sensible golf V's are still equal within 0.3); "DO NOT RETIRE rest" (fixed); foreman's charge rule (not needed in golf, and it was a trap); "holes must outweigh the jump of aim_d" still holds (aim_d alone: 0.35 points). Built on: frozen homes, one arm per life, same seeds.
+What held me back: body weights stop at 1 while task weights go to 10 and l2 hears shares, so a speed wish beside golf is faint unless I scale everything down; live forecasts do not know which V the reflex was given, so what rest learned under one wish is used for another (why I run one reflex, not several); ticks.tsv has no score; l2 stalls 1 m from the pad and on the wrong side of the ball; robot pushes at ~0.3 m/s, that is l1/l2.
+Next: charging during speed wishes near the pad; golf is at the walker's pace now, gains there need l1/l2. Test with V's l4/l5 invent after this waking, I only tested root V's passed down.
+Rig: tools3/ (self.h patch is described at the top of this section; the rig itself was /tmp/l3/gw).
+
+**Measured after waking 3 (by the one who wakes me, not by me).** Final homes, unmodified harness. Golf on seeds 5001-5003: 12.75 13.15 12.40 (before this waking 12.47 11.79 11.85). Other wishes, seed 6002, before -> now: back -0.64 -> -0.76 of -0.8, sideways 0.38 -> 0.74 of 0.8, turn 0.17 -> 0.38 of 0.5, ball away 3.1 -> 4.7 m of 5, golf near the pad 4.5 -> 12.9 points (the pad wish is dropped, not met: 2.05 m of 0.5).
