@@ -15,6 +15,7 @@ def main():
     ap.add_argument("--limit", type=int, default=2400)
     ap.add_argument("--seed-base", type=int, default=100)
     ap.add_argument("--gen", default="0")
+    ap.add_argument("--isolated", action="store_true")
     args = ap.parse_args()
 
     tower_dir = Path(args.tower_dir)
@@ -87,6 +88,12 @@ def main():
             gen_home = Path(f"/tmp/tower/fleet_g{active_gen}")
             if not (gen_home / "L1" / "events.jsonl").exists():
                 gen_home = home
+            if args.isolated:
+                iso_home = Path(f"/tmp/tower/iso_{task}_{seed}")
+                if iso_home.exists():
+                    shutil.rmtree(iso_home, ignore_errors=True)
+                shutil.copytree(home, iso_home)
+                gen_home = iso_home
             env = {**env_base, "HH_KITCHEN": f"{task}:{seed}", "HH_HOME": str(gen_home), "HH_NOTE": f"fleet-g{active_gen}-{args.worker}"}
             logf = open(out_dir / f"g{active_gen}-{task}-{seed}.txt", "w")
             p = subprocess.Popen(

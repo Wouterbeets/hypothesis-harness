@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse, hashlib, json, os, shutil, subprocess, sys, time
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 FLEET_DIR = Path(os.environ.get("FLEET_DIR", "/tmp/kitchen_fleet"))
@@ -48,24 +49,36 @@ def synthesize_conflict(level, kind, name, variants):
         f"Output ONLY raw valid Python code inside a single ```python ... ``` fenced block, with no prose.\n\n"
         + "\n\n".join(blocks)
     )
-    try:
-        p = subprocess.run(
-            [
-                "agy", "--dangerously-skip-permissions",
-                "--model", "gemini-4-neon-high",
-                "--disable-slash-commands",
-                "--print-timeout", "180s",
-                "-p", prompt,
-            ],
-            capture_output=True, text=True, timeout=200,
-        )
-        txt = p.stdout or ""
-        if "```python" in txt:
-            code = txt.split("```python", 1)[1].split("```", 1)[0].strip() + "\n"
-            compile(code, f"<merged-{level}-{name}>", "exec")
-            return code
-    except Exception:
-        pass
+    for synth_cmd in (
+        [
+            "agy", "--dangerously-skip-permissions",
+            "--model", "gemini-4-neon-high",
+            "--disable-slash-commands",
+            "--print-timeout", "90s",
+            "-p", prompt,
+        ],
+        [
+            "agy", "--dangerously-skip-permissions",
+            "--model", "claude-opus-5-5-high",
+            "--disable-slash-commands",
+            "--print-timeout", "90s",
+            "-p", prompt,
+        ],
+        [
+            "opencode", "run", "--auto", "--archived",
+            "-m", "opencode/deepseek-v4.1-flash-free",
+            prompt,
+        ],
+    ):
+        try:
+            p = subprocess.run(synth_cmd, capture_output=True, text=True, timeout=90)
+            txt = p.stdout or ""
+            if "```python" in txt:
+                code = txt.split("```python", 1)[1].split("```", 1)[0].strip() + "\n"
+                compile(code, f"<merged-{level}-{name}>", "exec")
+                return code
+        except Exception:
+            continue
     variants.sort(key=lambda v: (v["kept"] / max(1, v["kept"] + v["missed"]), v["kept"], v["at"]), reverse=True)
     return variants[0]["source"]
 
@@ -185,10 +198,12 @@ def merge_generation(prev_gen, pulled, next_gen_dir):
         merged.extend(new_lessons)
 
         def emit_kind(kind, variants_map, base_map, log_list):
-            scratch_prefixes = ("tmp_", "temp_", "probe_", "debug_", "test_", "inspect_", "check_")
+            scratch_prefixes = ("_", "zz_", "tmp_", "temp_", "probe_", "debug_", "dbg_", "test_", "inspect_", "check_")
+            to_synth = []
+            single = []
             for name, vs in sorted(variants_map.items()):
-                if kind == "command" and name not in base_map and name.startswith(scratch_prefixes):
-                    if sum(v["kept"] for v in vs) == 0:
+                if name not in base_map and (name.startswith(scratch_prefixes) or "_dbg" in name or "_probe" in name):
+                    if kind != "command" or sum(v["kept"] for v in vs) == 0:
                         summary.setdefault("pruned_scratch", []).append(f"{lvl}/{name}")
                         continue
                 uniq = {}
@@ -196,27 +211,37 @@ def merge_generation(prev_gen, pulled, next_gen_dir):
                     uniq.setdefault(sha(v["source"]), v)
                 u_list = list(uniq.values())
                 if len(u_list) == 1:
-                    chosen = u_list[0]
-                    ev = dict(chosen["event"])
+                    single.append((name, u_list[0]))
                 else:
-                    code = synthesize_conflict(lvl, kind, name, u_list)
-                    best = max(u_list, key=lambda v: (v["kept"], -v["missed"]))
-                    ev = {
-                        "by": f"merger-g{prev_gen+1}",
-                        "via": "merger",
-                        "name": f"{kind}.made",
-                        "payload": {
-                            "name": name,
-                            "summary": best["summary"],
-                            "source": code,
-                            "by": "mind",
-                        },
-                        "at": round(time.time(), 2),
-                    }
-                    summary["synthesized"].append(f"{lvl}/{kind}/{name} ({len(u_list)} variants)")
-                merged.append(ev)
+                    to_synth.append((name, u_list))
+
+            for name, chosen in single:
+                merged.append(dict(chosen["event"]))
                 if name not in base_map:
                     log_list.append(f"{lvl}/{name}")
+
+            if to_synth:
+                with ThreadPoolExecutor(max_workers=6) as pool:
+                    futs = [(name, u_list, pool.submit(synthesize_conflict, lvl, kind, name, u_list)) for name, u_list in to_synth]
+                    for name, u_list, fut in futs:
+                        code = fut.result()
+                        best = max(u_list, key=lambda v: (v["kept"], -v["missed"]))
+                        ev = {
+                            "by": f"merger-g{prev_gen+1}",
+                            "via": "merger",
+                            "name": f"{kind}.made",
+                            "payload": {
+                                "name": name,
+                                "summary": best["summary"],
+                                "source": code,
+                                "by": "mind",
+                            },
+                            "at": round(time.time(), 2),
+                        }
+                        summary["synthesized"].append(f"{lvl}/{kind}/{name} ({len(u_list)} variants)")
+                        merged.append(ev)
+                        if name not in base_map:
+                            log_list.append(f"{lvl}/{name}")
 
         emit_kind("fact", fact_variants, base_facts, summary["new_facts"])
         emit_kind("view", view_variants, base_views, summary["new_views"])
