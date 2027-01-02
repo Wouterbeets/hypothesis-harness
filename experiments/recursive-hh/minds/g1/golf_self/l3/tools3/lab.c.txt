@@ -1,0 +1,34 @@
+// onto rest
+#include "me.h"
+#include <fcntl.h>
+#include <unistd.h>
+// arms: one a line: name key=value ...   situations F far, W wrong side, S aside, R ready, C charging (and general, without prefix = all of F W S R)
+enum { aim, holes, charge, ball, gball, beh, gbeh, side, vx, wvx, bv, gbv, pad, gpad, NK };
+static const char *K[] = { "aim", "holes", "charge", "ball", "gball", "beh", "gbeh", "side", "vx", "wvx", "bv", "gbv", "pad", "gpad" };
+enum { n0, ns, stop, od, oc, pass, far, NO }; static const char *O[] = { "n0", "ns", "stop", "od", "oc", "pass", "far" };
+static float P[5][NK], Q[NO] = { .13, .035, .93, .6, .6, 0, 1.2 }; static int arm = -1, chg;
+static const char SIT[] = "FWSRC";
+static void set(const char *s, float v) {
+    for (int i = 0; i < NO; i++) if (!strcmp(s, O[i])) { Q[i] = v; return; }
+    const char *k = strchr(s, '.'); int hit = 0; for (int j = 0; j < 5; j++) if (k ? memchr(s, SIT[j], k - s) != NULL : j < 4) for (int i = 0; i < NK; i++) if (!strcmp(k ? k + 1 : s, K[i])) P[j][i] = v, hit = 1;
+    if (!hit) fprintf(stderr, "lab: unknown key %s\n", s);
+}
+static void load(Me *me) {
+    static char L[512][600]; int n = 0; FILE *f = fopen(getenv("L3ARMS"), "r"); while (f && n < 512 && fgets(L[n], 600, f)) if (L[n][0] != '#' && L[n][0] != '\n') n++; if (f) fclose(f);
+    int slot = 0; char q[300]; for (;; slot++) { snprintf(q, 300, "%s/%d", getenv("L3SLOT"), slot); int fd = open(q, O_CREAT | O_EXCL, 0644); if (fd >= 0) { close(fd); break; } }
+    arm = (slot + atoi(getenv("L3ROT"))) % n;
+    set("aim", 1); set("holes", 5); set("charge", 1); set("ball", .6); set("F.ball", 3); set("gball", .2); set("beh", 1); set("gbeh", .3); set("side", 1); set("C.pad", 10); set("C.charge", 10);
+    char *p = strtok(L[arm], " \t\n"); while ((p = strtok(NULL, " \t\n"))) { char *e = strchr(p, '='); if (e) { *e = 0; set(p, atof(e + 1)); } }
+}
+#define want(c, gv, wv) (me->a[G_##c] = (gv), me->a[W_##c] = (wv))
+void tick(Me *me) {
+    if (arm < 0) load(me);
+    const float *x = me->x; float c = x[X_charge], pd = x[X_pad_d];
+    if (!chg && (c < Q[n0] + Q[ns] * pd || (pd < Q[od] && c < Q[oc]))) chg = 1;
+    if (chg && c > Q[stop]) chg = 0;
+    me->a[G_lately] = arm; me->a[W_lately] = 0; if (Q[pass] == 1 || (Q[pass] == 2 && !chg)) return;
+    const float *p = P[chg ? 4 : x[X_ball_d] > Q[far] ? 0 : x[X_behind] < 0 ? 1 : fabsf(x[X_aside]) > .25f ? 2 : 3];
+    want(down, 0, 1); want(pad_d, p[gpad], p[pad]); want(charge, 1, p[charge]); want(aim_d, 0, p[aim]); want(holes, 50, p[holes]); want(ball_d, p[gball], p[ball]);
+    want(aside, 0, p[side]); want(behind, p[gbeh], p[beh]); want(vel_x, p[vx], p[wvx]); want(ball_v, p[gbv], p[bv]);
+    if (p[wvx] > 1) { float k = 1 / p[wvx]; int W[] = { W_down, W_pad_d, W_charge, W_aim_d, W_holes, W_ball_d, W_aside, W_behind, W_vel_x, W_ball_v }; for (int i = 0; i < 10; i++) me->a[W[i]] *= k; }   /* body weights stop at 1, l2 hears shares */
+}

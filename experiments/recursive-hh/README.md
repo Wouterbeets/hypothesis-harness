@@ -228,6 +228,18 @@ The minds found two bugs in the harness, both fixed: a level that had retired `r
 | ball 5 m from the hole | 2.67 m | 3.12 m, hardly followed |
 
 One seed of 20 robot minutes for each wish that is not golf. The robots do not charge unless asked: 0 to 10 empty batteries in those runs. l2 hears 11 channels, the rest of V passes it unheard.
+**Third waking, l3, l4 and l5 on the listening stack** (`results/golf_self/waking3.txt`). They were told that "V hardly matters" came from a deaf stack, and what l2 can and cannot hear (`waking3_note_to_minds.md`).
+
+| the root asks | before | after |
+|---|---|---|
+| golf, points a minute, seeds 5001-5003 | 12.47 11.79 11.85 | 12.75 13.15 12.40 |
+| ball 5 m from the hole | 3.12 m | 4.74 m |
+| sideways 0.8 / turn 0.5 / backward -0.8 | 0.38 / 0.17 / -0.64 | 0.74 / 0.38 / -0.76 |
+| golf, but stay near the pad | 4.5 points, 2.2 m | 12.9 points, 2.05 m: the pad wish is dropped |
+
+All three overturned the old finding: with no task named l5 measured 0.0 points (5.8 on the deaf stack). For plain golf no V beat the parent's, so l4 and l5 pass it on; l3 (`boss.c`) does most of the work.
+l3 and l4 both began to correct speeds and overshot together; l4 dropped its correction. Most robots still run empty when asked to walk backward (11 in 21 robot minutes).
+They ran into two limits of the harness: body weights stop at 1 while task weights go to 10, and the first tick of a level is always `rest`.
 Limits: 40 reflexes and 64 channels per level, a newcomer gets 3% of the chances until it has had 60 turns, weights of task sensors up to 10.
 
 ### Speed

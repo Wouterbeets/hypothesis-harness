@@ -1,0 +1,21 @@
+// onto rest
+#include "me.h"
+#include <fcntl.h>
+#include <unistd.h>
+// arms: NAME [sit:]w.chan=.. [sit:]g.chan=.. ; `zero` starts from nothing, else from the parent's V. sits: a always, n near ball, f far, o on the hole side of the ball (behind<0), b behind it, h charge<.25 (hungry, latched to .9)
+static struct { char s; int i; float v; } R[64]; static int nr, arm = -1, zero; static int hun; static float ki[3], in[3];
+static const struct { const char *n; int g, w; } C[] = { {"ball_d",G_ball_d,W_ball_d},{"aim_d",G_aim_d,W_aim_d},{"holes",G_holes,W_holes},{"charge",G_charge,W_charge},{"pad_d",G_pad_d,W_pad_d},{"ball_v",G_ball_v,W_ball_v},{"behind",G_behind,W_behind},{"aside",G_aside,W_aside},{"vel_x",G_vel_x,W_vel_x},{"vel_y",G_vel_y,W_vel_y},{"spin_z",G_spin_z,W_spin_z} };
+static void load(void) {
+    static char L[512][600]; int n = 0; FILE *f = fopen(getenv("L3ARMS"), "r"); while (f && n < 512 && fgets(L[n], 600, f)) if (L[n][0] != '#' && L[n][0] != '\n') n++; if (f) fclose(f);
+    int slot = 0; char q[300]; for (;; slot++) { snprintf(q, 300, "%s/%d", getenv("L3SLOT"), slot); int fd = open(q, O_CREAT | O_EXCL, 0644); if (fd >= 0) { close(fd); break; } }
+    arm = (slot + atoi(getenv("L3ROT"))) % n; char *p = strtok(L[arm], " \t\n");
+    while ((p = strtok(NULL, " \t\n"))) { if (!strcmp(p, "zero")) { zero = 1; continue; } char s = 'a'; if (p[1] == ':') s = p[0], p += 2; char *e = strchr(p, '='); *e = 0; int hit = 0;
+        for (int i = 0; i < 11; i++) if (!strcmp(p + 2, C[i].n)) R[nr].s = s, R[nr].i = p[0] == 'g' ? C[i].g : C[i].w, R[nr++].v = atof(e + 1), hit = 1;
+        if (!hit) fprintf(stderr, "lab2: %s?\n", p); }
+}
+void tick(Me *me) {
+    if (arm < 0) load(); const float *x = me->x; if (x[X_charge] < .25f) hun = 1; if (x[X_charge] > .9f) hun = 0;
+    if (zero) for (int i = 0; i < 11; i++) me->a[C[i].w] = 0;
+    for (int i = 0; i < nr; i++) { char s = R[i].s; float b = x[X_behind], d = x[X_ball_d]; if (s == 'a' || (s == 'n' && d <= 1.2f) || (s == 'f' && d > 1.2f) || (s == 'o' && b < -.1f && d < 1.2f) || (s == 'b' && (b >= -.1f || d >= 1.2f)) || (s == 'h' && hun) || (s == 'd' && x[X_aim_d] > 4.5f && !hun) || (s == 'e' && x[X_aim_d] > 5.2f && !hun)) me->a[R[i].i] = R[i].v; }
+    me->a[G_lately] = arm; me->a[W_lately] = 0;
+}

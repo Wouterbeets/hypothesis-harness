@@ -1,0 +1,355 @@
+base	golf	1500	12.27	3.90	0.00	0	-241.270	-241.270	ball_d:0.789 aim_d:2.63 charge:0.708 holes:11.7	rest=80.9 foreman4@5eda=19.1
+base	golf	1501	12.78	3.99	0.00	0	-242.796	-242.796	ball_d:0.731 aim_d:2.65 charge:0.729 holes:11.5	rest=73.0 foreman4@5eda=27.0
+base	golf	1502	12.89	3.88	0.00	0	-244.954	-244.954	ball_d:0.788 aim_d:2.69 charge:0.725 holes:11.1	rest=70.8 foreman4@5eda=29.2
+silence	silence	1500	0.04	0.00	0.00	10	0.000	-1.382		
+silence	silence	1501	0.01	0.00	0.00	13	0.000	-1.715		
+opp10	opp10	1500	0.00	0.00	0.00	13	-22.073	-23.805	ball_d:2.73 aim_d:3.41 charge:0.302 holes:0	rest=4.0 foreman4@5eda=96.0
+opp10	opp10	1501	0.00	0.00	0.00	12	-17.559	-19.187	ball_d:2.74 aim_d:3.74 charge:0.312 holes:0	rest=27.7 foreman4@5eda=72.3
+base-nol3	golf	1500	12.54	3.87	0.00	0	-242.961	-242.961	ball_d:0.746 aim_d:2.7 charge:0.723 holes:11.4	
+base-nol3	golf	1501	12.59	3.91	0.02	0	-244.591	-244.612	ball_d:0.76 aim_d:2.82 charge:0.708 holes:11.2	
+base-nol3	golf	1502	12.77	3.92	0.00	0	-243.176	-243.176	ball_d:0.725 aim_d:2.76 charge:0.704 holes:11.4	
+base	pad	1500	0.00	0.00	0.00	0	-0.248	-0.248	pad_d:0.199	rest=3.1 foreman4@5eda=96.9
+base	fwd	1500	0.05	0.00	0.00	3	-0.696	-1.349	vel_x:1.02	ear@a9b2=99.8 rest=84.1 foreman4@5eda=15.9
+base	back	1500	-0.01	0.00	0.00	8	-1.435	-2.957	vel_x:-0.37	ear@a9b2=99.8 rest=6.1 foreman4@5eda=93.9
+base	left	1500	-0.27	0.00	0.00	10	-2.154	-4.331	vel_y:0.359	ear@a9b2=99.8 rest=22.2 foreman4@5eda=77.8
+base	turn	1500	0.05	0.00	0.00	2	-0.980	-1.399	spin_z:0.242	
+base	far	1500	0.00	0.00	0.00	6	-0.945	-2.280	ball_d:1.83 charge:0.323	ear@a9b2=99.8 rest=97.4 foreman4@5eda=2.6
+base	still	1500	0.15	0.00	0.00	7	-0.555	-1.995	ball_d:0.385 charge:0.304 ball_v:0.00811	ear@a9b2=99.8 rest=97.4 foreman4@5eda=2.6
+base	away	1500	0.01	0.00	0.00	7	-9.352	-10.804	aim_d:3.36	ear@a9b2=99.8 rest=61.3 foreman4@5eda=38.7
+base	opp	1500	-0.03	0.00	0.00	2	-7.025	-7.334	aim_d:3.41 charge:0.422 holes:0	rest=99.2 foreman4@5eda=0.8
+base	homegolf	1500	3.90	1.18	0.00	0	-310.779	-310.779	aim_d:1.53 pad_d:2.08 charge:0.623 holes:2.55	rest=70.4 foreman4@5eda=29.6
+base	pad	1500	0.00	0.00	0.00	0	-0.249	-0.249	pad_d:0.2	rest=3.1 foreman4@5eda=96.9
+base	pad	1500	0.00	0.00	0.00	0	-0.250	-0.250	pad_d:0.2	rest=3.1 foreman4@5eda=96.9
+base	fwd	1500	0.02	0.00	0.00	2	-0.686	-1.121	vel_x:1.01	ear@a9b2=99.8 rest=93.9 foreman4@5eda=6.1
+ch1	fwd	1500	0.11	0.00	0.00	1	-0.723	-0.933	vel_x:0.98	rest=90.8 foreman4@5eda=9.2 forced@5d91=75.0
+ch1	back	1500	-0.01	0.00	0.00	8	-1.281	-2.807	vel_x:-0.391	ear@a9b2=99.8 rest=5.9 foreman4@5eda=94.1 forced@5d91=66.7
+g1.2	back	1500	-0.02	0.00	0.00	9	-1.005	-2.936	vel_x:-0.632	ear@a9b2=99.8 rest=5.6 foreman4@5eda=94.4 forced@5d91=75.0
+g2	back	1500	-0.01	0.00	0.00	12	-1.840	-4.493	vel_x:-0.912	ear@a9b2=99.8 rest=5.6 foreman4@5eda=94.4 forced@5d91=80.0
+g1.2	left	1500	0.02	0.00	0.00	11	-1.715	-4.093	vel_y:0.459	ear@a9b2=99.8 rest=19.5 foreman4@5eda=80.5 forced@5d91=80.0
+g2	left	1500	-0.06	0.00	0.00	13	-1.335	-4.315	vel_y:0.751	ear@a9b2=99.8 rest=16.0 foreman4@5eda=84.0 forced@5d91=83.3
+ch1	left	1500	-0.00	0.00	0.00	9	-1.916	-3.721	vel_y:0.395	ear@a9b2=99.8 rest=45.5 foreman4@5eda=54.5 forced@5d91=75.0
+g1	turn	1500	0.18	0.00	0.00	5	-0.817	-2.011	spin_z:0.471	ear@a9b2=99.8 forced@5d91=83.3
+ch5	back	1500	0.00	0.00	0.00	13	-2.142	-4.295	vel_x:-0.162	
+ch10	back	1500	0.00	0.00	0.00	12	-2.022	-3.957	vel_x:-0.168	
+g1.2ch5	back	1500	-0.04	0.00	0.00	13	-1.292	-3.493	vel_x:-0.342	
+g1.2ch10	back	1500	0.00	0.00	0.00	12	-2.088	-4.255	vel_x:-0.184	
+g2ch5	left	1500	-0.07	0.00	0.00	13	-1.782	-4.058	vel_y:0.432	
+g2ch10	left	1500	0.00	0.00	0.00	9	-2.407	-3.877	vel_y:0.245	
+g1	turn	1500	0.82	0.21	0.00	11	-0.780	-2.732	spin_z:0.594	
+g2	turn	1500	0.73	0.15	0.00	15	-1.455	-4.098	spin_z:0.964	
+g2ch5	turn	1500	0.11	0.00	0.00	9	-1.090	-2.673	spin_z:0.599	
+ch3	far	1500	0.00	0.00	0.00	10	-0.718	-2.307	ball_d:1.92 charge:0.312	
+ch6	far	1500	0.00	0.00	0.00	10	-0.768	-2.355	ball_d:1.9 charge:0.314	
+ch3	still	1500	0.11	0.00	0.00	8	-0.674	-1.894	ball_d:0.497 charge:0.28 ball_v:0.00604	
+ch5	away	1500	0.08	0.00	0.00	7	-11.777	-12.914	aim_d:3.08	
+g8ch5	away	1500	0.04	0.00	0.00	7	-11.161	-12.266	aim_d:3.16	
+nopad	homegolf	1500	11.61	3.48	0.00	0	-271.262	-271.262	aim_d:2.91 pad_d:2.12 charge:0.693 holes:9.04	
+g.85pad1	turn	1500	-0.09	0.00	0.00	3	-1.128	-1.654	spin_z:0.759	
+g.85pad5	turn	1500	0.00	0.00	0.00	0	-1.139	-1.139	spin_z:0.411	
+g1.6pad1	back	1500	0.00	0.00	0.00	17	-1.011	-4.016	vel_x:-0.61	
+g1.6pad5	back	1500	-0.07	0.00	0.00	15	-2.208	-4.664	vel_x:-0.199	
+g2pad1	left	1500	-0.15	0.00	0.00	23	-1.301	-5.462	vel_y:1.06	
+g2pad5	left	1500	-0.12	0.00	0.00	17	-1.179	-4.332	vel_y:0.807	
+pad1	fwd	1500	0.20	0.00	0.00	0	-1.484	-1.484	vel_x:1.37	
+pad5	fwd	1500	-0.05	0.00	0.00	0	-1.020	-1.020	vel_x:1.08	
+pad5	far	1500	0.00	0.00	0.00	0	-1.612	-1.612	ball_d:1.55 charge:0.96	
+pad3	still	1500	0.03	0.00	0.00	6	-0.848	-1.677	ball_d:0.887 charge:0.482 ball_v:0.0066	
+base	turn	1500	0.10	0.00	0.00	3	-1.094	-1.607	spin_z:0.192	
+base	back	1500	-0.06	0.00	0.00	11	-1.445	-3.229	vel_x:-0.365	
+base	left	1500	-0.44	0.00	0.00	11	-2.037	-3.863	vel_y:0.412	
+base	fwd	1500	0.08	0.00	0.00	0	-0.621	-0.621	vel_x:1.06	
+base	far	1500	0.00	0.00	0.00	10	-0.813	-2.450	ball_d:1.88 charge:0.292	
+base	still	1500	0.11	0.00	0.00	7	-0.555	-1.600	ball_d:0.482 charge:0.491 ball_v:0.00551	
+ch2	golf	1500	11.18	3.42	0.00	0	-251.763	-251.763	ball_d:1.03 aim_d:2.9 charge:0.694 holes:10.1	
+ch2	golf	1501	11.67	3.63	0.02	1	-244.792	-244.953	ball_d:0.87 aim_d:2.72 charge:0.691 holes:11.2	
+ch1	golf	1500	11.54	3.49	0.00	0	-250.374	-250.374	ball_d:0.991 aim_d:2.95 charge:0.692 holes:10.4	
+ch1	golf	1501	11.26	3.58	0.00	1	-245.986	-246.125	ball_d:0.926 aim_d:2.71 charge:0.673 holes:11	
+ch9	golf	1500	12.00	3.58	0.00	0	-248.116	-248.116	ball_d:0.902 aim_d:2.76 charge:0.695 holes:10.7	
+ch9	golf	1501	10.77	3.42	0.00	2	-246.470	-246.751	ball_d:1.08 aim_d:3 charge:0.667 holes:11	
+holes10	golf	1500	11.50	3.55	0.00	1	-249.750	-249.888	ball_d:1.07 aim_d:2.86 charge:0.675 holes:10.5	
+holes10	golf	1501	11.36	3.56	0.00	1	-245.737	-245.876	ball_d:0.876 aim_d:2.74 charge:0.685 holes:11.1	
+aim0	golf	1500	11.46	3.47	0.00	0	-252.235	-252.235	ball_d:1.03 aim_d:2.9 charge:0.692 holes:10.1	
+aim0	golf	1501	10.77	3.34	0.00	1	-249.363	-249.499	ball_d:1.17 aim_d:3.23 charge:0.652 holes:10.6	
+aim2	golf	1500	11.30	3.52	0.00	0	-251.529	-251.529	ball_d:1.04 aim_d:2.91 charge:0.692 holes:10.2	
+aim2	golf	1501	10.84	3.44	0.00	1	-246.023	-246.156	ball_d:1.1 aim_d:3.16 charge:0.674 holes:11.1	
+base2	golf	1500	11.52	3.50	0.00	0	-252.235	-252.235	ball_d:1.03 aim_d:2.9 charge:0.692 holes:10.1	
+base2	golf	1501	11.19	3.53	0.00	1	-247.632	-247.776	ball_d:0.928 aim_d:2.76 charge:0.662 holes:10.8	
+noop	golf	1500	11.52	3.51	0.00	0	-252.235	-252.235	ball_d:1.03 aim_d:2.9 charge:0.692 holes:10.1	
+noop	golf	1501	10.58	3.34	0.00	1	-250.091	-250.227	ball_d:1.17 aim_d:3.25 charge:0.652 holes:10.5	
+noop	golf	1500	12.35	3.76	0.00	0	-245.027	-245.027	ball_d:0.847 aim_d:2.74 charge:0.69 holes:11.2	rest=65.9 foreman4@5eda=34.1
+noop	golf	1501	12.71	3.96	0.00	0	-240.665	-240.665	ball_d:0.801 aim_d:2.8 charge:0.71 holes:11.8	rest=66.2 foreman4@5eda=33.8
+noop	golf	1502	12.90	3.98	0.00	0	-241.822	-241.822	ball_d:0.756 aim_d:2.7 charge:0.734 holes:11.6	rest=77.6 foreman4@5eda=22.4
+ch2	golf	1500	11.58	3.66	0.02	1	-248.432	-248.589	ball_d:0.905 aim_d:2.76 charge:0.653 holes:10.6	rest=72.5 foreman4@5eda=27.5
+ch2	golf	1501	12.38	3.90	0.00	0	-240.898	-240.898	ball_d:0.869 aim_d:2.73 charge:0.698 holes:11.8	rest=71.3 foreman4@5eda=28.7
+ch2	golf	1502	13.23	4.03	0.00	0	-241.989	-241.989	ball_d:0.733 aim_d:2.66 charge:0.711 holes:11.6	rest=73.4 foreman4@5eda=26.6
+ch9	golf	1500	12.72	4.05	0.00	0	-241.774	-241.774	ball_d:0.736 aim_d:2.7 charge:0.694 holes:11.7	rest=75.9 foreman4@5eda=24.1
+ch9	golf	1501	12.60	3.99	0.02	0	-239.981	-240.001	ball_d:0.723 aim_d:2.55 charge:0.719 holes:11.9	rest=67.1 foreman4@5eda=32.9
+ch9	golf	1502	13.21	4.13	0.00	0	-238.136	-238.136	ball_d:0.696 aim_d:2.59 charge:0.713 holes:12.2	rest=73.9 foreman4@5eda=26.1
+holes10	golf	1500	12.36	3.90	0.05	0	-241.174	-241.215	ball_d:0.781 aim_d:2.61 charge:0.69 holes:11.7	rest=68.2 foreman4@5eda=31.8
+holes10	golf	1501	12.87	4.06	0.00	0	-239.599	-239.599	ball_d:0.804 aim_d:2.73 charge:0.711 holes:12	rest=59.6 foreman4@5eda=40.4
+holes10	golf	1502	11.97	3.69	0.05	0	-246.295	-246.336	ball_d:0.938 aim_d:2.92 charge:0.667 holes:11	rest=66.7 foreman4@5eda=33.3
+aim2	golf	1500	11.87	3.71	0.05	0	-245.621	-245.663	ball_d:0.772 aim_d:2.57 charge:0.707 holes:11	rest=78.1 foreman4@5eda=21.9
+aim2	golf	1501	12.80	4.02	0.00	0	-243.024	-243.024	ball_d:0.701 aim_d:2.6 charge:0.717 holes:11.4	rest=85.0 foreman4@5eda=15.0
+aim2	golf	1502	12.88	3.95	0.00	0	-241.151	-241.151	ball_d:0.726 aim_d:2.65 charge:0.711 holes:11.7	rest=82.0 foreman4@5eda=18.0
+beh	golf	1500	12.58	3.88	0.00	0	-242.347	-242.347	ball_d:0.718 aim_d:2.59 charge:0.702 holes:11.5	rest=86.6 foreman4@5eda=13.4
+beh	golf	1501	12.79	3.97	0.00	0	-240.966	-240.966	ball_d:0.732 aim_d:2.62 charge:0.707 holes:11.8	rest=87.4 foreman4@5eda=12.6
+beh	golf	1502	12.83	3.95	0.00	0	-242.280	-242.280	ball_d:0.763 aim_d:2.58 charge:0.68 holes:11.6	rest=81.8 foreman4@5eda=18.2
+bd1	golf	1500	12.17	3.94	0.00	0	-243.692	-243.692	ball_d:0.696 aim_d:2.48 charge:0.71 holes:11.3	rest=78.3 foreman4@5eda=21.7
+bd1	golf	1501	13.12	4.05	0.00	0	-241.138	-241.138	ball_d:0.712 aim_d:2.66 charge:0.708 holes:11.7	rest=77.5 foreman4@5eda=22.5
+bd1	golf	1502	12.94	4.05	0.02	0	-242.035	-242.056	ball_d:0.686 aim_d:2.55 charge:0.716 holes:11.6	rest=77.7 foreman4@5eda=22.3
+vx2	golf	1500	2.82	0.87	0.00	0	-301.492	-301.492	ball_d:1.36 aim_d:3.14 charge:0.589 holes:2.45	rest=70.9 foreman4@5eda=29.1
+vx2	golf	1501	2.73	0.82	0.00	3	-301.981	-302.367	ball_d:1.26 aim_d:3.03 charge:0.594 holes:2.35	rest=62.4 foreman4@5eda=37.6
+vx2	golf	1502	2.44	0.68	0.02	0	-304.087	-304.108	ball_d:1.24 aim_d:2.72 charge:0.733 holes:1.92	rest=56.1 foreman4@5eda=43.9
+bv3	golf	1500	4.96	1.57	0.00	0	-285.533	-285.533	ball_d:1.17 aim_d:2.85 charge:0.648 holes:4.87	rest=61.6 foreman4@5eda=38.4
+bv3	golf	1501	5.13	1.86	0.02	0	-284.975	-284.997	ball_d:1.02 aim_d:2.66 charge:0.679 holes:4.91	rest=72.1 foreman4@5eda=27.9
+bv3	golf	1502	4.94	1.58	0.00	0	-287.547	-287.547	ball_d:1.08 aim_d:2.91 charge:0.61 holes:4.58	rest=65.3 foreman4@5eda=34.7
+pd2	golf	1500	12.48	3.93	0.00	0	-241.746	-241.746	ball_d:0.681 aim_d:2.76 charge:0.714 holes:11.7	rest=70.6 foreman4@5eda=29.4
+pd2	golf	1501	11.69	3.66	0.02	0	-248.878	-248.899	ball_d:0.813 aim_d:2.69 charge:0.724 holes:10.5	rest=77.3 foreman4@5eda=22.7
+pd2	golf	1502	12.79	3.92	0.00	0	-241.079	-241.079	ball_d:0.711 aim_d:2.44 charge:0.705 holes:11.7	rest=84.8 foreman4@5eda=15.2
+c1	back	1500	-0.12	0.00	0.00	13	-2.936	-5.027	vel_x:-0.0274	rest=88.2 foreman4@5eda=11.8
+c2	back	1500	-0.09	0.00	0.00	12	-2.682	-4.709	vel_x:-0.066	rest=77.3 foreman4@5eda=22.7
+c3	back	1500	-0.29	0.00	0.00	11	-2.758	-4.671	vel_x:-0.0501	rest=52.8 foreman4@5eda=47.2
+c4	back	1500	-0.01	0.00	0.00	8	-2.805	-4.148	vel_x:-0.0529	rest=64.1 foreman4@5eda=35.9
+c1	left	1500	-0.16	0.00	0.00	8	-1.888	-3.180	vel_y:0.462	rest=52.8 foreman4@5eda=47.2
+c2	left	1500	-0.11	0.00	0.00	5	-2.491	-3.215	vel_y:0.235	rest=31.0 foreman4@5eda=69.0
+c3	left	1500	0.14	0.00	0.00	6	-2.805	-3.745	vel_y:0.134	rest=96.2 foreman4@5eda=3.8
+c4	left	1500	0.08	0.03	0.00	7	-1.581	-2.583	vel_y:0.476	rest=47.1 foreman4@5eda=52.9
+c1	fwd	1500	-0.00	0.00	0.00	0	-1.140	-1.140	vel_x:1.06	rest=83.7 foreman4@5eda=16.3
+pad10	turn	1500	0.00	0.00	0.00	0	-1.297	-1.297	spin_z:0.196	rest=11.1 foreman4@5eda=88.9
+g1.2pad5	turn	1500	0.03	0.00	0.00	0	-1.146	-1.146	spin_z:0.517	rest=33.1 foreman4@5eda=66.9
+g2.5pad5	far	1500	0.00	0.00	0.00	0	-0.611	-0.611	ball_d:1.78 charge:0.99	rest=96.9 foreman4@5eda=3.1
+pad2	far	1500	0.05	0.00	0.00	2	-3.138	-3.445	ball_d:1.46 charge:0.806	rest=90.4 foreman4@5eda=9.6
+pad5	away	1500	0.00	0.00	0.00	0	-9.125	-9.125	aim_d:3.39	rest=15.6 foreman4@5eda=84.4
+pad2	away	1500	0.04	0.00	0.00	0	-11.667	-11.667	aim_d:3.09	rest=98.4 foreman4@5eda=1.6
+c5	back	1500	-0.03	0.00	0.00	12	-2.656	-4.578	vel_x:-0.0701	rest=56.9 foreman4@5eda=43.1
+c6	back	1500	-0.05	0.00	0.00	22	-1.031	-4.887	vel_x:-0.861	rest=89.4 foreman4@5eda=10.6
+c7	back	1500	-0.07	0.00	0.00	16	-0.486	-3.377	vel_x:-0.617	rest=85.2 foreman4@5eda=14.8
+c8	back	1500	0.00	0.00	0.00	17	-1.017	-4.012	vel_x:-0.603	rest=17.9 foreman4@5eda=82.1
+c5	left	1500	-0.10	0.00	0.00	10	-1.896	-3.539	vel_y:0.423	rest=88.6 foreman4@5eda=11.4
+c6	left	1500	-0.42	0.00	0.00	16	-1.512	-4.358	vel_y:0.687	rest=29.0 foreman4@5eda=71.0
+c7	left	1500	-0.43	0.00	0.00	16	-1.507	-4.294	vel_y:0.69	rest=44.0 foreman4@5eda=56.0
+g3pad5	far	1500	0.00	0.00	0.00	1	-0.644	-0.780	ball_d:1.85 charge:0.836	rest=18.7 foreman4@5eda=81.2
+g2.5pad10	far	1500	0.00	0.00	0.00	0	-0.715	-0.715	ball_d:1.75 charge:0.992	rest=37.5 foreman4@5eda=62.5
+g1pad3	still	1500	0.00	0.00	0.00	1	-1.141	-1.288	ball_d:1.02 charge:0.794 ball_v:0	rest=7.0 foreman4@5eda=93.0
+g.5pad1	still	1500	0.06	0.03	0.00	8	-1.234	-2.512	ball_d:0.917 charge:0.396 ball_v:0.0274	
+pad5	opp	1500	0.00	0.00	0.00	0	-5.624	-5.624	aim_d:3.36 charge:0.996 holes:0	rest=97.7 foreman4@5eda=2.3
+base	opp	1500	0.07	0.00	0.00	8	-9.328	-10.677	aim_d:3 charge:0.371 holes:0	rest=59.0 foreman4@5eda=41.0
+pad10	away	1500	0.00	0.00	0.00	0	-9.125	-9.125	aim_d:3.39	rest=96.1 foreman4@5eda=3.9
+g8pad5	away	1500	0.00	0.00	0.00	0	-9.125	-9.125	aim_d:3.39	rest=96.9 foreman4@5eda=3.1
+base	away	1500	0.01	0.00	0.00	8	-9.217	-10.596	aim_d:3.38	rest=96.0 foreman4@5eda=4.0
+g1.2pad10	turn	1500	0.00	0.00	0.00	0	-1.210	-1.210	spin_z:0.342	rest=8.8 foreman4@5eda=91.2
+g1.2pad3	turn	1500	-0.02	0.00	0.00	0	-1.246	-1.246	spin_z:0.826	rest=96.1 foreman4@5eda=3.9
+steer	turn	1501	-0.03	0.00	0.00	0	-1.016	-1.016	spin_z:0.48	rest=36.9 foreman4@5eda=63.1
+steer	turn	1502	-0.04	0.00	0.00	0	-0.908	-0.908	spin_z:0.601	rest=94.0 foreman4@5eda=6.0
+steer	turn	1503	-0.24	0.00	0.00	8	-0.920	-2.281	spin_z:0.631	rest=45.2 foreman4@5eda=54.8
+base	turn	1501	0.09	0.00	0.00	3	-1.052	-1.564	spin_z:0.204	
+base	turn	1502	0.02	0.00	0.00	6	-1.096	-2.077	spin_z:0.195	
+base	turn	1503	0.02	0.00	0.00	6	-1.034	-2.030	spin_z:0.218	rest=39.6 foreman4@5eda=60.4
+steer	left	1501	0.19	0.03	0.00	9	-1.603	-3.053	vel_y:0.462	rest=97.7 foreman4@5eda=2.3
+steer	left	1502	-0.06	0.09	0.00	11	-1.685	-3.603	vel_y:0.472	rest=56.4 foreman4@5eda=43.6
+steer	left	1503	-0.16	0.03	0.00	6	-1.792	-2.830	vel_y:0.438	rest=94.6 foreman4@5eda=5.4
+base	left	1501	-0.47	0.00	0.00	9	-1.819	-3.311	vel_y:0.437	rest=38.1 foreman4@5eda=61.9
+base	left	1502	-0.20	0.03	0.00	12	-2.056	-4.011	vel_y:0.379	rest=20.7 foreman4@5eda=79.3
+base	left	1503	-0.14	0.00	0.00	7	-2.166	-3.375	vel_y:0.345	rest=7.8 foreman4@5eda=92.2
+steer	far	1501	-0.00	0.00	0.00	0	-1.661	-1.661	ball_d:1.52 charge:0.798	rest=59.4 foreman4@5eda=40.6
+steer	far	1502	0.00	0.00	0.00	0	-1.160	-1.160	ball_d:1.61 charge:0.979	rest=98.4 foreman4@5eda=1.6
+steer	far	1503	0.00	0.00	0.00	1	-1.119	-1.265	ball_d:1.6 charge:0.879	rest=96.9 foreman4@5eda=3.1
+base	far	1501	0.00	0.00	0.00	8	-0.769	-2.110	ball_d:1.85 charge:0.347	rest=50.5 foreman4@5eda=49.5
+base	far	1502	0.00	0.00	0.00	4	-1.328	-1.945	ball_d:1.57 charge:0.722	
+base	far	1503	0.00	0.00	0.00	4	-1.438	-2.046	ball_d:1.57 charge:0.714	rest=4.1 foreman4@5eda=95.9
+steer	still	1501	0.04	0.00	0.00	0	-1.219	-1.219	ball_d:1.04 charge:0.955 ball_v:0.00172	
+steer	still	1502	0.05	0.00	0.00	1	-0.903	-1.049	ball_d:0.981 charge:0.842 ball_v:0.00536	
+steer	still	1503	0.00	0.00	0.00	0	-0.709	-0.709	ball_d:0.882 charge:0.688 ball_v:0	
+base	still	1501	0.13	0.00	0.00	3	-0.218	-0.665	ball_d:0.441 charge:0.72 ball_v:0.00671	rest=99.2 foreman4@5eda=0.8
+base	still	1502	0.16	0.00	0.00	3	-0.358	-0.800	ball_d:0.422 charge:0.538 ball_v:0.00957	rest=82.7 foreman4@5eda=17.3
+base	still	1503	0.17	0.00	0.00	3	-0.335	-0.774	ball_d:0.479 charge:0.587 ball_v:0.00854	rest=89.8 foreman4@5eda=10.2
+steer	homegolf	1501	12.34	3.81	0.00	0	-265.974	-265.974	aim_d:2.8 pad_d:2.08 charge:0.682 holes:9.78	rest=66.9 foreman4@5eda=33.1
+steer	homegolf	1502	12.24	3.80	0.03	0	-262.748	-262.774	aim_d:2.5 pad_d:2.09 charge:0.676 holes:10.2	rest=61.2 foreman4@5eda=38.8
+base	homegolf	1501	3.35	0.98	0.00	0	-309.910	-309.910	aim_d:1.52 pad_d:2.02 charge:0.633 holes:2.58	rest=70.8 foreman4@5eda=29.2
+base	homegolf	1502	3.85	1.11	0.00	0	-309.653	-309.653	aim_d:1.8 pad_d:2.47 charge:0.611 holes:3.38	rest=50.7 foreman4@5eda=49.3
+steer	right	1501	-0.01	0.00	0.00	2	-3.199	-3.479	vel_y:-0.0309	rest=44.8 foreman4@5eda=55.2
+steer	right	1502	0.00	0.00	0.00	0	-3.163	-3.163	vel_y:-0.0256	rest=18.0 foreman4@5eda=82.0
+base	right	1501	0.08	0.00	0.00	14	-1.050	-3.534	vel_y:-0.68	rest=99.0 foreman4@5eda=1.0
+base	right	1502	0.04	0.00	0.00	15	-0.988	-3.589	vel_y:-0.707	rest=98.9 foreman4@5eda=1.1
+steer	turnr	1501	0.00	0.00	0.00	3	-0.992	-1.411	spin_z:-0.00288	
+steer	turnr	1502	0.00	0.00	0.00	0	-1.016	-1.016	spin_z:0.00432	
+base	turnr	1501	0.00	0.00	0.00	18	-0.822	-3.908	spin_z:-0.0934	rest=90.8 foreman4@5eda=9.2
+base	turnr	1502	-0.16	0.03	0.00	19	-0.867	-4.231	spin_z:-0.072	rest=47.3 foreman4@5eda=52.7
+steer	far3	1501	0.00	0.00	0.00	4	-2.389	-2.993	ball_d:1.78	rest=14.6 foreman4@5eda=85.4
+steer	far3	1502	0.00	0.00	0.00	4	-2.084	-2.661	ball_d:1.88	rest=96.1 foreman4@5eda=3.9
+base	far3	1501	0.00	0.00	0.00	8	-0.700	-2.036	ball_d:2.52	rest=16.5 foreman4@5eda=83.5
+base	far3	1502	0.00	0.00	0.00	7	-1.563	-2.697	ball_d:2.15	rest=87.4 foreman4@5eda=12.6
+steer	golf	1500	12.45	3.95	0.00	0	-244.312	-244.312	ball_d:0.786 aim_d:2.74 charge:0.666 holes:11.3	rest=77.0 foreman4@5eda=23.0
+steer	golf	1501	12.17	3.88	0.00	0	-240.792	-240.792	ball_d:0.774 aim_d:2.73 charge:0.701 holes:11.8	rest=70.3 foreman4@5eda=29.7
+steer	golf	1502	12.59	3.92	0.00	0	-241.446	-241.446	ball_d:0.838 aim_d:2.84 charge:0.697 holes:11.7	rest=65.5 foreman4@5eda=34.5
+steer	opp	1501	0.02	0.00	0.00	0	-4.370	-4.370	aim_d:3.67 charge:0.995 holes:0	
+steer	opp	1502	0.00	0.00	0.00	0	-4.842	-4.842	aim_d:3.53 charge:0.996 holes:0	rest=99.2 foreman4@5eda=0.8
+base	opp	1501	0.02	0.00	0.00	3	-5.088	-5.534	aim_d:3.66 charge:0.781 holes:0	
+base	opp	1502	0.11	0.00	0.00	1	-8.700	-8.843	aim_d:2.96 charge:0.625 holes:0	
+steer:s0	away	1501	0.06	0.00	0.00	0	-8.479	-8.479	aim_d:3.54	rest=96.9 foreman4@5eda=3.1
+steer:s0	away	1502	0.00	0.00	0.00	0	-8.059	-8.059	aim_d:3.53	rest=23.4 foreman4@5eda=76.6
+base:s0	away	1501	0.03	0.00	0.00	2	-8.260	-8.567	aim_d:3.51	rest=98.4 foreman4@5eda=1.6
+base:s0	away	1502	0.04	0.00	0.00	8	-9.120	-10.521	aim_d:3.38	rest=29.8 foreman4@5eda=70.2
+g1.2:s0	turnr	1501	-1.33	0.00	0.00	14	-2.158	-4.693	spin_z:-0.859	rest=20.2 foreman4@5eda=79.8
+g1.2pad5:s0	turnr	1501	0.00	0.00	0.00	5	-1.082	-1.812	spin_z:-0.0157	
+g1.2pad3:s0	turnr	1501	0.01	0.00	0.00	4	-1.006	-1.603	spin_z:-0.104	
+base:s0	turnr5	1501	-0.43	0.00	0.00	13	-1.126	-3.396	spin_z:-0.221	rest=97.1 foreman4@5eda=2.9
+g2pad5:s0	turnr5	1501	0.04	0.00	0.00	6	-1.331	-2.276	spin_z:-0.278	rest=74.8 foreman4@5eda=25.2
+base:s1	golf	1500	12.21	3.90	0.07	0	-244.585	-244.650	ball_d:0.722 aim_d:2.53 charge:0.689 holes:11.2	
+base:s1	golf	1501	12.58	4.02	0.00	0	-239.048	-239.048	ball_d:0.75 aim_d:2.63 charge:0.712 holes:12.1	
+steer:s1	golf	1500	12.28	3.88	0.07	0	-244.585	-244.650	ball_d:0.722 aim_d:2.53 charge:0.689 holes:11.2	
+steer:s1	golf	1501	12.58	4.06	0.00	0	-239.048	-239.048	ball_d:0.75 aim_d:2.63 charge:0.712 holes:12.1	
+base:s1	turn	1501	0.11	0.00	0.00	0	-0.892	-0.892	spin_z:0.348	
+base:s1	turn	1502	0.35	0.03	0.00	4	-0.867	-1.553	spin_z:0.359	
+steer:s1	turn	1501	0.07	0.00	0.00	0	-1.423	-1.423	spin_z:0.614	
+steer:s1	turn	1502	0.00	0.00	0.00	0	-1.316	-1.316	spin_z:0.856	
+base:s1	left	1501	-0.02	0.00	0.00	16	-1.168	-3.940	vel_y:0.783	
+base:s1	left	1502	-0.30	0.06	0.00	17	-1.284	-4.441	vel_y:0.741	
+steer:s1	left	1501	-0.05	0.00	0.00	11	-1.170	-3.073	vel_y:0.878	
+steer:s1	left	1502	-0.17	0.00	0.00	15	-1.307	-4.012	vel_y:0.833	
+base:s1	far	1501	0.00	0.00	0.00	8	-0.769	-2.110	ball_d:1.85 charge:0.347	
+base:s1	far	1502	0.00	0.00	0.00	4	-1.328	-1.945	ball_d:1.57 charge:0.722	
+steer:s1	far	1501	-0.00	0.00	0.00	0	-1.661	-1.661	ball_d:1.52 charge:0.798	
+steer:s1	far	1502	0.00	0.00	0.00	0	-1.160	-1.160	ball_d:1.61 charge:0.979	
+base:s1	opp	1501	0.04	0.03	0.00	0	-2.394	-2.394	aim_d:5.34 charge:0.952 holes:0.0916	
+base:s1	opp	1502	-0.20	0.06	0.00	0	-0.791	-0.791	aim_d:5.12 charge:0.972 holes:0.203	
+steer:s1	opp	1501	0.04	0.03	0.00	0	-2.394	-2.394	aim_d:5.34 charge:0.952 holes:0.0916	
+steer:s1	opp	1502	-0.20	0.06	0.00	0	-0.791	-0.791	aim_d:5.12 charge:0.972 holes:0.203	
+base:s1	away	1501	0.04	0.03	0.00	0	-3.570	-3.570	aim_d:5.34	
+base:s1	away	1502	-0.20	0.06	0.00	0	-0.714	-0.714	aim_d:5.12	
+steer:s1	away	1501	0.04	0.03	0.00	0	-3.570	-3.570	aim_d:5.34	
+steer:s1	away	1502	-0.19	0.06	0.00	0	-0.714	-0.714	aim_d:5.12	
+base:s1	back	1501	0.00	0.00	0.00	17	-0.267	-3.197	vel_x:-0.772	
+base:s1	back	1502	-0.19	0.00	0.00	17	-0.215	-3.143	vel_x:-0.785	
+steer:s1	back	1501	0.00	0.00	0.00	17	-0.267	-3.197	vel_x:-0.772	
+steer:s1	back	1502	-0.18	0.00	0.00	17	-0.215	-3.143	vel_x:-0.785	
+base:s1	homegolf	1501	13.20	4.11	0.00	0	-255.847	-255.847	aim_d:2.62 pad_d:2.07 charge:0.691 holes:11.3	
+base:s1	homegolf	1502	12.88	3.98	0.00	0	-263.133	-263.133	aim_d:2.47 pad_d:2.11 charge:0.672 holes:10.2	
+steer:s1	homegolf	1501	13.10	4.17	0.00	0	-255.847	-255.847	aim_d:2.62 pad_d:2.07 charge:0.691 holes:11.3	
+steer:s1	homegolf	1502	12.89	3.99	0.00	0	-263.133	-263.133	aim_d:2.47 pad_d:2.11 charge:0.672 holes:10.2	
+base:s1	still	1501	0.13	0.00	0.00	3	-0.219	-0.665	ball_d:0.441 charge:0.721 ball_v:0.00672	
+base:s1	still	1502	0.16	0.00	0.00	5	-0.331	-1.089	ball_d:0.404 charge:0.573 ball_v:0.0108	
+steer:s1	still	1501	0.13	0.00	0.00	3	-0.219	-0.665	ball_d:0.441 charge:0.721 ball_v:0.00672	
+steer:s1	still	1502	0.17	0.00	0.00	5	-0.331	-1.089	ball_d:0.404 charge:0.573 ball_v:0.0108	
+base:s1	fwd	1501	0.10	0.00	0.00	0	-0.711	-0.711	vel_x:0.984	
+base:s1	fwd	1502	0.05	0.00	0.00	0	-0.721	-0.721	vel_x:1.01	
+steer:s1	fwd	1501	0.10	0.00	0.00	0	-0.711	-0.711	vel_x:0.984	
+steer:s1	fwd	1502	0.05	0.00	0.00	0	-0.721	-0.721	vel_x:1.01	
+tt:s1	back	1501	0.00	0.00	0.00	17	-0.267	-3.197	vel_x:-0.772	
+tt:s1	left	1501	-0.02	0.00	0.00	16	-1.168	-3.940	vel_y:0.783	
+ch5:s1	back	1501	0.14	0.00	0.00	6	-4.772	-5.728	vel_x:0.0501	
+ch5:s1	back	1502	-0.01	0.00	0.00	7	-4.627	-5.745	vel_x:0.0252	
+sp.5:s1	back	1501	-0.22	0.03	0.00	13	-2.544	-4.739	vel_x:-0.261	
+sp.5:s1	back	1502	0.04	0.00	0.00	13	-2.529	-4.725	vel_x:-0.285	
+pad5:s1	back	1501	-0.21	0.00	0.00	10	-2.083	-3.806	vel_x:-0.195	
+pad5:s1	back	1502	-0.12	0.00	0.00	13	-2.443	-4.623	vel_x:-0.155	
+pad2:s1	back	1501	-0.10	0.00	0.00	15	-1.156	-3.701	vel_x:-0.494	
+pad2:s1	back	1502	0.09	0.00	0.00	14	-1.395	-3.844	vel_x:-0.416	
+sp.7pad10:s1	left	1501	-0.06	0.03	0.00	13	-1.620	-3.986	vel_y:0.582	
+sp.7pad10:s1	left	1502	0.06	0.06	0.00	14	-1.589	-4.040	vel_y:0.595	
+pad5:s1	left	1501	-0.16	0.00	0.00	14	-1.323	-3.816	vel_y:0.689	
+pad5:s1	left	1502	-0.15	0.00	0.00	17	-1.298	-4.322	vel_y:0.735	
+ch5:s1	left	1501	-0.32	0.00	0.00	0	-3.020	-3.020	vel_y:0.306	
+ch5:s1	left	1502	-0.23	0.03	0.00	1	-2.863	-3.010	vel_y:0.381	
+pad5:s1	turn	1501	0.01	0.00	0.00	0	-1.045	-1.045	spin_z:0.337	
+pad5:s1	turn	1502	0.00	0.00	0.00	0	-0.913	-0.913	spin_z:0.427	
+pad2:s1	turn	1501	0.03	0.00	0.00	0	-0.922	-0.922	spin_z:0.394	
+pad2:s1	turn	1502	0.06	0.00	0.00	0	-0.840	-0.840	spin_z:0.459	
+ch5:s1	turn	1501	0.16	0.00	0.00	0	-1.174	-1.174	spin_z:0.342	
+ch5:s1	turn	1502	0.48	0.06	0.00	0	-1.173	-1.173	spin_z:0.346	
+pad5:s1	far	1501	0.00	0.00	0.00	2	-3.342	-3.624	ball_d:1.23 charge:0.859	
+pad5:s1	far	1502	0.00	0.00	0.00	0	-1.928	-1.928	ball_d:1.45 charge:0.998	
+pad2:s1	far	1501	0.00	0.00	0.00	0	-2.168	-2.168	ball_d:1.41 charge:0.812	
+pad2:s1	far	1502	0.00	0.00	0.00	0	-1.631	-1.631	ball_d:1.5 charge:0.969	
+ch5:s1	far	1501	0.00	0.00	0.00	6	-0.423	-1.373	ball_d:1.93 charge:0.546	
+ch5:s1	far	1502	0.00	0.00	0.00	1	-1.201	-1.342	ball_d:1.62 charge:0.884	
+pad1:s1	still	1501	0.03	0.00	0.00	3	-0.479	-0.912	ball_d:0.724 charge:0.682 ball_v:0.00256	
+pad1:s1	still	1502	0.04	0.00	0.00	2	-0.538	-0.817	ball_d:0.748 charge:0.576 ball_v:0.00611	
+base:s2	left	1504	-0.06	0.00	0.00	19	-1.196	-4.583	vel_y:0.745	
+base:s2	left	1505	0.07	0.00	0.00	20	-1.136	-4.708	vel_y:0.759	
+steer2:s2	left	1504	-0.11	0.00	0.00	1	-2.557	-2.719	vel_y:0.83	
+steer2:s2	left	1505	0.07	0.00	0.00	2	-2.650	-2.981	vel_y:0.741	
+steer5:s2	left	1504	-0.17	0.00	0.00	1	-2.502	-2.661	vel_y:0.502	
+steer5:s2	left	1505	-0.02	0.00	0.00	1	-3.129	-3.284	vel_y:0.261	
+base:s2	right	1504	-0.12	0.00	0.00	15	-1.111	-3.573	vel_y:-0.956	
+base:s2	right	1505	-0.21	0.00	0.00	13	-1.045	-3.284	vel_y:-0.941	
+steer2:s2	right	1504	-0.10	0.00	0.00	2	-2.941	-3.280	vel_y:-0.753	
+steer2:s2	right	1505	-0.20	0.00	0.00	1	-2.473	-2.631	vel_y:-0.784	
+steer5:s2	right	1504	-0.46	0.00	0.00	3	-3.048	-3.587	vel_y:-0.568	
+steer5:s2	right	1505	-0.33	0.00	0.00	1	-2.780	-2.937	vel_y:-0.579	
+base:s2	turn	1504	0.14	0.00	0.00	2	-0.793	-1.140	spin_z:0.367	
+base:s2	turn	1505	0.07	0.03	0.00	6	-0.844	-1.848	spin_z:0.381	
+steer5:s2	turn	1504	-0.25	0.00	0.00	0	-0.848	-0.848	spin_z:0.438	
+steer5:s2	turn	1505	-0.21	0.00	0.00	3	-0.949	-1.476	spin_z:0.434	
+base:s2	turnr	1504	-2.19	0.00	0.00	16	-0.928	-3.820	spin_z:-0.525	
+base:s2	turnr	1505	-1.24	0.00	0.00	17	-0.883	-3.881	spin_z:-0.52	
+steer5:s2	turnr	1504	0.16	0.00	0.00	7	-1.051	-2.250	spin_z:-0.475	
+steer5:s2	turnr	1505	0.04	0.00	0.00	10	-1.146	-2.884	spin_z:-0.517	
+base:s2	far	1504	-0.06	0.00	0.00	6	-1.229	-2.158	ball_d:1.72 charge:0.549	
+base:s2	far	1505	-0.02	0.00	0.00	7	-1.233	-2.310	ball_d:1.67 charge:0.53	
+steer5:s2	far	1504	0.00	0.00	0.00	7	-1.239	-2.344	ball_d:1.68 charge:0.532	
+steer5:s2	far	1505	-0.02	0.00	0.00	5	-1.411	-2.136	ball_d:1.58 charge:0.69	
+base:s2	far3	1504	-0.00	0.00	0.00	7	-1.131	-2.284	ball_d:2.32	
+base:s2	far3	1505	-0.14	0.00	0.00	7	-1.476	-2.560	ball_d:2.24	
+steer5:s2	far3	1504	0.00	0.00	0.00	9	-1.224	-2.683	ball_d:2.24	
+steer5:s2	far3	1505	-0.12	0.00	0.00	7	-1.399	-2.488	ball_d:2.44	
+base:s2	mix	1504	0.04	0.00	0.00	0	-0.969	-0.969	vel_x:0.746 ball_d:0.915	
+base:s2	mix	1505	0.03	0.00	0.00	0	-0.991	-0.991	vel_x:0.751 ball_d:0.956	
+steer5:s2	mix	1504	0.02	0.00	0.00	0	-0.875	-0.875	vel_x:0.776 ball_d:0.937	
+steer5:s2	mix	1505	0.01	0.00	0.00	0	-0.954	-0.954	vel_x:0.783 ball_d:0.991	
+base:s2	golf	1504	12.44	4.03	0.02	0	-240.787	-240.807	ball_d:0.759 aim_d:2.62 charge:0.694 holes:11.8	
+base:s2	golf	1505	12.96	4.05	0.00	0	-244.492	-244.492	ball_d:0.7 aim_d:2.61 charge:0.706 holes:11.2	
+base:s2	golf	1506	13.37	4.17	0.02	0	-237.725	-237.746	ball_d:0.623 aim_d:2.56 charge:0.691 holes:12.3	
+steer5:s2	golf	1504	12.41	4.01	0.02	0	-240.787	-240.807	ball_d:0.759 aim_d:2.62 charge:0.694 holes:11.8	
+steer5:s2	golf	1505	12.95	4.03	0.00	0	-244.492	-244.492	ball_d:0.7 aim_d:2.61 charge:0.706 holes:11.2	
+steer5:s2	golf	1506	13.41	4.18	0.02	0	-237.725	-237.746	ball_d:0.623 aim_d:2.56 charge:0.691 holes:12.3	
+ch1:s2	left	1504	-0.08	0.00	0.00	1	-2.242	-2.416	vel_y:0.93	
+ch1:s2	left	1505	-0.08	0.00	0.00	0	-2.344	-2.344	vel_y:0.873	
+ch1:s2	turn	1504	0.27	0.03	0.00	0	-1.305	-1.305	spin_z:0.44	
+ch1:s2	turn	1505	-0.26	0.00	0.00	0	-1.294	-1.294	spin_z:0.418	
+ch2:s2	turn	1504	0.18	0.00	0.00	0	-1.285	-1.285	spin_z:0.471	
+ch2:s2	turn	1505	0.06	0.09	0.00	0	-1.336	-1.336	spin_z:0.407	
+ch1:s2	turnr	1504	-0.03	0.00	0.00	0	-1.212	-1.212	spin_z:-0.564	
+ch1:s2	turnr	1505	-0.53	0.00	0.00	0	-1.380	-1.380	spin_z:-0.433	
+ch2:s2	turnr	1504	-0.63	0.00	0.00	0	-1.342	-1.342	spin_z:-0.567	
+ch2:s2	turnr	1505	-0.29	0.03	0.00	0	-1.376	-1.376	spin_z:-0.482	
+ch10:s2	far	1504	0.00	0.00	0.00	7	-1.301	-2.391	ball_d:1.66 charge:0.529	
+ch10:s2	far	1505	0.00	0.00	0.00	2	-1.333	-1.619	ball_d:1.55 charge:0.864	
+base:s2	back	1504	0.00	0.00	0.00	17	-0.213	-3.108	vel_x:-0.78	
+base:s2	back	1505	-0.03	0.00	0.00	16	-0.208	-3.015	vel_x:-0.761	
+ch1:s2	back	1504	-0.14	0.00	0.00	8	-4.925	-6.147	vel_x:0.00677	
+ch1:s2	back	1505	0.04	0.00	0.00	8	-4.979	-6.181	vel_x:0.00348	
+ch2:s2	back	1504	-0.14	0.00	0.00	9	-5.049	-6.516	vel_x:0.0218	
+ch2:s2	back	1505	0.00	0.00	0.00	9	-4.930	-6.239	vel_x:0.013	
+ch3:s2	still	1504	0.17	0.00	0.00	4	-0.294	-0.900	ball_d:0.479 charge:0.646 ball_v:0.0159	
+ch3:s2	still	1505	0.13	0.00	0.00	3	-0.434	-0.858	ball_d:0.499 charge:0.66 ball_v:0.00795	
+base:s2	still	1504	0.18	0.00	0.00	4	-0.794	-1.397	ball_d:0.622 charge:0.629 ball_v:0.0204	
+base:s2	still	1505	0.16	0.00	0.00	5	-0.606	-1.316	ball_d:0.552 charge:0.482 ball_v:0.0149	
+base:s2	left	1507	-0.02	0.00	0.00	15	-1.147	-3.872	vel_y:0.805	
+base:s2	left	1508	-0.10	0.00	0.00	15	-1.220	-3.841	vel_y:0.734	
+steer:s2	left	1507	-0.19	0.00	0.00	2	-2.627	-2.982	vel_y:0.77	
+steer:s2	left	1508	-0.17	0.00	0.00	0	-2.186	-2.186	vel_y:0.955	
+base:s2	right	1507	-0.20	0.00	0.00	9	-0.451	-1.949	vel_y:-0.602	
+base:s2	right	1508	-0.04	0.00	0.00	8	-0.439	-1.829	vel_y:-0.6	
+steer:s2	right	1507	-0.03	0.00	0.00	4	-0.935	-1.549	vel_y:-0.527	
+steer:s2	right	1508	-0.10	0.00	0.00	5	-1.018	-1.767	vel_y:-0.483	
+base:s2	turn	1507	0.54	0.06	0.00	6	-0.758	-1.810	spin_z:0.39	
+base:s2	turn	1508	0.23	0.03	0.00	5	-0.865	-1.720	spin_z:0.398	
+steer:s2	turn	1507	0.14	0.03	0.00	0	-1.338	-1.338	spin_z:0.437	
+steer:s2	turn	1508	-0.24	0.00	0.00	0	-1.284	-1.284	spin_z:0.406	
+base:s2	turnr	1507	-1.30	0.00	0.00	16	-0.864	-3.713	spin_z:-0.494	
+base:s2	turnr	1508	-1.49	0.03	0.00	16	-0.950	-3.822	spin_z:-0.523	
+steer:s2	turnr	1507	-0.16	0.00	0.00	0	-1.146	-1.146	spin_z:-0.498	
+steer:s2	turnr	1508	-0.10	0.00	0.00	0	-1.091	-1.091	spin_z:-0.608	
+base:s2	still	1507	0.16	0.00	0.00	5	-0.415	-1.153	ball_d:0.445 charge:0.477 ball_v:0.0128	
+base:s2	still	1508	0.09	0.00	0.00	6	-0.472	-1.420	ball_d:0.424 charge:0.389 ball_v:0.00509	
+base:s2	still	1509	0.14	0.00	0.00	4	-0.421	-1.023	ball_d:0.454 charge:0.523 ball_v:0.0113	
+steer:s2	still	1507	0.12	0.00	0.00	7	-0.496	-1.437	ball_d:0.453 charge:0.348 ball_v:0.0131	
+steer:s2	still	1508	0.05	0.00	0.00	6	-0.340	-1.273	ball_d:0.445 charge:0.554 ball_v:0.00265	
+steer:s2	still	1509	0.07	0.00	0.00	7	-0.387	-1.481	ball_d:0.42 charge:0.48 ball_v:0.0057	
+base:s2	far	1507	-0.11	0.00	0.00	8	-0.821	-2.051	ball_d:1.91 charge:0.491	
+base:s2	far	1508	0.00	0.00	0.00	8	-0.784	-2.133	ball_d:1.85 charge:0.359	
+base:s2	far	1509	0.00	0.00	0.00	8	-1.410	-2.782	ball_d:1.7 charge:0.35	
+steer:s2	far	1507	0.00	0.00	0.00	6	-0.876	-1.755	ball_d:1.8 charge:0.458	
+steer:s2	far	1508	0.00	0.00	0.00	5	-1.214	-1.991	ball_d:1.65 charge:0.558	
+steer:s2	far	1509	0.00	0.00	0.00	5	-0.969	-1.760	ball_d:1.81 charge:0.556	
