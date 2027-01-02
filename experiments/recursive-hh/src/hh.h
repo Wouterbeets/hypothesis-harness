@@ -183,6 +183,7 @@ typedef struct Level {
     void *wire;                  /* what I have learned about how my actions really arrive (see level.c) */
     int wake_flag;               /* set when this level's mind is asked for */
     char wake_why[128]; float vow, got, slack, lapse, lapsed, fadeout; /* my last tick: how much V I promised, how much came */
+    struct { int has; float v0, vpred, vact, d, err; char drv[64]; } live_surp;
 } Level;
 
 void level_init(Level *l, World *below, Level *child, const char *name, Cfg c);

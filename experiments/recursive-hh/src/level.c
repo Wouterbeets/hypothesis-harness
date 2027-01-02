@@ -23,21 +23,22 @@ static void see(Level *l) {            /* what I pass up: my world's state, and 
     int nb = l->below->nx - HH_META;
     memcpy(l->x, o, sizeof(float) * nb); if (l->below->naux) memcpy(l->x + l->below->nx, o + l->below->nx, sizeof(float) * l->below->naux);
     float best = 0; l->oracle = 0; for (int i = 1; i < l->nr; i++) if (l->trust[i] > best) { best = l->trust[i]; l->oracle = i; }
-    float v = V_of(l->Vin, l->x, l->up.nv), sw = 1e-3f;
+    float v = V_all(l, l->Vin, l->x), sw = 1e-3f;
     for (int i = 0; i < l->up.nv; i++) sw += l->Vin[l->up.nv + i];
-    l->x[nb] = tanhf(l->gain); l->x[nb + 1] = best; l->x[nb + 2] = l->missrate; l->x[nb + 3] = -sqrtf(-v / sw) / (1 + sqrtf(-v / sw));
+    for (int i = 0; i < l->up.naux; i++) sw += l->Vin[NVA(l->up.nv) + l->up.naux + i];
+    l->x[nb] = tanhf(l->gain); l->x[nb + 1] = best; l->x[nb + 2] = l->missrate; l->x[nb + 3] = -sqrtf(fmaxf(0, -v) / sw) / (1 + sqrtf(fmaxf(0, -v) / sw));
 }
 static void up_step(World *w, const float *V) {
-    Level *l = w->self; int nv = l->up.nv;
+    Level *l = w->self;
     memcpy(l->Vin, V, sizeof(float) * (l->up.na + NTAIL(&l->up))); if (l->c.deaf) memset(l->Vin + l->up.na - 4, 0, 16);
     memcpy(l->price, V + l->up.na - 4, 16); if (l->c.skills) memset(l->Vin + l->up.na - 4, 0, 16);       /* skills are not told why they are wanted */
-    float v0 = V_of(V, l->x, nv);
+    float v0 = V_all(l, V, l->x);
     l->cut_up = 0;
     for (int k = 0; k < l->c.ratio && !up_dead(w); k++) {
         level_tick(l);
         if (l->surprised && k + 1 < l->c.ratio && l->c.alarm && l->ticks - l->lastcut >= l->c.alarm) { l->lastcut = l->ticks; l->cuts++; l->cut_up = 1; break; }
     }
-    float v1 = V_of(V, l->x, nv);
+    float v1 = V_all(l, V, l->x);
     l->gain = (v1 - v0) / (fabsf(v0) + 1e-3f);
     see(l);
 }
@@ -261,8 +262,10 @@ void level_tick(Level *l) {
     double t0 = now_ns();
     World *b = l->below; int nv = b->nv, np = NP(b->nx), na = b->na, R = l->nr;
     float x0[HH_MAXX]; memcpy(x0, l->x, 4 * (b->nx + b->naux)); hh_was = l->act;
+    l->surprised = 0;
     if (l->c.skills) l->first = sk_pick(l, x0);
     if (l->c.live) l->first = lv_pick(l, x0);
+    int live_miss = l->surprised;
 
     /* everyone proposes */
     static __thread float A[HH_MAXR][HH_MAXA] __attribute__((aligned(64)));
@@ -377,8 +380,9 @@ void level_tick(Level *l) {
     }
     if (J) {                     /* promises against results, in units of one ordinary tick of change */
         float u = 1e-9f; for (int i = 0; i < nv; i++) u += l->Vin[nv + i] * l->sdx[i] * l->sdx[i];
-        float v0 = V_of(l->Vin, x0, nv); u += sqrtf(-u * v0);
-        l->said += l->vow = fminf(9, fmaxf(-9, (V_of(l->Vin, ens, nv) - v0) / u)); l->did += l->got = fminf(9, fmaxf(-9, (V_of(l->Vin, y, nv) - v0) / u));
+        for (int i = 0; i < l->up.naux; i++) u += l->Vin[NVA(nv) + l->up.naux + i];
+        float v0 = V_all(l, l->Vin, x0); u += sqrtf(fmaxf(0, -u * v0));
+        l->said += l->vow = fminf(9, fmaxf(-9, (V_all(l, l->Vin, ens) - v0) / u)); l->did += l->got = fminf(9, fmaxf(-9, (V_all(l, l->Vin, y) - v0) / u));
     }
     /* everyone learns from the grade; whoever explained it best learns most, so specialists stay specialists */
     if (l->c.learn > 0) {
@@ -390,11 +394,14 @@ void level_tick(Level *l) {
         float d = l->vow - l->got; l->slack += 0.01f * (fminf(d * d, 25 * l->slack + 1) - l->slack); l->lapsed = l->lapse; l->lapse = fmaxf(l->lapse * l->fadeout, d / sqrtf(l->slack + 1e-4f));
     }
     /* did my own bet hold, and if not, whose fault is it? */
-    int miss = J && ee > l->c.misstol * l->c.misstol && ee > 0.5f * e0;
+    int miss = live_miss || (J && ee > l->c.misstol * l->c.misstol && ee > 0.5f * e0);
     l->surprised = miss; l->ticks++; l->misses += miss; l->sincewake++;
     l->missrate += k * (miss - l->missrate);
-    /* one culprit per event. A fall is everybody's broken bet, so only the top asks; its question then travels down */
-    if ((b->dead(b) && !l->parent) || l->missrate > l->c.wakeat) {
+    /* one culprit per event. Live forecast surprise wakes this level directly; falls blame downwards from top */
+    if (live_miss) {
+        char why[128]; snprintf(why, sizeof why, "live V forecast surprised (pred %.2f vs got %.2f, err %.2f)", l->live_surp.vpred, l->live_surp.vact, l->live_surp.err);
+        wake(l, why);
+    } else if ((b->dead(b) && !l->parent) || l->missrate > l->c.wakeat) {
         char why[128]; Level *q = level_blame(l, b->dead(b) ? "it fell" : "bets kept missing", why, sizeof why); wake(q, why); l->missrate = 0;
     }
     el += now_ns() - t0; l->ns_think += el; if (el > l->ns_max) l->ns_max = el;

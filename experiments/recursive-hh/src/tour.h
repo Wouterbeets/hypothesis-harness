@@ -18,7 +18,7 @@ typedef struct { float vx[12][HH_MAXX], vv[12][HH_MAXA], vp; double vt; Stack s;
 static int H_on(void);
 enum { SKN = 12 };
 static struct {
-    int R, L, minds, stop, nshadow, hurt_on; float minutes, speed, tour, push, hurtat, asecs, tick[12]; int alives; uint64_t seed; char box[300]; double wall0;
+    int R, L, minds, stop, nshadow, hurt_on; float minutes, speed, tour, push, hurtat, asecs, tick[12], wish_cycle; int alives; uint64_t seed; char box[300]; double wall0;
     Bot *bot; Stack *sh; Swap swap[1024]; atomic_int nswap; pthread_mutex_t mu; FILE *log;
     int asked[12], open_[12], woke[12], kind[12][3]; char hist[12][6000]; char inc[12][300]; float *base; int based;
     long won[12], lost[12]; double *sum[12], *cor[12], gs[12][3]; long cnt[12][2]; float wind; int isolated, prices; int nsk; char skn[SKN][24], skf[SKN][300]; float E[12][256]; FILE *vlog; char talk[12][900];     /* evidence per level: what my channels said before a fall, and before no fall */
@@ -136,9 +136,33 @@ static void tour_start(Stack *s, uint64_t seed, float hurtat) {
     for (int l = 0; l < s->n; l++) s->lv[l].income = 0;
     set_goal(s, 0.1f, 0, 0);
 }
+static void tour_set_wish(Stack *s, int phase) {
+    const World *bw = &s->b->w; int nv = bw->nv, na = bw->naux;
+    memset(s->root, 0, sizeof s->root);
+    auto void put(const char *nm, float g, float wt) {
+        for (int i = 0; i < nv; i++) if (!strcmp(bw->xname[i], nm)) { s->root[i] = g; s->root[nv + i] = wt; return; }
+        for (int i = 0; i < na; i++) if (!strcmp(bw->xname[bw->nx + i], nm)) { s->root[NVA(nv) + i] = g; s->root[NVA(nv) + na + i] = wt; return; }
+    }
+    put("down", 0, 1.0f);
+    int k = phase % 4;
+    if (k == 0 || k == 3) {       /* Golf */
+        put("aim_d", 0, 0.5f); put("holes", 50, 3.2f); put("charge", 1.0f, 4.5f); put("ball_d", 0, 0.15f);
+    } else if (k == 1) {          /* Dock & Charge */
+        put("pad_d", 0, 4.0f); put("charge", 1.0f, 6.0f); put("ball_v", 0, 0.5f);
+    } else {                      /* Cruise Forward */
+        put("vel_x", 1.0f, 3.0f); put("vel_y", 0, 1.5f); put("spin_z", 0, 1.0f); put("charge", 1.0f, 2.0f);
+    }
+}
 static void tour_go(Stack *s, float until) {
-    Level *top = &s->lv[s->n - 1]; Body *b = s->b;
-    while (b->time < until && !T.stop) { if (b->w.dead(&b->w)) { b->revive(b); level_look(top); } top->up.step(&top->up, s->root); }
+    Level *top = &s->lv[s->n - 1]; Body *b = s->b; int last_phase = -1;
+    while (b->time < until && !T.stop) {
+        if (T.wish_cycle > 0) {
+            int ph = (int)(b->time / T.wish_cycle);
+            if (ph != last_phase) { last_phase = ph; tour_set_wish(s, ph); }
+        }
+        if (b->w.dead(&b->w)) { b->revive(b); level_look(top); }
+        top->up.step(&top->up, s->root);
+    }
 }
 static void *tour_bot(void *p) { Bot *o = p; tour_go(&o->s, T.minutes * 60); return NULL; }
 /* one short tour per seed on the shadow robots; score = targets - 2 falls, per minute */
@@ -233,7 +257,7 @@ static int home_on(void) { return H.on; }
 static void *tour_mailman(void *p) { (void)p; tour_mail(); return NULL; }
 static void tour(const char *ladder, int depth, char **over, int nover, int c, char **v) {
     const char *m = opt(c, v, "minds", "none"); T.minds = !strcmp(m, "all") ? 2 : !strcmp(m, "top") ? 1 : 0; T.R = optf(c, v, "robots", 8); T.minutes = optf(c, v, "minutes", 10); T.speed = optf(c, v, "speed", 1); T.tour = optf(c, v, "tour", 3); T.push = optf(c, v, "push", 25);
-    T.hurtat = optf(c, v, "hurtat", 1e9f); T.wind = optf(c, v, "wind", 0); T.isolated = optf(c, v, "isolated", 0); T.prices = optf(c, v, "prices", 0); T.nshadow = optf(c, v, "shadows", 2); T.alives = optf(c, v, "n", 32); if (T.alives > 128) T.alives = 128; T.asecs = optf(c, v, "asecs", 60); T.seed = optf(c, v, "seed", 1); snprintf(T.box, sizeof T.box, "%s", opt(c, v, "box", "/tmp/hhbox")); pthread_mutex_init(&T.mu, NULL);
+    T.hurtat = optf(c, v, "hurtat", 1e9f); T.wind = optf(c, v, "wind", 0); T.isolated = optf(c, v, "isolated", 0); T.prices = optf(c, v, "prices", 0); T.nshadow = optf(c, v, "shadows", 2); T.alives = optf(c, v, "n", 32); if (T.alives > 128) T.alives = 128; T.asecs = optf(c, v, "asecs", 60); T.wish_cycle = optf(c, v, "wish-cycle", 0); T.seed = optf(c, v, "seed", 1); snprintf(T.box, sizeof T.box, "%s", opt(c, v, "box", "/tmp/hhbox")); pthread_mutex_init(&T.mu, NULL);
     T.bot = calloc(T.R, sizeof *T.bot); T.sh = calloc(T.nshadow, sizeof *T.sh); char h[300], p[400];
     for (int i = 0; i < T.R + T.nshadow; i++) {
         Stack *s = i < T.R ? &T.bot[i].s : &T.sh[i - T.R]; stack_open(s, ladder, depth, over, nover); if (i >= T.R) for (int l = 0; l < s->n; l++) s->lv[l].c.quick = 1;
@@ -246,7 +270,7 @@ static void tour(const char *ladder, int depth, char **over, int nover, int c, c
     for (int l = 0; l < T.L; l++) T.sum[l] = calloc(4 * HH_MAXX, sizeof(double)), T.cor[l] = calloc(HH_MAXX, sizeof(double));
     const char *tr = opt(c, v, "trace", NULL); if (tr) { T.bot[0].s.b->film = fopen(tr, "wb"); snprintf(p, sizeof p, "%s.aux", tr); T.bot[0].s.b->film2 = fopen(p, "wb"); }   /* robot 0 on film */
     if (optf(c, v, "vlog", 0) > 0) { snprintf(p, sizeof p, "%s/vlog.tsv", T.box); T.vlog = fopen(p, "w"); }
-    { const char *hm = opt(c, v, "home", NULL); if (hm) home_open(hm, opt(c, v, "mind", "")); }
+    { const char *hm = opt(c, v, "home", NULL); if (hm) { H.wcool = optf(c, v, "wcool", 60.0f); H.maxwakes = (int)optf(c, v, "maxwakes", 8); home_open(hm, opt(c, v, "mind", "")); } }
     T.wall0 = omp_get_wtime();
     for (int i = 0; i < T.R; i++) { Bot *o = &T.bot[i]; o->id = i; for (int l = 0; l < 12; l++) o->trial[l] = -1; o->s.b->hook = NULL; tour_start(&o->s, T.seed * 104729 + i, T.hurtat); o->s.b->hook = tour_hook; o->s.b->hookarg = o; pthread_create(&o->th, NULL, tour_bot, o); }
     pthread_t mail, keep; if (H.on) pthread_create(&keep, NULL, home_keeper, NULL);

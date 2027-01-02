@@ -1,0 +1,352 @@
+{
+  "label": "GEN 0 (Birth Stack, 0 wakes)",
+  "strip_levels": [],
+  "suites": {
+    "golf_calm": [
+      {
+        "holes_min": 0.17,
+        "falls_min": 0.04,
+        "pts_min": -4.41,
+        "empties": 24,
+        "asked": {
+          "down": {
+            "want": 0.0,
+            "w": 1.0,
+            "got": 0.0
+          },
+          "ball_d": {
+            "want": 0.0,
+            "w": 0.15,
+            "got": 1.69
+          },
+          "aim_d": {
+            "want": 0.0,
+            "w": 0.5,
+            "got": 3.79
+          },
+          "charge": {
+            "want": 1.0,
+            "w": 4.5,
+            "got": 0.34
+          },
+          "holes": {
+            "want": 50.0,
+            "w": 3.2,
+            "got": 0.357
+          }
+        },
+        "drivers": {
+          "l3": "rest | rest 100%",
+          "l2": "rest | rest 100%",
+          "l1": "sk_chase | sk_chase 100%",
+          "l0": "l0_019 | l0_019 100%"
+        }
+      },
+      {
+        "holes_min": 0.12,
+        "falls_min": 0.06,
+        "pts_min": -3.78,
+        "empties": 24,
+        "asked": {
+          "down": {
+            "want": 0.0,
+            "w": 1.0,
+            "got": 0.0
+          },
+          "ball_d": {
+            "want": 0.0,
+            "w": 0.15,
+            "got": 1.77
+          },
+          "aim_d": {
+            "want": 0.0,
+            "w": 0.5,
+            "got": 3.98
+          },
+          "charge": {
+            "want": 1.0,
+            "w": 4.5,
+            "got": 0.338
+          },
+          "holes": {
+            "want": 50.0,
+            "w": 3.2,
+            "got": 0.315
+          }
+        },
+        "drivers": {
+          "l3": "rest | rest 100%",
+          "l2": "rest | rest 100%",
+          "l1": "sk_chase | sk_chase 100%",
+          "l0": "l0_019 | l0_019 100%"
+        }
+      },
+      {
+        "holes_min": 0.18,
+        "falls_min": 0.0,
+        "pts_min": -3.93,
+        "empties": 27,
+        "asked": {
+          "down": {
+            "want": 0.0,
+            "w": 1.0,
+            "got": 0.0
+          },
+          "ball_d": {
+            "want": 0.0,
+            "w": 0.15,
+            "got": 1.67
+          },
+          "aim_d": {
+            "want": 0.0,
+            "w": 0.5,
+            "got": 4.16
+          },
+          "charge": {
+            "want": 1.0,
+            "w": 4.5,
+            "got": 0.341
+          },
+          "holes": {
+            "want": 50.0,
+            "w": 3.2,
+            "got": 0.338
+          }
+        },
+        "drivers": {
+          "l3": "rest | rest 100%",
+          "l2": "rest | rest 100%",
+          "l1": "sk_chase | sk_chase 100%",
+          "l0": "l0_019 | l0_019 100%"
+        }
+      }
+    ],
+    "golf_storm_damage": [
+      {
+        "holes_min": 0.14,
+        "falls_min": 0.12,
+        "pts_min": -4.97,
+        "empties": 25,
+        "asked": {
+          "down": {
+            "want": 0.0,
+            "w": 1.0,
+            "got": 0.0
+          },
+          "ball_d": {
+            "want": 0.0,
+            "w": 0.15,
+            "got": 1.87
+          },
+          "aim_d": {
+            "want": 0.0,
+            "w": 0.5,
+            "got": 3.72
+          },
+          "charge": {
+            "want": 1.0,
+            "w": 4.5,
+            "got": 0.336
+          },
+          "holes": {
+            "want": 50.0,
+            "w": 3.2,
+            "got": 0.309
+          }
+        },
+        "drivers": {
+          "l3": "rest | rest 100%",
+          "l2": "rest | rest 100%",
+          "l1": "sk_chase | sk_chase 100%",
+          "l0": "l0_019 | l0_019 100%"
+        }
+      },
+      {
+        "holes_min": 0.17,
+        "falls_min": 0.14,
+        "pts_min": -4.97,
+        "empties": 27,
+        "asked": {
+          "down": {
+            "want": 0.0,
+            "w": 1.0,
+            "got": 0.0
+          },
+          "ball_d": {
+            "want": 0.0,
+            "w": 0.15,
+            "got": 1.89
+          },
+          "aim_d": {
+            "want": 0.0,
+            "w": 0.5,
+            "got": 3.93
+          },
+          "charge": {
+            "want": 1.0,
+            "w": 4.5,
+            "got": 0.328
+          },
+          "holes": {
+            "want": 50.0,
+            "w": 3.2,
+            "got": 0.406
+          }
+        },
+        "drivers": {
+          "l3": "rest | rest 100%",
+          "l2": "rest | rest 100%",
+          "l1": "sk_chase | sk_chase 100%",
+          "l0": "l0_019 | l0_019 100%"
+        }
+      },
+      {
+        "holes_min": 0.17,
+        "falls_min": 0.25,
+        "pts_min": -4.28,
+        "empties": 23,
+        "asked": {
+          "down": {
+            "want": 0.0,
+            "w": 1.0,
+            "got": 0.0
+          },
+          "ball_d": {
+            "want": 0.0,
+            "w": 0.15,
+            "got": 1.82
+          },
+          "aim_d": {
+            "want": 0.0,
+            "w": 0.5,
+            "got": 4.3
+          },
+          "charge": {
+            "want": 1.0,
+            "w": 4.5,
+            "got": 0.333
+          },
+          "holes": {
+            "want": 50.0,
+            "w": 3.2,
+            "got": 0.374
+          }
+        },
+        "drivers": {
+          "l3": "rest | rest 100%",
+          "l2": "rest | rest 100%",
+          "l1": "sk_chase | sk_chase 100%",
+          "l0": "l0_019 | l0_019 100%"
+        }
+      }
+    ],
+    "wish_pad": [
+      {
+        "holes_min": 0.16,
+        "falls_min": 0.0,
+        "pts_min": -4.38,
+        "empties": 10,
+        "asked": {
+          "down": {
+            "want": 0.0,
+            "w": 1.0,
+            "got": 0.0
+          },
+          "pad_d": {
+            "want": 0.0,
+            "w": 4.0,
+            "got": 3.36
+          },
+          "charge": {
+            "want": 1.0,
+            "w": 6.0,
+            "got": 0.351
+          },
+          "ball_v": {
+            "want": 0.0,
+            "w": 0.5,
+            "got": 0.598
+          }
+        },
+        "drivers": {
+          "l3": "rest | rest 100%",
+          "l2": "rest | rest 100%",
+          "l1": "sk_chase | sk_chase 100%",
+          "l0": "l0_019 | l0_019 100%"
+        }
+      }
+    ],
+    "wish_cruise": [
+      {
+        "holes_min": 0.0,
+        "falls_min": 0.0,
+        "pts_min": -0.43,
+        "empties": 4,
+        "asked": {
+          "vel_x": {
+            "want": 1.0,
+            "w": 3.0,
+            "got": 0.0619
+          },
+          "vel_y": {
+            "want": 0.0,
+            "w": 1.5,
+            "got": -0.0115
+          },
+          "spin_z": {
+            "want": 0.0,
+            "w": 1.0,
+            "got": -0.0733
+          },
+          "down": {
+            "want": 0.0,
+            "w": 1.0,
+            "got": 0.0
+          },
+          "charge": {
+            "want": 1.0,
+            "w": 2.0,
+            "got": 0.42
+          }
+        },
+        "drivers": {
+          "l3": "rest | rest 100%",
+          "l2": "rest | rest 100%",
+          "l1": "sk_chase | sk_chase 100%",
+          "l0": "l0_019 | l0_019 100%"
+        }
+      }
+    ],
+    "wish_still": [
+      {
+        "holes_min": 0.11,
+        "falls_min": 0.0,
+        "pts_min": -4.15,
+        "empties": 10,
+        "asked": {
+          "down": {
+            "want": 0.0,
+            "w": 1.0,
+            "got": 0.0
+          },
+          "charge": {
+            "want": 1.0,
+            "w": 4.0,
+            "got": 0.343
+          },
+          "ball_v": {
+            "want": 0.0,
+            "w": 4.0,
+            "got": 0.595
+          }
+        },
+        "drivers": {
+          "l3": "rest | rest 100%",
+          "l2": "rest | rest 100%",
+          "l1": "sk_chase | sk_chase 100%",
+          "l0": "l0_019 | l0_019 100%"
+        }
+      }
+    ]
+  }
+}

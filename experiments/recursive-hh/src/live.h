@@ -75,9 +75,16 @@ static int lv_pick(Level *l, const float *x) {
         if (v->cnt >= 8 && v->mine[v->at] >= 5) {       /* `ahead` ticks ago somebody took or held the wheel, and kept it for most of the time since */
             int o = v->at, i = v->who[o]; float *p = v->phi[o]; const float *x0 = v->x0[o]; LvSum *s = v->s[i];
             memcpy(y, x0, 4 * nx); for (int c = 0; c < nc; c++) { double q = 0; for (int j = 0; j < v->F; j++) q += p[j] * v->th[i][j * LVC + c]; y[v->ch[c]] += q; }
-            float d = V_all(l, v->V0[o], y) - V_all(l, v->V0[o], x); v->err[i] += 0.02f * (fminf(fabsf(d), 10) - v->err[i]);
+            float v_0 = V_all(l, v->V0[o], x0), v_p = V_all(l, v->V0[o], y), v_a = V_all(l, v->V0[o], x);
+            float d = v_p - v_a, ad = fabsf(d), eb = fmaxf(0.25f, v->err[i]);
+            if (s->n >= 6 && (ad > l->c.misstol * eb || (v_a - v_0 < -0.5f && ad > 0.85f * eb))) {
+                l->surprised = 1;
+                l->live_surp.has = 1; l->live_surp.v0 = v_0; l->live_surp.vpred = v_p; l->live_surp.vact = v_a; l->live_surp.d = d; l->live_surp.err = v->err[i];
+                snprintf(l->live_surp.drv, sizeof l->live_surp.drv, "%.60s", l->r[v->id[i]]->name);
+            }
+            v->err[i] += 0.02f * (fminf(ad, 10) - v->err[i]);
             for (int j = 0; j < v->F; j++) { float pj = p[j]; for (int k = 0; k <= j; k++) s->A[j][k] += pj * p[k]; for (int c = 0; c < nc; c++) s->b[j][c] += pj * (x[v->ch[c]] - x0[v->ch[c]]); }
-            s->n++; s->got += V_all(l, v->V0[o], x) - V_all(l, v->V0[o], x0); if (++v->fits % 16 == 0 && l->c.live != 2) lv_fit(v, i);
+            s->n++; s->got += v_a - v_0; if (++v->fits % 8 == 0 && l->c.live != 2) lv_fit(v, i);
         }
         int pick = v->drv;
         if (l->c.live == 2) { if (v->left-- <= 0) { pick = rng_u64(&l->rng) % v->n, v->left = 12 + rng_u64(&l->rng) % 12; if (v->gone[pick]) pick = v->drv; } }
@@ -91,7 +98,10 @@ static int lv_pick(Level *l, const float *x) {
                 if (v->say[i] > hi) hi = v->say[i], pick = i;
             }
             static int talk = -1; if (talk < 0) talk = getenv("HH_LIVE_SAY") != NULL; if (talk && l->ticks % (8 * S) == 0) { fprintf(stderr, "%s %ld drv %s |", l->name, l->ticks, l->r[v->id[pick]]->name); for (int i = 0; i < v->n; i++) fprintf(stderr, " %.2f", v->say[i]); fprintf(stderr, " | now %.2f\n", V_all(l, Vt, x)); }
-            for (int i = 0; i < v->n; i++) if (!v->gone[i] && v->s[i]->n < 60 && rng_f(&l->rng) < 0.03f) { pick = i; v->left = 10 + rng_u64(&l->rng) % 8; break; }      /* a newcomer nobody knows yet gets a real turn now and then */
+            int warm = 36 >> l->depth; if (warm < 8) warm = 8;
+            float p_try = l->depth >= 2 ? 0.28f : 0.14f;
+            int hold_try = l->depth >= 2 ? 4 : 8;
+            for (int i = 0; i < v->n; i++) if (!v->gone[i] && v->s[i]->n < warm && rng_f(&l->rng) < p_try) { pick = i; v->left = hold_try + rng_u64(&l->rng) % hold_try; break; }      /* timescale-scaled newcomer exploration */
         }
         if (pick != v->drv) { v->drv = pick; v->held = 0; v->switches++; }
         for (int k = 0; k < 8; k++) v->mine[k] += v->who[k] == v->drv;

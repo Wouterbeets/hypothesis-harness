@@ -144,7 +144,7 @@ class Level:
         T = s.T; b = T.b
         s.wakes += 1; s.sync(); b.sync(); id = f"{T.id}-{s.name}-{s.wakes}"; box = T.box / id; (box / "scratch").mkdir(parents=True); old = dict(s.me.state["commands"]), s.fitness if s.k == T.n else None; s.known = {(k, n): p["source"] for k in ("command", "view") for n, p in s.me.state[k + "s"].items()}; s.hear("mind.woke", why=why)
         me = box / "scratch" / "me"; me.write_text(f"#!/bin/sh\nexec python3 {H}/me.py {box} \"$@\"\n"); me.chmod(0o755); (box / "prompt.md").write_text(T.prompt(s, why, box)); t = time.time(); s.awake = True; proc = None; closed = None; note = "(the mind ended without a word)"
-        if T.mind: proc = subprocess.Popen(T.mind, shell=True, cwd=box / "scratch", stdin=open(box / "prompt.md"), stdout=open(box / "said.txt", "w"), stderr=subprocess.STDOUT)
+        if T.mind: proc = subprocess.Popen(T.mind, shell=True, cwd=box / "scratch", env={**os.environ, "HH_LEVEL": str(s.k), "HH_BOX": str(box), "HH_KITCHEN_ID": str(T.id)}, stdin=open(box / "prompt.md"), stdout=open(box / "said.txt", "w"), stderr=subprocess.STDOUT)
         else: (T.box / f"{id}.wake").write_text(json.dumps(dict(box=str(box), inner=any(l.awake for l in T.levels if l is not s))))
         try:
             while True:
@@ -284,7 +284,7 @@ class Tower:
 def main():
     task, seed = os.environ["HH_KITCHEN"].split(":"); seed = int(seed); note = os.environ.get("HH_NOTE", "try"); n = int(os.environ.get("HH_LEVELS", 4)); home = Path(os.environ.get("HH_HOME", f"/tmp/tower/{note}")); import run; keep = run.slot()
     with contextlib.redirect_stdout(io.StringIO()): import robocasa; from robocasa.utils.env_utils import create_env; from robocasa.utils.dataset_registry_utils import get_task_horizon; import mind; from arm import Over, Miss
-    env = create_env(task, split="pretrain", seed=seed); env.use_camera_obs = False; env.has_offscreen_renderer = False; env.reset(); official = get_task_horizon(task); b = mind.make(env, 10 ** 9, None, seed); lang = env.get_ep_meta().get("lang", ""); start = bool(env._check_success()); end = "let go"; T = None; t0 = time.time()
+    env = create_env(task, split=os.environ.get("HH_SPLIT", "pretrain"), seed=seed); env.use_camera_obs = False; env.has_offscreen_renderer = False; env.reset(); official = get_task_horizon(task); b = mind.make(env, 10 ** 9, None, seed); lang = env.get_ep_meta().get("lang", ""); start = bool(env._check_success()); end = "let go"; T = None; t0 = time.time()
     k = f"kitchen{int(time.time()) % 10 ** 7}{os.getpid() % 1000:03d}"                       # a self is told the instruction, not the name of the task
     try: b.wait(8); T = Tower(b, n, home, k, lang, official); T.live()
     except Over: end = "over"
